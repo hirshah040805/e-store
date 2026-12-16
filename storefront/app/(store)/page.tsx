@@ -29,9 +29,18 @@ export const revalidate = 60
 
 export default async function HomePage() {
   const [products, blogs, coupons] = await Promise.all([
-    getProducts().catch(() => []),
-    getBlogs(true).catch(() => []),
-    getAllCoupons().catch(() => []),
+    getProducts().catch((err) => {
+      console.error("[HomePage] Failed to fetch products:", err?.message || err)
+      return []
+    }),
+    getBlogs(true).catch((err) => {
+      console.error("[HomePage] Failed to fetch blogs:", err?.message || err)
+      return []
+    }),
+    getAllCoupons().catch((err) => {
+      console.error("[HomePage] Failed to fetch coupons:", err?.message || err)
+      return []
+    }),
   ])
 
   const active = selectActivePublishedCoupon(coupons)

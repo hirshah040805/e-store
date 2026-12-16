@@ -82,18 +82,39 @@ google.options({ fetchImplementation: nativeFetch })
 // ── Auth & Sheet ID Helpers ───────────────────────────────────────────────────
 let cachedAuth: any = null
 
+function sanitizeSheetEnvValue(raw: string | undefined): string {
+  return (raw ?? "").trim().replace(/^["']|["']$/g, "").trim()
+}
+
+function getServiceAccountEmail(): string {
+  return sanitizeSheetEnvValue(process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL)
+}
+
+function getFormattedPrivateKey(): string {
+  return sanitizeSheetEnvValue(process.env.GOOGLE_PRIVATE_KEY)
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/\r\n/g, "\n")
+    .trim()
+}
+
+function isNonPlaceholderValue(val: string): boolean {
+  return Boolean(val && !/your_|placeholder|xxxx/i.test(val))
+}
+
 export function getAuth() {
   if (cachedAuth) return cachedAuth
 
-  const rawKey = process.env.GOOGLE_PRIVATE_KEY ?? ""
-  const privateKey = rawKey
-    .replace(/^"|"$/g, "")
-    .replace(/\\n/g, "\n")
-    .trim()
+  const clientEmail = getServiceAccountEmail()
+  const privateKey = getFormattedPrivateKey()
+
+  if (!clientEmail || !privateKey) {
+    throw new Error("Google Sheets service account credentials are missing.")
+  }
 
   cachedAuth = new google.auth.GoogleAuth({
     credentials: {
-      client_email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+      client_email: clientEmail,
       private_key: privateKey,
     },
     scopes: ["https://www.googleapis.com/auth/spreadsheets"],
@@ -108,16 +129,21 @@ export function getAuth() {
 }
 
 export function getSheetId(): string {
-  const raw = process.env.GOOGLE_SHEET_ID ?? ""
+  const raw = sanitizeSheetEnvValue(process.env.GOOGLE_SHEET_ID)
   const match = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)
-  return match ? match[1] : raw.trim()
+  return match ? match[1] : raw
 }
 
 export function isSheetsConfigured(): boolean {
   const sheetId = getSheetId()
-  const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL
-  const key = process.env.GOOGLE_PRIVATE_KEY
-  return Boolean(sheetId && email && key)
+  const email = getServiceAccountEmail()
+  const key = getFormattedPrivateKey()
+  return (
+    isNonPlaceholderValue(sheetId) &&
+    isNonPlaceholderValue(email) &&
+    isNonPlaceholderValue(key) &&
+    key.includes("BEGIN PRIVATE KEY")
+  )
 }
 
 // ── Schema Definitions ────────────────────────────────────────────────────────
@@ -2654,7 +2680,13 @@ function parseSheetNumber(val: unknown): number | null {
 
 async function fetchAllProductsFromSheets(): Promise<Product[]> {
   if (!isSheetsConfigured()) {
-    return []
+    const missing = [
+      !isNonPlaceholderValue(getSheetId()) ? "GOOGLE_SHEET_ID" : null,
+      !isNonPlaceholderValue(getServiceAccountEmail()) ? "GOOGLE_SERVICE_ACCOUNT_EMAIL" : null,
+      !getFormattedPrivateKey().includes("BEGIN PRIVATE KEY") ? "GOOGLE_PRIVATE_KEY" : null,
+    ].filter(Boolean)
+    console.error(`[Sheets][Products] Google Sheets is not properly configured. Missing/invalid: ${missing.join(", ")}`)
+    throw new Error("Google Sheets database is not configured.")
   }
 
   if (productsCache && Date.now() - productsCache.timestamp < PRODUCTS_CACHE_TTL_MS) {
@@ -2955,9 +2987,14 @@ async function fetchAllProductsFromSheets(): Promise<Product[]> {
 
       productsCache = { data: products, timestamp: Date.now() }
       return products
-    } catch (err) {
-      console.warn("Failed to fetch products from Google Sheets:", err)
-      return productsCache?.data ?? []
+    } catch (err: any) {
+      const status = err?.code || err?.response?.status || "unknown"
+      const message = err?.message || "Unknown Google Sheets error"
+      console.error(`[Sheets][Products] Failed to fetch products (status=${status}): ${message}`)
+      if (productsCache && productsCache.data.length > 0) {
+        return productsCache.data
+      }
+      throw new Error(`Failed to fetch products from Google Sheets (status=${status}).`)
     } finally {
       productsInflight = null
     }

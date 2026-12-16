@@ -19,7 +19,10 @@ export default async function ProductsPage({
   const queryParam = resolved?.q || ""
 
   // Fetch all active products directly from Google Sheets
-  const products = await getProducts().catch(() => [])
+  const products = await getProducts().catch((err) => {
+    console.error("[ProductsPage] Failed to fetch products:", err?.message || err)
+    return []
+  })
 
   return (
     <div style={{ background: "var(--bg, #F9FAFB)", minHeight: "100vh" }}>

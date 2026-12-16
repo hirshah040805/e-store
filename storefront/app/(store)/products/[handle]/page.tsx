@@ -8,7 +8,10 @@ import ProductDetailClient from "@/components/ProductDetailClient"
 export const revalidate = 60
 
 export async function generateStaticParams() {
-  const products = await getProducts()
+  const products = await getProducts().catch((err) => {
+    console.error("[ProductDetailPage] generateStaticParams failed to fetch products:", err?.message || err)
+    return []
+  })
   return products.map((p) => ({ handle: p.handle }))
 }
 
