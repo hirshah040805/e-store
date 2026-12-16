@@ -33,7 +33,11 @@ export async function POST(request: Request) {
     const event = JSON.parse(rawBody)
     const eventType = event.event
 
-    if (eventType === "payment.captured" || eventType === "order.paid") {
+    if (
+      eventType === "payment.captured" ||
+      eventType === "order.paid" ||
+      eventType === "qr_code.credited"
+    ) {
       const payment = event.payload?.payment?.entity
       if (!payment) {
         return NextResponse.json({ received: true, message: "No payment payload" })

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server"
-import { revalidatePath } from "next/cache"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import {
@@ -7,21 +6,8 @@ import {
   getRazorpayConfig,
   verifyRazorpayPaymentSignature,
 } from "@/lib/razorpay"
-import {
-  appendOrder,
-  confirmCouponRedemption,
-  deductStockForOrder,
-  debitCustomerWallet,
-  generateNextOrderId,
-  getOrderByPaymentId,
-  getProducts,
-  getUserByEmail,
-  appendOrderStatusHistory,
-  logUserActivity,
-  withCouponLock,
-  type StockOrderLineInput,
-} from "@/lib/sheets"
-import { getEffectivePricing } from "@/lib/pricing"
+import { getOrderByPaymentId } from "@/lib/sheets"
+import { finalizeVerifiedRazorpayOrder } from "@/lib/razorpay-order-fulfillment"
 import { generateInvoiceToken } from "@/lib/invoice-token"
 import { isValidGstin, sanitizeGstin } from "@/lib/gst-invoice"
 import { CHECKOUT_PHONE_REGEX } from "@/lib/sanitize"
@@ -86,22 +72,8 @@ export async function POST(request: Request) {
     }
 
     const {
-      userId,
-      customerName,
-      email,
       phoneNumber,
-      shippingAddress,
       customerGstin: rawCustomerGstin,
-      deliveryPincode,
-      subtotal,
-      shippingCharge,
-      totalAmount,
-      orderItems = [],
-      productSummary,
-      shippingProvider,
-      shipmentActualWeight,
-      shipmentChargeableWeight,
-      shipmentDimensions,
     } = orderDetails || {}
 
     const cleanPhoneNumber = String(phoneNumber || "").trim()
@@ -119,8 +91,6 @@ export async function POST(request: Request) {
         { status: 400 }
       )
     }
-
-    const orderId = await generateNextOrderId()
 
     // Verify payment status & order notes from Razorpay's server-side API (never trust client values)
     let serverWalletApplied = 0
@@ -188,181 +158,23 @@ export async function POST(request: Request) {
       )
     }
 
-    if (serverWalletApplied > 0) {
-      const dbUser = await getUserByEmail(authSession.user.email)
-      const walletCustomerId = dbUser?.userId || userId || authSession.user.email.toLowerCase()
-      await debitCustomerWallet({
-        customerId: walletCustomerId,
-        amount: serverWalletApplied,
-        referenceId: razorpay_payment_id,
-        orderId,
-        description: `Wallet applied on order ${orderId}`,
-        idempotencyKey: `WTX-ORD-${razorpay_payment_id}`,
-      })
-    }
-
-    // Parse items for stock deduction
-    const lineItems: StockOrderLineInput[] = orderItems.map((item: any) => ({
-      productId: item.pid,
-      name: item.name,
-      quantity: Math.max(1, Number(item.qty) || 1),
-      colorName: item.cname,
-      colorId: item.cid,
-      packId: item.packId,
-      packQuantity: item.packQty ? Number(item.packQty) : undefined,
-    }))
-
-    // Deduct stock in Google Sheets
-    const deductionResult = await deductStockForOrder({
-      eventId: razorpay_payment_id,
-      orderId,
+    const result = await finalizeVerifiedRazorpayOrder({
       paymentId: razorpay_payment_id,
-      items: lineItems,
+      sessionUserEmail: authSession.user.email,
+      orderDetails,
+      serverWalletApplied,
+      serverCouponId,
+      serverCouponCode,
+      serverCouponDiscountPercent,
+      serverCouponDiscountAmount,
+      paymentMethodLabel: "Razorpay UPI",
     })
-
-    // Snapshot detailed products for invoice / orders sheet
-    const catalogProducts = await getProducts(true)
-    const structuredItems = lineItems.map((line) => {
-      const matched =
-        (line.productId
-          ? catalogProducts.find((p) => p.productId === line.productId || p.id === line.productId)
-          : undefined) ||
-        (line.name
-          ? catalogProducts.find((p) => p.name.trim().toLowerCase() === line.name!.trim().toLowerCase())
-          : undefined)
-
-      const matchedPack =
-        matched && Array.isArray(matched.packOptions) && matched.packOptions.length > 0 && (line.packId || line.packQuantity)
-          ? matched.packOptions.find((p) => p.id === line.packId) ??
-            matched.packOptions.find((p) => p.quantity === line.packQuantity)
-          : undefined
-      const pricing = matched
-        ? getEffectivePricing(matchedPack ?? matched)
-        : null
-      return {
-        productId: matched?.productId || matched?.id || line.productId || "",
-        name: matched?.name || line.name || "Product",
-        description: matched?.shortDescription || matched?.description || "",
-        hsn: matched?.hsn || "",
-        imageUrl: matched?.primaryImage || matched?.imageUrl || matched?.additionalImages?.[0]?.url || "",
-        colorName: line.colorName || "",
-        colorId: line.colorId || "",
-        packId: matchedPack?.id || line.packId || "",
-        packLabel: matchedPack?.label || "",
-        packQuantity: matchedPack?.quantity || line.packQuantity || 1,
-        quantity: line.quantity,
-        regularPrice: pricing ? pricing.regularPrice : undefined,
-        discountPrice: pricing && pricing.hasDiscount ? pricing.sellingPrice : null,
-        effectivePrice: pricing ? pricing.sellingPrice : undefined,
-        igstRate: matchedPack?.igstRate ?? matched?.igstRate ?? 0,
-        cess: matchedPack?.cess ?? matched?.cess ?? 0,
-        grossAmount: matchedPack?.grossAmount ?? matched?.grossAmount,
-        discountAmount: matchedPack?.discountAmount ?? matched?.discountAmount,
-        taxableValue: matchedPack?.taxableValue ?? matched?.taxableValue,
-        igstAmount: matchedPack?.igstAmount ?? matched?.igstAmount,
-        cgstAmount: matchedPack?.cgstAmount ?? matched?.cgstAmount,
-      }
-    })
-
-    // Save order into Google Sheets
-    await appendOrder({
-      orderId,
-      userId: userId || undefined,
-      customerName: customerName || "Customer",
-      email: email || authSession.user.email,
-      phoneNumber: phoneNumber || "",
-      shippingAddress: shippingAddress || "",
-      customerGstin,
-      items: structuredItems.length > 0 ? JSON.stringify(structuredItems) : (productSummary || "Razorpay Order"),
-      product: productSummary || "Razorpay Order",
-      subtotal: Number(subtotal) || 0,
-      shippingCharge: Number(shippingCharge) || 0,
-      discount: serverWalletApplied,
-      totalAmount: Number(totalAmount) || 0,
-      amount: Number(totalAmount) || 0,
-      paymentMethod: "Razorpay",
-      paymentStatus: "Paid",
-      orderStatus: "Accepted",
-      paymentId: razorpay_payment_id,
-      deliveryPincode: deliveryPincode || undefined,
-      shippingProvider: shippingProvider || "Delhivery",
-      shipmentActualWeight: shipmentActualWeight ? Number(shipmentActualWeight) : undefined,
-      shipmentChargeableWeight: shipmentChargeableWeight ? Number(shipmentChargeableWeight) : undefined,
-      shipmentDimensions: shipmentDimensions || undefined,
-      ...(serverCouponCode
-        ? {
-            couponCode: serverCouponCode,
-            couponDiscountPercent: serverCouponDiscountPercent,
-            couponDiscountAmount: serverCouponDiscountAmount,
-          }
-        : {}),
-    })
-
-    if (serverCouponCode) {
-      await withCouponLock(() =>
-        confirmCouponRedemption({
-          couponId: serverCouponId || undefined,
-          couponCode: serverCouponCode,
-          customerEmail: authSession.user!.email!,
-          orderId,
-          discountPercentage: serverCouponDiscountPercent,
-          discountAmount: serverCouponDiscountAmount,
-        })
-      ).catch((err) => console.error("Coupon redemption confirm error:", err))
-    }
-
-    // Record order status history
-    await appendOrderStatusHistory({
-      historyId: `HST-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-      orderId,
-      previousStatus: "Created",
-      newStatus: "Accepted",
-      changedAt: new Date().toISOString(),
-      changedBy: email || authSession.user.email,
-      remarks: `Paid via Razorpay (Payment ID: ${razorpay_payment_id})`,
-    }).catch(() => {})
-
-    // Revalidate paths for instant frontend update
-    revalidatePath("/")
-    revalidatePath("/products")
-    revalidatePath("/shop")
-    revalidatePath("/secure-product-manager/order-tracking")
-    for (const updated of deductionResult.updatedProducts) {
-      if (updated.handle) {
-        revalidatePath(`/products/${updated.handle}`)
-      }
-    }
-
-    // Send order confirmation email via Gmail SMTP
-    try {
-      const { sendOrderConfirmationEmail } = await import("@/lib/email")
-      await sendOrderConfirmationEmail({
-        to: email || authSession.user.email,
-        customerName: customerName || "Customer",
-        orderId,
-        product: productSummary || "Razorpay Order",
-        amount: Number(totalAmount) || 0,
-      })
-    } catch (emailErr) {
-      console.error("Failed to send Razorpay confirmation email:", emailErr)
-    }
-
-    // Log activity
-    if (userId) {
-      await logUserActivity(
-        userId,
-        "PAYMENT_SUCCESS",
-        `Payment successful via Razorpay for order ${orderId} (₹${totalAmount})`
-      ).catch(() => {})
-    }
-
-    const invoiceToken = generateInvoiceToken(razorpay_payment_id)
 
     return NextResponse.json({
       success: true,
-      orderId,
-      paymentId: razorpay_payment_id,
-      invoiceToken,
+      orderId: result.orderId,
+      paymentId: result.paymentId,
+      invoiceToken: result.invoiceToken,
     })
   } catch (err: any) {
     console.error("Razorpay verify-payment error:", err)

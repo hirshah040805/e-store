@@ -45,6 +45,13 @@ interface RazorpayOptions {
   prefill?: { name?: string; email?: string; contact?: string }
   theme?: { color?: string }
   modal?: { ondismiss?: () => void }
+  config?: {
+    display?: {
+      blocks?: Record<string, unknown>
+      sequence?: string[]
+      preferences?: { show_default_blocks?: boolean }
+    }
+  }
 }
 interface RazorpayInstance {
   open(): void
@@ -161,6 +168,22 @@ export default function CheckoutClient() {
     title: string
     message: string
   } | null>(null)
+  const [qrSession, setQrSession] = useState<{
+    qrId: string
+    imageUrl: string
+    closeBy: number
+    orderId: string
+    amount: number
+    currency: string
+    keyId: string
+    contact: string
+    customerName: string
+    email: string
+    orderDetails: any
+    status: "pending" | "checking" | "expired" | "failed"
+    error?: string
+  } | null>(null)
+  const [qrSecondsLeft, setQrSecondsLeft] = useState(0)
   const [phoneTouched, setPhoneTouched] = useState(false)
   const [gstTouched, setGstTouched] = useState(false)
   const [saveInfo, setSaveInfo] = useState(false)
@@ -673,124 +696,27 @@ export default function CheckoutClient() {
           return
         }
 
-        const isLoaded = await loadRazorpayScript()
-        if (!isLoaded) {
-          throw new Error("Unable to load Razorpay payment gateway. Please check your internet connection.")
-        }
-
-        const cleanContact = (details.phone || "").replace(/\D/g, "").slice(-10)
-        const options: RazorpayOptions = {
-          key: data.keyId,
-          amount: data.amount,
-          currency: data.currency || "INR",
-          name: "CLASPO",
-          description: "Smart Home Solutions Order",
-          order_id: data.orderId,
-          prefill: {
-            name: `${details.firstName} ${details.lastName}`,
+        if (data.qrCode?.id && data.qrCode?.imageUrl) {
+          setQrSession({
+            qrId: data.qrCode.id,
+            imageUrl: data.qrCode.imageUrl,
+            closeBy: Number(data.qrCode.closeBy) || Math.floor(Date.now() / 1000) + 900,
+            orderId: data.orderId,
+            amount: data.amount,
+            currency: data.currency || "INR",
+            keyId: data.keyId,
+            contact: (details.phone || "").replace(/\D/g, "").slice(-10),
+            customerName: `${details.firstName} ${details.lastName}`,
             email: details.email,
-            contact: cleanContact,
-          },
-          theme: {
-            color: "#F36B12",
-          },
-          handler: async function (response: RazorpayResponse) {
-            try {
-              setLoading(true)
-              setConfirmingOrder(true)
-              const [verifyRes] = await Promise.all([
-                fetch("/api/razorpay/verify-payment", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    razorpay_order_id: response.razorpay_order_id,
-                    razorpay_payment_id: response.razorpay_payment_id,
-                    razorpay_signature: response.razorpay_signature,
-                    orderDetails: data.orderDetails,
-                  }),
-                }),
-                new Promise((resolve) => setTimeout(resolve, 1800)),
-              ])
-
-              const rawVerifyText = await verifyRes.text()
-              let verifyData: any = {}
-              try {
-                verifyData = JSON.parse(rawVerifyText)
-              } catch {
-                throw new Error("Unable to parse payment verification response. Please contact support.")
-              }
-              if (!verifyRes.ok || !verifyData.success) {
-                throw new Error(verifyData.error || "Payment verification failed. Please contact support.")
-              }
-
-              if (verifyData.invoiceToken) {
-                sessionStorage.setItem("invoice_token", verifyData.invoiceToken)
-              }
-              if (isDirectMode) {
-                try {
-                  sessionStorage.removeItem("claspo_direct_checkout")
-                } catch {}
-                window.location.href = `/order-confirmed?payment_id=${response.razorpay_payment_id}&mode=direct`
-              } else {
-                clearCart()
-                window.location.href = `/order-confirmed?payment_id=${response.razorpay_payment_id}`
-              }
-            } catch (vErr: any) {
-              setConfirmingOrder(false)
-              const vMsg = vErr.message || "Payment verification failed."
-              setError(vMsg)
-              setPaymentNotice({
-                type: "failed",
-                title: "Payment Verification Issue",
-                message: vMsg,
-              })
-              setLoading(false)
-              isSubmitting.current = false
-            }
-          },
-          modal: {
-            ondismiss: function () {
-              setLoading(false)
-              isSubmitting.current = false
-              setPaymentNotice({
-                type: "cancelled",
-                title: "Payment Cancelled",
-                message:
-                  "You closed the payment window before completing payment. No amount was deducted, and your cart & delivery details are saved so you can retry whenever you're ready.",
-              })
-              fetch("/api/activity", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  activityType: "PAYMENT_CANCELLED",
-                  description: `Customer cancelled Razorpay checkout for order ${data.orderId}`,
-                }),
-              }).catch(() => {})
-            },
-          },
-        }
-
-        const rzp = new window.Razorpay(options)
-        rzp.on("payment.failed", function (failResp: any) {
-          const reason = failResp?.error?.description || "Payment failed. Please try another payment method."
-          setError(reason)
-          setPaymentNotice({
-            type: "failed",
-            title: "Payment Not Completed",
-            message: `${reason} No order was placed and no stock or wallet balance was deducted. Please retry with UPI, card, or another method.`,
+            orderDetails: data.orderDetails,
+            status: "pending",
           })
-          fetch("/api/activity", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              activityType: "PAYMENT_FAILED",
-              description: `Razorpay payment failed (${data.orderId}): ${reason}`,
-            }),
-          }).catch(() => {})
           setLoading(false)
           isSubmitting.current = false
-        })
-        rzp.open()
+          return
+        }
+
+        throw new Error(data.error || "Unable to generate UPI QR code. Please try again.")
       } catch (err: any) {
         const msg = err.message || "Something went wrong. Please try again."
         setError(msg)
@@ -805,6 +731,213 @@ export default function CheckoutClient() {
     },
     [items, form, clearCart, saveInfo, syncing, hasUnavailableItems, priceChangeConfirmed, payableTotal, useWallet, cleanWalletApplied, syncActiveCheckout, shippingCharge, shippingLoading, shippingError, isDirectMode, savedInfoStorageKey]
   )
+
+  const checkQrPaymentStatus = useCallback(
+    async (manual = false) => {
+      if (!qrSession) return
+      if (manual) {
+        setQrSession((prev) => (prev ? { ...prev, status: "checking", error: undefined } : null))
+      }
+      try {
+        const res = await fetch("/api/razorpay/qr-status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            qrId: qrSession.qrId,
+            razorpayOrderId: qrSession.orderId,
+            orderDetails: qrSession.orderDetails,
+          }),
+        })
+        const rawText = await res.text()
+        let data: any = {}
+        try {
+          data = JSON.parse(rawText)
+        } catch {
+          if (manual) {
+            setQrSession((prev) =>
+              prev ? { ...prev, status: "pending", error: "Unable to check payment status right now." } : null
+            )
+          }
+          return
+        }
+
+        if (data.status === "paid" && data.paymentId) {
+          setQrSession(null)
+          setConfirmingOrder(true)
+          if (data.invoiceToken) {
+            sessionStorage.setItem("invoice_token", data.invoiceToken)
+          }
+          if (isDirectMode) {
+            try {
+              sessionStorage.removeItem("claspo_direct_checkout")
+            } catch {}
+            window.location.href = `/order-confirmed?payment_id=${data.paymentId}&mode=direct`
+          } else {
+            clearCart()
+            window.location.href = `/order-confirmed?payment_id=${data.paymentId}`
+          }
+          return
+        }
+
+        if (data.status === "failed") {
+          setQrSession((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  status: "failed",
+                  error: data.error || "UPI payment failed. Please try again.",
+                }
+              : null
+          )
+          return
+        }
+
+        if (data.status === "expired") {
+          setQrSession((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  status: "expired",
+                  error: data.error || "QR code expired. Please generate a new QR code.",
+                }
+              : null
+          )
+          return
+        }
+
+        if (manual) {
+          setQrSession((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  status: "pending",
+                  error: "Payment not received yet. If you just paid, please wait a few seconds.",
+                }
+              : null
+          )
+        }
+      } catch {
+        if (manual) {
+          setQrSession((prev) =>
+            prev
+              ? { ...prev, status: "pending", error: "Network error checking payment status." }
+              : null
+          )
+        }
+      }
+    },
+    [qrSession, isDirectMode, clearCart]
+  )
+
+  // Countdown timer & automatic 3-second polling for active UPI QR session
+  useEffect(() => {
+    if (!qrSession) return
+    const updateRemaining = () => {
+      const left = Math.max(0, qrSession.closeBy - Math.floor(Date.now() / 1000))
+      setQrSecondsLeft(left)
+      if (left === 0 && qrSession.status === "pending") {
+        setQrSession((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: "expired",
+                error: "This UPI QR code has expired. Please generate a new QR code to pay.",
+              }
+            : null
+        )
+      }
+    }
+    updateRemaining()
+    const tick = setInterval(updateRemaining, 1000)
+    return () => clearInterval(tick)
+  }, [qrSession?.qrId, qrSession?.closeBy, qrSession?.status])
+
+  useEffect(() => {
+    if (!qrSession || qrSession.status !== "pending") return
+    const poll = setInterval(() => {
+      checkQrPaymentStatus(false)
+    }, 3500)
+    return () => clearInterval(poll)
+  }, [qrSession?.qrId, qrSession?.status, checkQrPaymentStatus])
+
+  const openMobileUpiApp = async () => {
+    if (!qrSession) return
+    const loaded = await loadRazorpayScript()
+    if (!loaded) {
+      setQrSession((prev) =>
+        prev ? { ...prev, error: "Unable to load Razorpay UPI app launcher. Please scan the QR code." } : null
+      )
+      return
+    }
+    const options: RazorpayOptions = {
+      key: qrSession.keyId,
+      amount: qrSession.amount,
+      currency: qrSession.currency || "INR",
+      name: "CLASPO",
+      description: `Order ${qrSession.orderId}`,
+      order_id: qrSession.orderId,
+      prefill: {
+        name: qrSession.customerName,
+        email: qrSession.email,
+        contact: qrSession.contact,
+      },
+      theme: { color: "#F36B12" },
+      config: {
+        display: {
+          blocks: {
+            upi: {
+              name: "Pay via UPI",
+              instruments: [{ method: "upi", flows: ["intent", "qr"] }],
+            },
+          },
+          sequence: ["block.upi"],
+          preferences: { show_default_blocks: false },
+        },
+      },
+      handler: async (response: RazorpayResponse) => {
+        try {
+          setConfirmingOrder(true)
+          const verifyRes = await fetch("/api/razorpay/verify-payment", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              orderDetails: qrSession.orderDetails,
+            }),
+          })
+          const verifyData = await verifyRes.json().catch(() => ({}))
+          if (!verifyRes.ok || !verifyData.success) {
+            throw new Error(verifyData.error || "Payment verification failed.")
+          }
+          setQrSession(null)
+          if (verifyData.invoiceToken) {
+            sessionStorage.setItem("invoice_token", verifyData.invoiceToken)
+          }
+          if (isDirectMode) {
+            try {
+              sessionStorage.removeItem("claspo_direct_checkout")
+            } catch {}
+            window.location.href = `/order-confirmed?payment_id=${response.razorpay_payment_id}&mode=direct`
+          } else {
+            clearCart()
+            window.location.href = `/order-confirmed?payment_id=${response.razorpay_payment_id}`
+          }
+        } catch (err: any) {
+          setConfirmingOrder(false)
+          setQrSession((prev) =>
+            prev ? { ...prev, status: "failed", error: err?.message || "Payment verification failed." } : null
+          )
+        }
+      },
+      modal: {
+        ondismiss: () => {},
+      },
+    }
+    const rzp = new window.Razorpay(options)
+    rzp.open()
+  }
 
   if (confirmingOrder) {
     return (
@@ -1342,6 +1475,42 @@ export default function CheckoutClient() {
                 </span>
               </div>
 
+              <div
+                style={{
+                  marginTop: 20,
+                  padding: "12px 14px",
+                  borderRadius: 10,
+                  border: "1.5px solid #F36B12",
+                  background: "#FFF7ED",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 13.5, fontWeight: 800, color: "#17191C" }}>
+                    UPI QR Code Payment
+                  </div>
+                  <div style={{ fontSize: 11.5, color: "#6B7280", marginTop: 2 }}>
+                    Scan &amp; pay with GPay, PhonePe, Paytm, or any UPI app
+                  </div>
+                </div>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    color: "#C2410C",
+                    background: "#FFEDD5",
+                    padding: "4px 8px",
+                    borderRadius: 6,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  UPI Only
+                </span>
+              </div>
+
               <button
                 type="submit"
                 className="btn bp"
@@ -1357,7 +1526,7 @@ export default function CheckoutClient() {
                 style={{
                   width: "100%",
                   justifyContent: "center",
-                  marginTop: 24,
+                  marginTop: 16,
                   opacity:
                     loading ||
                     syncing ||
@@ -1373,7 +1542,7 @@ export default function CheckoutClient() {
                 {syncing
                   ? "Syncing Prices…"
                   : loading
-                  ? "Processing Payment…"
+                  ? "Generating UPI QR…"
                   : !priceChangeConfirmed
                   ? "Confirm Updated Total Above"
                   : shippingLoading
@@ -1384,15 +1553,219 @@ export default function CheckoutClient() {
                   ? "Enter 6-Digit Delivery PIN"
                   : payableTotal === 0
                   ? `Place Order (${formatPrice(0)} via Wallet)`
-                  : `Pay Now (${formatPrice(payableTotal)})`}
+                  : `Pay via UPI QR (${formatPrice(payableTotal)})`}
               </button>
 
               <p style={{ textAlign: "center", marginTop: 12, fontSize: 12, color: "var(--textM)" }}>
-                Secured by Razorpay
+                Secure UPI QR Payment
               </p>
             </div>
           </div>
         </form>
+
+        {qrSession && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="UPI QR Code Payment"
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 9999,
+              background: "rgba(17, 24, 39, 0.58)",
+              backdropFilter: "blur(3px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 16,
+            }}
+          >
+            <div
+              style={{
+                width: "100%",
+                maxWidth: 480,
+                background: "#FFFFFF",
+                borderRadius: 16,
+                border: "1px solid #E5E7EB",
+                borderTop: "4px solid #F36B12",
+                boxShadow: "0 24px 48px rgba(0,0,0,0.22)",
+                padding: "clamp(18px, 4vw, 26px)",
+                textAlign: "center",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                <span style={{ fontSize: 16, fontWeight: 800, color: "#17191C" }}>
+                  Scan &amp; Pay via UPI QR
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQrSession(null)}
+                  aria-label="Close QR payment window"
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    fontSize: 22,
+                    lineHeight: 1,
+                    color: "#6B7280",
+                    cursor: "pointer",
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  padding: "10px 14px",
+                  background: "#FFF7ED",
+                  borderRadius: 10,
+                  marginBottom: 14,
+                  fontSize: 13,
+                }}
+              >
+                <div style={{ textAlign: "left" }}>
+                  <div style={{ color: "#6B7280", fontSize: 11 }}>Order Ref</div>
+                  <div style={{ fontWeight: 700, color: "#17191C", fontFamily: "monospace", fontSize: 12 }}>
+                    {qrSession.orderId}
+                  </div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ color: "#6B7280", fontSize: 11 }}>Payable Amount</div>
+                  <div style={{ fontWeight: 800, color: "#F36B12", fontSize: 16 }}>
+                    {formatPrice(qrSession.amount / 100)}
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: "#FFFFFF",
+                  border: "1px solid #E5E7EB",
+                  borderRadius: 14,
+                  padding: 20,
+                  width: "min(78vw, 340px)",
+                  height: "min(78vw, 340px)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  margin: "0 auto 14px",
+                }}
+              >
+                <img
+                  src={qrSession.imageUrl}
+                  alt={`UPI QR Code for Order ${qrSession.orderId}`}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                    display: "block",
+                    background: "#FFFFFF",
+                    opacity: qrSession.status === "expired" ? 0.35 : 1,
+                  }}
+                />
+              </div>
+
+              <div style={{ fontSize: 12.5, color: "#4B5563", marginBottom: 10 }}>
+                {qrSession.status === "pending" || qrSession.status === "checking" ? (
+                  <>
+                    Waiting for payment • Expires in{" "}
+                    <strong style={{ color: "#17191C" }}>
+                      {Math.floor(qrSecondsLeft / 60)}:{String(qrSecondsLeft % 60).padStart(2, "0")}
+                    </strong>
+                  </>
+                ) : qrSession.status === "expired" ? (
+                  <span style={{ color: "#DC2626", fontWeight: 700 }}>QR Code Expired</span>
+                ) : (
+                  <span style={{ color: "#DC2626", fontWeight: 700 }}>Payment Failed</span>
+                )}
+              </div>
+
+              {qrSession.error && (
+                <div
+                  style={{
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    background: "#FEF2F2",
+                    border: "1px solid #FECACA",
+                    color: "#B91C1C",
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    marginBottom: 12,
+                  }}
+                >
+                  {qrSession.error}
+                </div>
+              )}
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {(qrSession.status === "pending" || qrSession.status === "checking") && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => checkQrPaymentStatus(true)}
+                      disabled={qrSession.status === "checking"}
+                      style={{
+                        width: "100%",
+                        padding: "10px 16px",
+                        borderRadius: 8,
+                        border: "none",
+                        background: "#F36B12",
+                        color: "#FFFFFF",
+                        fontSize: 13.5,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {qrSession.status === "checking" ? "Verifying Payment…" : "I've Paid — Verify Status"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openMobileUpiApp}
+                      style={{
+                        width: "100%",
+                        padding: "9px 16px",
+                        borderRadius: 8,
+                        border: "1px solid #F36B12",
+                        background: "#FFF7ED",
+                        color: "#C2410C",
+                        fontSize: 13,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Open UPI App (Mobile)
+                    </button>
+                  </>
+                )}
+
+                {(qrSession.status === "expired" || qrSession.status === "failed") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQrSession(null)
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "10px 16px",
+                      borderRadius: 8,
+                      border: "none",
+                      background: "#F36B12",
+                      color: "#FFFFFF",
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Retry &amp; Generate New QR Code
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
       </div>
     </div>
