@@ -1584,12 +1584,14 @@ export default function CheckoutClient() {
               style={{
                 width: "100%",
                 maxWidth: 480,
+                maxHeight: "92vh",
+                overflowY: "auto",
                 background: "#FFFFFF",
                 borderRadius: 16,
                 border: "1px solid #E5E7EB",
                 borderTop: "4px solid #F36B12",
                 boxShadow: "0 24px 48px rgba(0,0,0,0.22)",
-                padding: "clamp(18px, 4vw, 26px)",
+                padding: "clamp(16px, 4vw, 24px)",
                 textAlign: "center",
               }}
             >
@@ -1644,9 +1646,9 @@ export default function CheckoutClient() {
                   background: "#FFFFFF",
                   border: "1px solid #E5E7EB",
                   borderRadius: 14,
-                  padding: 20,
-                  width: "min(78vw, 340px)",
-                  height: "min(78vw, 340px)",
+                  width: "min(82vw, 350px)",
+                  height: "min(82vw, 350px)",
+                  overflow: "hidden",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -1659,7 +1661,8 @@ export default function CheckoutClient() {
                   style={{
                     width: "100%",
                     height: "100%",
-                    objectFit: "contain",
+                    objectFit: "cover",
+                    objectPosition: "50% 45.5%",
                     display: "block",
                     background: "#FFFFFF",
                     opacity: qrSession.status === "expired" ? 0.35 : 1,
