@@ -13,31 +13,87 @@ export interface ActiveHeroCoupon {
   bannerImageUrl: string
 }
 
-const HERO_SLIDES = [
+export interface HeroProductItem {
+  id: string
+  productId?: string
+  name: string
+  productName?: string
+  handle: string
+  slug?: string
+  status?: string
+  imageUrl?: string
+  primaryImage?: string
+  additionalImages?: { url: string }[]
+}
+
+interface HeroSlide {
+  title: string
+  subtitle: string
+  img: string
+  tag: string
+  matchKeywords: string[]
+}
+
+const HERO_SLIDES: HeroSlide[] = [
   {
     title: "CLASPO Vacuum Storage Bags with Pump",
     subtitle: "Compress blankets, quilts & seasonal clothes cleanly",
-    href: "/products/vacuum-bag",
     img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796816195/claspo/products/prod_1795526951968/images/amz_vb_01.jpg",
     tag: "Creates 4x More Space",
+    matchKeywords: ["vacuum", "bag"],
   },
   {
     title: "Microfiber Cleaning Cloth (340 GSM)",
     subtitle: "Lint-free & scratch-free 40x40 cm towels for car, glass & home",
-    href: "/products/microfiber-towel",
     img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796816207/claspo/products/prod_1795602989601/images/amz_mt_01.jpg",
     tag: "340 GSM Pack of 4",
+    matchKeywords: ["microfiber"],
   },
   {
     title: "Wall Hooks for Hanging Strong",
     subtitle: "No-drill transparent nail hooks for frames, clocks & kitchen",
-    href: "/products/wall-hooks-nail-hook-transparent",
     img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796816231/claspo/products/prod_amz_hooks_transparent/images/amz_ht_01.jpg",
     tag: "Damage-Free Mount",
+    matchKeywords: ["nail", "hook", "transparent"],
   },
 ]
 
-export default function Hero({ activeCoupon = null }: { activeCoupon?: ActiveHeroCoupon | null }) {
+function resolveSlideProductHref(slide: HeroSlide, products: HeroProductItem[]): string | null {
+  const activeProducts = products.filter(
+    (p) => p && p.status !== "Inactive" && Boolean(p.handle || p.slug || p.id)
+  )
+  if (activeProducts.length === 0) return null
+
+  const byImage = activeProducts.find(
+    (p) =>
+      p.primaryImage === slide.img ||
+      p.imageUrl === slide.img ||
+      p.additionalImages?.some((img) => img.url === slide.img)
+  )
+  if (byImage) {
+    const slugOrId = byImage.handle || byImage.slug || byImage.id
+    return `/products/${encodeURIComponent(slugOrId)}`
+  }
+
+  const byKeywords = activeProducts.find((p) => {
+    const haystack = `${p.name || ""} ${p.productName || ""} ${p.slug || ""} ${p.handle || ""}`.toLowerCase()
+    return slide.matchKeywords.every((kw) => haystack.includes(kw))
+  })
+  if (byKeywords) {
+    const slugOrId = byKeywords.handle || byKeywords.slug || byKeywords.id
+    return `/products/${encodeURIComponent(slugOrId)}`
+  }
+
+  return null
+}
+
+export default function Hero({
+  activeCoupon = null,
+  products = [],
+}: {
+  activeCoupon?: ActiveHeroCoupon | null
+  products?: HeroProductItem[]
+}) {
   const [liveCoupon, setLiveCoupon] = useState<ActiveHeroCoupon | null>(activeCoupon)
   const [copiedCode, setCopiedCode] = useState(false)
   const [nowMs, setNowMs] = useState(() => Date.now())
@@ -86,6 +142,7 @@ export default function Hero({ activeCoupon = null }: { activeCoupon?: ActiveHer
   const showingCouponSlide = isCouponValidNow && activeSlide === 0
   const productSlideIndex = isCouponValidNow ? activeSlide - 1 : activeSlide
   const current = HERO_SLIDES[productSlideIndex] || HERO_SLIDES[0]
+  const currentProductHref = resolveSlideProductHref(current, products)
 
   const handleCopyCoupon = () => {
     if (!liveCoupon?.couponCode) return
@@ -456,33 +513,82 @@ export default function Hero({ activeCoupon = null }: { activeCoupon?: ActiveHer
                   </div>
                 </div>
 
-                <Link
-                  href={showingCouponSlide ? "/products" : current.href}
-                  style={{
-                    background: "#FFF0E5",
-                    color: "#F36B12",
-                    border: "1px solid rgba(243, 107, 18, 0.3)",
-                    padding: "9px 16px",
-                    borderRadius: "6px",
-                    fontSize: "12.5px",
-                    fontWeight: 700,
-                    textDecoration: "none",
-                    whiteSpace: "nowrap",
-                    transition: "all 0.2s",
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.background = "#F36B12"
-                    e.currentTarget.style.color = "#FFFFFF"
-                    e.currentTarget.style.borderColor = "#F36B12"
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.background = "#FFF0E5"
-                    e.currentTarget.style.color = "#F36B12"
-                    e.currentTarget.style.borderColor = "rgba(243, 107, 18, 0.3)"
-                  }}
-                >
-                  {showingCouponSlide ? "Shop Offer →" : "View Details →"}
-                </Link>
+                {showingCouponSlide ? (
+                  <Link
+                    href="/products"
+                    style={{
+                      background: "#FFF0E5",
+                      color: "#F36B12",
+                      border: "1px solid rgba(243, 107, 18, 0.3)",
+                      padding: "9px 16px",
+                      borderRadius: "6px",
+                      fontSize: "12.5px",
+                      fontWeight: 700,
+                      textDecoration: "none",
+                      whiteSpace: "nowrap",
+                      transition: "all 0.2s",
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.background = "#F36B12"
+                      e.currentTarget.style.color = "#FFFFFF"
+                      e.currentTarget.style.borderColor = "#F36B12"
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.background = "#FFF0E5"
+                      e.currentTarget.style.color = "#F36B12"
+                      e.currentTarget.style.borderColor = "rgba(243, 107, 18, 0.3)"
+                    }}
+                  >
+                    Shop Offer →
+                  </Link>
+                ) : currentProductHref ? (
+                  <Link
+                    href={currentProductHref}
+                    style={{
+                      background: "#FFF0E5",
+                      color: "#F36B12",
+                      border: "1px solid rgba(243, 107, 18, 0.3)",
+                      padding: "9px 16px",
+                      borderRadius: "6px",
+                      fontSize: "12.5px",
+                      fontWeight: 700,
+                      textDecoration: "none",
+                      whiteSpace: "nowrap",
+                      transition: "all 0.2s",
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.background = "#F36B12"
+                      e.currentTarget.style.color = "#FFFFFF"
+                      e.currentTarget.style.borderColor = "#F36B12"
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.background = "#FFF0E5"
+                      e.currentTarget.style.color = "#F36B12"
+                      e.currentTarget.style.borderColor = "rgba(243, 107, 18, 0.3)"
+                    }}
+                  >
+                    View Details →
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    style={{
+                      background: "#F3F4F6",
+                      color: "#9CA3AF",
+                      border: "1px solid #E5E7EB",
+                      padding: "9px 16px",
+                      borderRadius: "6px",
+                      fontSize: "12.5px",
+                      fontWeight: 700,
+                      whiteSpace: "nowrap",
+                      cursor: "not-allowed",
+                    }}
+                  >
+                    Unavailable
+                  </button>
+                )}
               </div>
 
               {/* Slider Pagination Dots */}

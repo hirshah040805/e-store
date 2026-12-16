@@ -59,7 +59,7 @@ export default async function HomePage() {
       <FreeShippingBanner variant="floating" />
 
       {/* 1. Hero Section */}
-      <Hero activeCoupon={activeCoupon} />
+      <Hero activeCoupon={activeCoupon} products={products} />
 
       {/* 2. Shop Your Way - Multi-Platform Ordering (Flipkart, Amazon, Instagram, WhatsApp) */}
       <ShoppingPlatforms />
