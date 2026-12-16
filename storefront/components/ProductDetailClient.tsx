@@ -257,6 +257,53 @@ export default function ProductDetailClient({ product }: { product: Product }) {
 
   const currentMedia = mediaItems[activeMediaIndex] || mediaItems[0] || null
 
+  const stepMedia = (direction: -1 | 1) => {
+    if (mediaItems.length <= 1) return
+    setIsZoomed(false)
+    setVideoError(false)
+    setActiveMediaIndex((prev) => {
+      if (!lightboxOpen) {
+        return (prev + direction + mediaItems.length) % mediaItems.length
+      }
+      // In image lightbox mode, step only across image items
+      for (let offset = 1; offset <= mediaItems.length; offset++) {
+        const candidate = (prev + direction * offset + mediaItems.length) % mediaItems.length
+        if (mediaItems[candidate]?.type === "image") {
+          return candidate
+        }
+      }
+      return prev
+    })
+  }
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && lightboxOpen) {
+        setLightboxOpen(false)
+        return
+      }
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+
+      if (mediaItems.length <= 1) return
+      e.preventDefault()
+      stepMedia(e.key === "ArrowLeft" ? -1 : 1)
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  })
+
   const reviewCount = reviews.length
   const averageRating = useMemo(() => {
     if (reviewCount === 0) return 0
@@ -658,11 +705,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     <button
                       type="button"
                       className="pd-img-arrow pd-img-arrow--l"
-                      onClick={() => {
-                        setIsZoomed(false)
-                        setVideoError(false)
-                        setActiveMediaIndex((prev) => (prev === 0 ? mediaItems.length - 1 : prev - 1))
-                      }}
+                      onClick={() => stepMedia(-1)}
                       aria-label="Previous media"
                     >
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
@@ -670,11 +713,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     <button
                       type="button"
                       className="pd-img-arrow pd-img-arrow--r"
-                      onClick={() => {
-                        setIsZoomed(false)
-                        setVideoError(false)
-                        setActiveMediaIndex((prev) => (prev === mediaItems.length - 1 ? 0 : prev + 1))
-                      }}
+                      onClick={() => stepMedia(1)}
                       aria-label="Next media"
                     >
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" /></svg>
@@ -1909,11 +1948,73 @@ export default function ProductDetailClient({ product }: { product: Product }) {
             ✕
           </button>
 
+          {mediaItems.filter((m) => m.type === "image").length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  stepMedia(-1)
+                }}
+                aria-label="Previous image"
+                style={{
+                  position: "absolute",
+                  left: 24,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "rgba(255, 255, 255, 0.2)",
+                  color: "#FFFFFF",
+                  border: "none",
+                  borderRadius: "50%",
+                  width: 48,
+                  height: 48,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  stepMedia(1)
+                }}
+                aria-label="Next image"
+                style={{
+                  position: "absolute",
+                  right: 24,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "rgba(255, 255, 255, 0.2)",
+                  color: "#FFFFFF",
+                  border: "none",
+                  borderRadius: "50%",
+                  width: 48,
+                  height: 48,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+            </>
+          )}
+
           <img
             src={currentMedia.url}
             alt={product.name}
             style={{
-              maxWidth: "90vw",
+              maxWidth: "85vw",
               maxHeight: "90vh",
               objectFit: "contain",
               borderRadius: 8,
