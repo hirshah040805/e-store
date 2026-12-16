@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { signIn, useSession, getSession } from "next-auth/react"
+import { signIn, useSession, getSession, getProviders } from "next-auth/react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 function EyeIcon({ open }: { open: boolean }) {
@@ -75,12 +75,12 @@ export default function LoginClient() {
     }
     if (errorParam) {
       const errorMessages: Record<string, string> = {
-        OAuthSignin: "Could not start Google Sign-In. Verify GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local.",
-        OAuthCallback: "Google authentication failed during callback. Verify the authorized redirect URI in Google Cloud Console.",
+        OAuthSignin: "Could not start Google Sign-In. Please try again or sign in with your email and password.",
+        OAuthCallback: "Google authentication failed during callback. Please try again.",
         OAuthCreateAccount: "Could not create your account from Google Sign-In. Please try again.",
         OAuthAccountNotLinked: "This email is already registered with another sign-in method.",
         AccessDenied: "Google Sign-In was cancelled or access was denied.",
-        Configuration: "Authentication configuration error. Please check server environment variables.",
+        Configuration: "Google Sign-In is currently unavailable due to a server configuration issue. Please sign in with your email and password.",
       }
       setError(errorMessages[errorParam] || "Authentication failed. Please try again.")
     }
@@ -139,9 +139,15 @@ export default function LoginClient() {
     setError("")
     setGoogleLoading(true)
     try {
+      const providers = await getProviders()
+      if (!providers?.google) {
+        setError("Google Sign-In is currently unavailable. Please sign in with your email and password.")
+        setGoogleLoading(false)
+        return
+      }
       const res = await signIn("google", { callbackUrl: callbackUrl || "/" })
       if (res?.error) {
-        setError("Google Sign-In failed. Please check your Google OAuth configuration and try again.")
+        setError("Google Sign-In failed. Please try again or sign in with your email and password.")
         setGoogleLoading(false)
       }
     } catch {

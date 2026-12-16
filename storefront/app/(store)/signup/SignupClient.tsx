@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { signIn, getSession } from "next-auth/react"
+import { signIn, getSession, getProviders } from "next-auth/react"
 import { useRouter } from "next/navigation"
 
 function EyeIcon({ open }: { open: boolean }) {
@@ -313,9 +313,15 @@ export default function SignupClient() {
     setError("")
     setGoogleLoading(true)
     try {
+      const providers = await getProviders()
+      if (!providers?.google) {
+        setError("Google Sign-In is currently unavailable. Please register using your email below.")
+        setGoogleLoading(false)
+        return
+      }
       const res = await signIn("google", { callbackUrl: "/" })
       if (res?.error) {
-        setError("Google Sign-In failed. Please check your Google OAuth configuration and try again.")
+        setError("Google Sign-In failed. Please try again or register using your email below.")
         setGoogleLoading(false)
       }
     } catch {

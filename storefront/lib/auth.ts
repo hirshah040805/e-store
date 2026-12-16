@@ -40,16 +40,30 @@ async function withGoogleSignInLock<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-const googleClientId = (process.env.GOOGLE_CLIENT_ID ?? "").replace(/^["']|["']$/g, "").trim()
-const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET ?? "").replace(/^["']|["']$/g, "").trim()
+function sanitizeEnvValue(raw: string | undefined): string {
+  return (raw ?? "").trim().replace(/^["']|["']$/g, "").trim()
+}
+
+function isValidGoogleCredential(value: string): boolean {
+  return Boolean(value && !/your_|placeholder|xxxx/i.test(value))
+}
+
+function getGoogleOAuthCredentials(): { clientId: string; clientSecret: string } | null {
+  const clientId = sanitizeEnvValue(process.env.GOOGLE_CLIENT_ID)
+  const clientSecret = sanitizeEnvValue(process.env.GOOGLE_CLIENT_SECRET)
+  if (!isValidGoogleCredential(clientId) || !isValidGoogleCredential(clientSecret)) {
+    return null
+  }
+  return { clientId, clientSecret }
+}
 
 export function isGoogleOAuthConfigured(): boolean {
-  return Boolean(
-    googleClientId &&
-      googleClientSecret &&
-      !/your_|placeholder|xxxx/i.test(googleClientId) &&
-      !/your_|placeholder|xxxx/i.test(googleClientSecret)
-  )
+  return getGoogleOAuthCredentials() !== null
+}
+
+const googleCredentials = getGoogleOAuthCredentials()
+if (!googleCredentials) {
+  console.warn("[Auth][Google] Google OAuth is disabled: missing or invalid server credentials.")
 }
 
 export const authOptions: AuthOptions = {
@@ -98,15 +112,19 @@ export const authOptions: AuthOptions = {
         }
       },
     }),
-    GoogleProvider({
-      clientId: googleClientId,
-      clientSecret: googleClientSecret,
-      authorization: {
-        params: {
-          prompt: "select_account",
-        },
-      },
-    }),
+    ...(googleCredentials
+      ? [
+          GoogleProvider({
+            clientId: googleCredentials.clientId,
+            clientSecret: googleCredentials.clientSecret,
+            authorization: {
+              params: {
+                prompt: "select_account",
+              },
+            },
+          }),
+        ]
+      : []),
   ],
   pages: {
     signIn: "/login",
