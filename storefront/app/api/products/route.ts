@@ -25,8 +25,11 @@ export async function GET() {
         : colors,
     }))
     return NextResponse.json({ products: sanitized })
-  } catch (err) {
-    console.error("Failed to fetch products from Google Sheets:", err)
-    return NextResponse.json({ products: [] }, { status: 500 })
+  } catch (err: any) {
+    console.error("[API][Products] Failed to fetch products from Google Sheets:", err?.message || err)
+    return NextResponse.json(
+      { products: [], error: "Unable to load products from the database right now." },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
+    )
   }
 }
