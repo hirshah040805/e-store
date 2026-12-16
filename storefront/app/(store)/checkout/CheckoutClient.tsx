@@ -184,6 +184,13 @@ export default function CheckoutClient() {
     error?: string
   } | null>(null)
   const [qrSecondsLeft, setQrSecondsLeft] = useState(0)
+  const [isMobileDevice, setIsMobileDevice] = useState(false)
+
+  useEffect(() => {
+    if (typeof navigator !== "undefined") {
+      setIsMobileDevice(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ""))
+    }
+  }, [])
   const [phoneTouched, setPhoneTouched] = useState(false)
   const [gstTouched, setGstTouched] = useState(false)
   const [saveInfo, setSaveInfo] = useState(false)
@@ -697,7 +704,7 @@ export default function CheckoutClient() {
         }
 
         if (data.qrCode?.id && data.qrCode?.imageUrl) {
-          setQrSession({
+          const nextQrSession = {
             qrId: data.qrCode.id,
             imageUrl: data.qrCode.imageUrl,
             closeBy: Number(data.qrCode.closeBy) || Math.floor(Date.now() / 1000) + 900,
@@ -709,10 +716,14 @@ export default function CheckoutClient() {
             customerName: `${details.firstName} ${details.lastName}`,
             email: details.email,
             orderDetails: data.orderDetails,
-            status: "pending",
-          })
+            status: "pending" as const,
+          }
+          setQrSession(nextQrSession)
           setLoading(false)
           isSubmitting.current = false
+          if (isMobileDevice) {
+            openMobileUpiApp(nextQrSession)
+          }
           return
         }
 
@@ -857,36 +868,53 @@ export default function CheckoutClient() {
     const poll = setInterval(() => {
       checkQrPaymentStatus(false)
     }, 3500)
-    return () => clearInterval(poll)
+    const handleReturn = () => {
+      if (document.visibilityState === "visible") {
+        checkQrPaymentStatus(false)
+      }
+    }
+    window.addEventListener("focus", handleReturn)
+    document.addEventListener("visibilitychange", handleReturn)
+    return () => {
+      clearInterval(poll)
+      window.removeEventListener("focus", handleReturn)
+      document.removeEventListener("visibilitychange", handleReturn)
+    }
   }, [qrSession?.qrId, qrSession?.status, checkQrPaymentStatus])
 
-  const openMobileUpiApp = async () => {
-    if (!qrSession) return
+  const openMobileUpiApp = async (overrideSession?: typeof qrSession) => {
+    const active = overrideSession || qrSession
+    if (!active) return
     const loaded = await loadRazorpayScript()
     if (!loaded) {
       setQrSession((prev) =>
-        prev ? { ...prev, error: "Unable to load Razorpay UPI app launcher. Please scan the QR code." } : null
+        prev
+          ? {
+              ...prev,
+              error: "Unable to load UPI app selector. You can scan the QR code below to pay.",
+            }
+          : null
       )
       return
     }
     const options: RazorpayOptions = {
-      key: qrSession.keyId,
-      amount: qrSession.amount,
-      currency: qrSession.currency || "INR",
+      key: active.keyId,
+      amount: active.amount,
+      currency: active.currency || "INR",
       name: "CLASPO",
-      description: `Order ${qrSession.orderId}`,
-      order_id: qrSession.orderId,
+      description: `Order ${active.orderId}`,
+      order_id: active.orderId,
       prefill: {
-        name: qrSession.customerName,
-        email: qrSession.email,
-        contact: qrSession.contact,
+        name: active.customerName,
+        email: active.email,
+        contact: active.contact,
       },
       theme: { color: "#F36B12" },
       config: {
         display: {
           blocks: {
             upi: {
-              name: "Pay via UPI",
+              name: "Pay via UPI App",
               instruments: [{ method: "upi", flows: ["intent", "qr"] }],
             },
           },
@@ -897,18 +925,24 @@ export default function CheckoutClient() {
       handler: async (response: RazorpayResponse) => {
         try {
           setConfirmingOrder(true)
-          const verifyRes = await fetch("/api/razorpay/verify-payment", {
+          const rawVerifyRes = await fetch("/api/razorpay/verify-payment", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
-              orderDetails: qrSession.orderDetails,
+              orderDetails: active.orderDetails,
             }),
           })
-          const verifyData = await verifyRes.json().catch(() => ({}))
-          if (!verifyRes.ok || !verifyData.success) {
+          const rawText = await rawVerifyRes.text()
+          let verifyData: any = {}
+          try {
+            verifyData = JSON.parse(rawText)
+          } catch {
+            throw new Error("Unable to parse payment verification response.")
+          }
+          if (!rawVerifyRes.ok || !verifyData.success) {
             throw new Error(verifyData.error || "Payment verification failed.")
           }
           setQrSession(null)
@@ -932,11 +966,36 @@ export default function CheckoutClient() {
         }
       },
       modal: {
-        ondismiss: () => {},
+        ondismiss: () => {
+          checkQrPaymentStatus(false)
+        },
       },
     }
-    const rzp = new window.Razorpay(options)
-    rzp.open()
+    try {
+      const rzp = new window.Razorpay(options)
+      rzp.on("payment.failed", (failResp: any) => {
+        const reason = failResp?.error?.description || "UPI payment failed. Please retry."
+        setQrSession((prev) => (prev ? { ...prev, status: "failed", error: reason } : null))
+        fetch("/api/activity", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            activityType: "PAYMENT_FAILED",
+            description: `Razorpay UPI Intent failed (${active.orderId}): ${reason}`,
+          }),
+        }).catch(() => {})
+      })
+      rzp.open()
+    } catch {
+      setQrSession((prev) =>
+        prev
+          ? {
+              ...prev,
+              error: "Browser blocked UPI app launch. Please scan the QR code or tap Open UPI App.",
+            }
+          : null
+      )
+    }
   }
 
   if (confirmingOrder) {
@@ -1725,20 +1784,20 @@ export default function CheckoutClient() {
                     </button>
                     <button
                       type="button"
-                      onClick={openMobileUpiApp}
+                      onClick={() => openMobileUpiApp()}
                       style={{
                         width: "100%",
-                        padding: "9px 16px",
+                        padding: "10px 16px",
                         borderRadius: 8,
                         border: "1px solid #F36B12",
                         background: "#FFF7ED",
                         color: "#C2410C",
-                        fontSize: 13,
+                        fontSize: 13.5,
                         fontWeight: 700,
                         cursor: "pointer",
                       }}
                     >
-                      Open UPI App (Mobile)
+                      {isMobileDevice ? "Select & Open UPI App (GPay / PhonePe / Paytm)" : "Open UPI App"}
                     </button>
                   </>
                 )}
