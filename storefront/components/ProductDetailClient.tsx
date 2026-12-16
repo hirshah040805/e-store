@@ -597,7 +597,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
       {/* ── 1. TOP PRODUCT SECTION (Media Gallery + Product Information) ── */}
       <section style={{ padding: "40px 0 48px", borderBottom: "1px solid #E5E5E5" }}>
         <div className="W">
-          <div className="pd-overview-grid" style={{ gap: 48, alignItems: "start" }}>
+          <div className="pd-overview-grid" style={{ gap: 0, alignItems: "start" }}>
             {/* Left: Images & Videos Gallery */}
             <div>
               <div
@@ -607,7 +607,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   width: "90%",
                   margin: "0 auto",
                   padding: 12,
-                  background: "#F9FAFB",
+                  background: "transparent",
                   border: "1px solid #E5E5E5",
                   borderRadius: 12,
                   overflow: "hidden",
@@ -622,7 +622,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   currentMedia.type === "video" ? (
                     <div style={{ width: "100%", height: "100%", background: "#000000", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
                       {videoError ? (
-                        <div style={{ padding: 24, textAlign: "center", color: "#FFFFFF" }}>
+                        <div style={{ padding: 24, textAlign: "center" }}>
                           <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>
                             Unable to play this video in your browser
                           </div>
@@ -735,7 +735,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                         setVideoError(false)
                         setActiveMediaIndex(idx)
                       }}
-                      style={{ position: "relative", overflow: "hidden" }}
+                      style={{ position: "relative", overflow: "hidden", background: "transparent" }}
                       aria-label={item.type === "video" ? `Play video ${idx + 1}` : `View image ${idx + 1}`}
                     >
                       {item.type === "video" ? (

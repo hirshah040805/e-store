@@ -208,7 +208,6 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
             position: "relative",
             width: "100%",
             height: "220px",
-            background: "#F5F5F5",
             overflow: "hidden",
             display: "flex",
             alignItems: "center",
