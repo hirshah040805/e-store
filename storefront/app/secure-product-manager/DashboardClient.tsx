@@ -5,6 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { formatPrice } from "@/lib/format"
 import type { Product } from "@/lib/sheets"
+import { usePmNotification } from "./PmPopupNotification"
 
 interface DashboardClientProps {
   initialMetrics: {
@@ -61,6 +62,7 @@ export default function DashboardClient({
   initialMetrics,
   initialProducts,
 }: DashboardClientProps) {
+  const notify = usePmNotification()
   const [products, setProducts] = useState<Product[]>(initialProducts)
   const [metrics, setMetrics] = useState(initialMetrics)
   const [searchTerm, setSearchTerm] = useState("")
@@ -103,17 +105,16 @@ export default function DashboardClient({
             )
           )
         }
-        setActionSuccess(data.message || "Operation completed successfully")
-        setTimeout(() => setActionSuccess(""), 4000)
+        notify.success(data.message || "Operation completed successfully", "Product Updated")
 
         // Refresh metrics
         const updated = await fetch("/api/product-manager/products?limit=1").then((r) => r.json())
         if (updated.metrics) setMetrics(updated.metrics)
       } else {
-        alert(data.error || "Failed to remove product")
+        notify.error(data.error || "Failed to remove product", { title: "Delete Failed" })
       }
     } catch {
-      alert("Network error. Please try again.")
+      notify.error("Network error. Please try again.", { title: "Network Error" })
     } finally {
       setDeletingId(null)
       setShowConfirmModal(null)

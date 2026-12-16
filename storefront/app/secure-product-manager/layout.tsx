@@ -5,6 +5,7 @@ import { getOrderStatusCountsFromSheet } from "@/lib/sheets"
 import "@/styles/product-manager.css"
 import PmSidebar from "./PmSidebar"
 import PmNotificationBell from "./PmNotificationBell"
+import { PmNotificationProvider } from "./PmPopupNotification"
 
 export const metadata = {
   title: "CLASPO Product Management Portal",
@@ -43,7 +44,7 @@ export default async function SecureProductManagerLayout({
         <div className="pm-desktop-notif-bar">
           <PmNotificationBell variant="desktop" />
         </div>
-        {children}
+        <PmNotificationProvider>{children}</PmNotificationProvider>
       </div>
     </div>
   )

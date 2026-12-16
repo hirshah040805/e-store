@@ -14,6 +14,7 @@ import type {
   ProductPackOption,
 } from "@/lib/sheets"
 import { calculatePackPricing } from "@/lib/pricing"
+import { usePmNotification } from "./PmPopupNotification"
 
 interface ProductFormProps {
   initialData?: Product
@@ -22,6 +23,7 @@ interface ProductFormProps {
 
 export default function ProductForm({ initialData, isEdit = false }: ProductFormProps) {
   const router = useRouter()
+  const notify = usePmNotification()
 
   // Form State
   const [productId, setProductId] = useState(
@@ -222,9 +224,9 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
   // Uploading / saving state
   const [uploadingImage, setUploadingImage] = useState(false)
   const [uploadingVideo, setUploadingVideo] = useState(false)
+  const [videoUploadProgress, setVideoUploadProgress] = useState<number | null>(null)
+  const [videoUploadLabel, setVideoUploadLabel] = useState("")
   const [submitting, setSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState("")
-  const [successMessage, setSuccessMessage] = useState("")
   const [pricingError, setPricingError] = useState("")
   const [validationPopup, setValidationPopup] = useState<{
     missingFields: { label: string; elementId: string }[]
@@ -252,12 +254,34 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
 
   // Handle Image Uploads
   const handleImageUpload = async (files: FileList | File[]) => {
-    if (!files || files.length === 0) return
+    if (!files || files.length === 0 || uploadingImage) return
+    const fileList = Array.from(files)
+    const allowedImageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+    const maxImageBytes = 10 * 1024 * 1024
+
+    for (const file of fileList) {
+      const mime = (file.type || "").toLowerCase()
+      const ext = (file.name || "").split(".").pop()?.toLowerCase() || ""
+      if (!allowedImageTypes.includes(mime) && !["jpg", "jpeg", "png", "webp"].includes(ext)) {
+        notify.error(
+          `Unsupported image format for "${file.name}". Allowed formats: JPG, JPEG, PNG, WebP.`,
+          { title: "Invalid Image Format" }
+        )
+        return
+      }
+      if (file.size > maxImageBytes) {
+        notify.error(
+          `"${file.name}" exceeds the 10MB image upload limit.`,
+          { title: "Image Too Large" }
+        )
+        return
+      }
+    }
+
     setUploadingImage(true)
-    setErrorMessage("")
 
     try {
-      for (const file of Array.from(files)) {
+      for (const file of fileList) {
         const formData = new FormData()
         formData.append("file", file)
         formData.append("productId", productId)
@@ -267,7 +291,10 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
           method: "POST",
           body: formData,
         })
-        const data = await res.json()
+        if (res.status === 413) {
+          throw new Error(`Image "${file.name}" exceeds the server request size limit.`)
+        }
+        const data = await res.json().catch(() => ({}))
 
         if (!res.ok) {
           throw new Error(data.error || `Failed to upload image ${file.name}`)
@@ -284,52 +311,233 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
 
         setImages((prev) => [...prev, newMedia])
       }
+      notify.success(
+        fileList.length > 1 ? `${fileList.length} images uploaded successfully.` : "Image uploaded successfully.",
+        "Upload Complete"
+      )
     } catch (err: any) {
-      setErrorMessage(err.message || "Failed to upload one or more images.")
+      notify.error(err?.message || "Failed to upload one or more images.", { title: "Image Upload Failed" })
     } finally {
       setUploadingImage(false)
       if (imageInputRef.current) imageInputRef.current.value = ""
     }
   }
 
-  // Handle Video Uploads
-  const handleVideoUpload = async (files: FileList | File[]) => {
-    if (!files || files.length === 0) return
-    setUploadingVideo(true)
-    setErrorMessage("")
+  // Upload a single video directly from browser to Cloudinary with XHR progress
+  const uploadSingleVideoDirect = (file: File): Promise<ProductVideoItem> => {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const sigRes = await fetch("/api/product-manager/upload/signature", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            productId,
+            resourceType: "video",
+            fileName: file.name,
+            fileSize: file.size,
+            mimeType: file.type || "",
+          }),
+        })
 
-    try {
-      for (const file of Array.from(files)) {
+        const sigData = await sigRes.json().catch(() => ({}))
+        if (!sigRes.ok) {
+          const authErr = sigRes.status === 401 || sigRes.status === 403 || sigRes.status === 503
+          const err: any = new Error(
+            sigData.error ||
+              (authErr
+                ? "Media storage authentication failed. Please contact the administrator."
+                : `Failed to initialize upload for ${file.name}`)
+          )
+          err.status = sigRes.status
+          return reject(err)
+        }
+
+        // Local dev fallback when Cloudinary credentials are not set
+        if (!sigData.configured) {
+          const formData = new FormData()
+          formData.append("file", file)
+          formData.append("productId", productId)
+          formData.append("resourceType", "video")
+          const res = await fetch("/api/product-manager/upload", {
+            method: "POST",
+            body: formData,
+          })
+          if (res.status === 413) {
+            const err: any = new Error("The video exceeds the server request size limit (413).")
+            err.status = 413
+            return reject(err)
+          }
+          const data = await res.json().catch(() => ({}))
+          if (!res.ok) {
+            return reject(new Error(data.error || `Failed to upload video ${file.name}`))
+          }
+          setVideoUploadProgress(100)
+          return resolve({
+            id: data.media.id,
+            url: data.media.url,
+            publicId: data.media.publicId,
+            thumbnail: data.media.thumbnail,
+            duration: data.media.duration,
+            title: file.name,
+          })
+        }
+
         const formData = new FormData()
         formData.append("file", file)
-        formData.append("productId", productId)
-        formData.append("resourceType", "video")
+        formData.append("api_key", sigData.apiKey)
+        formData.append("timestamp", String(sigData.timestamp))
+        formData.append("signature", sigData.signature)
+        formData.append("folder", sigData.folder)
+        formData.append("use_filename", "true")
+        formData.append("unique_filename", "true")
 
-        const res = await fetch("/api/product-manager/upload", {
-          method: "POST",
-          body: formData,
-        })
-        const data = await res.json()
+        const xhr = new XMLHttpRequest()
+        xhr.open("POST", sigData.uploadUrl)
 
-        if (!res.ok) {
-          throw new Error(data.error || `Failed to upload video ${file.name}`)
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable && event.total > 0) {
+            const pct = Math.min(99, Math.round((event.loaded / event.total) * 100))
+            setVideoUploadProgress(pct)
+          }
         }
 
-        const newVideo: ProductVideoItem = {
-          id: data.media.id,
-          url: data.media.url,
-          publicId: data.media.publicId,
-          thumbnail: data.media.thumbnail,
-          duration: data.media.duration,
-          title: file.name,
+        xhr.onload = () => {
+          if (xhr.status === 413) {
+            const err: any = new Error(
+              `Video "${file.name}" exceeds the configured upload limit (HTTP 413). Please keep videos under 100MB.`
+            )
+            err.status = 413
+            return reject(err)
+          }
+          let parsed: any = {}
+          try {
+            parsed = JSON.parse(xhr.responseText || "{}")
+          } catch {}
+
+          if (xhr.status >= 200 && xhr.status < 300 && parsed.secure_url) {
+            setVideoUploadProgress(100)
+            const thumbnail = parsed.public_id
+              ? `https://res.cloudinary.com/${encodeURIComponent(sigData.cloudName)}/video/upload/w_640,c_scale/${parsed.public_id}.jpg`
+              : undefined
+            return resolve({
+              id: `v_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              url: parsed.secure_url,
+              publicId: parsed.public_id,
+              thumbnail,
+              duration: parsed.duration,
+              title: file.name,
+            })
+          }
+
+          if (xhr.status === 401 || xhr.status === 403) {
+            const err: any = new Error(
+              "Cloudinary authentication failed. Please contact the administrator."
+            )
+            err.status = xhr.status
+            return reject(err)
+          }
+
+          const err: any = new Error(
+            parsed?.error?.message || `Video upload failed for "${file.name}" (HTTP ${xhr.status}).`
+          )
+          err.status = xhr.status
+          return reject(err)
         }
 
+        xhr.onerror = () => {
+          const err: any = new Error(
+            `Network interruption while uploading "${file.name}". Please check your connection and retry.`
+          )
+          err.isNetworkError = true
+          reject(err)
+        }
+
+        xhr.onabort = () => {
+          reject(new Error(`Upload cancelled for "${file.name}".`))
+        }
+
+        xhr.send(formData)
+      } catch (err: any) {
+        if (err instanceof TypeError) {
+          ;(err as any).isNetworkError = true
+        }
+        reject(err)
+      }
+    })
+  }
+
+  // Handle Video Uploads
+  const handleVideoUpload = async (files: FileList | File[]) => {
+    if (!files || files.length === 0 || uploadingVideo) return
+    const fileList = Array.from(files)
+    const allowedVideoTypes = ["video/mp4", "video/quicktime", "video/webm"]
+    const maxVideoBytes = 100 * 1024 * 1024 // 100MB
+
+    for (const file of fileList) {
+      const mime = (file.type || "").toLowerCase()
+      const ext = (file.name || "").split(".").pop()?.toLowerCase() || ""
+      const validVideo =
+        allowedVideoTypes.includes(mime) ||
+        (["mp4", "mov", "webm"].includes(ext) && (!mime || mime === "application/octet-stream"))
+      if (!validVideo) {
+        notify.error(
+          `Unsupported video format for "${file.name}". Supported formats: MP4, MOV, WebM.`,
+          { title: "Unsupported Video Format" }
+        )
+        if (videoInputRef.current) videoInputRef.current.value = ""
+        return
+      }
+      if (file.size > maxVideoBytes) {
+        notify.error(
+          `Video "${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)}MB, which exceeds the 100MB upload limit.`,
+          { title: "Video Too Large" }
+        )
+        if (videoInputRef.current) videoInputRef.current.value = ""
+        return
+      }
+    }
+
+    setUploadingVideo(true)
+    setVideoUploadProgress(0)
+
+    let failedFile: File | null = null
+    try {
+      for (let i = 0; i < fileList.length; i++) {
+        const file = fileList[i]
+        failedFile = file
+        setVideoUploadLabel(
+          fileList.length > 1
+            ? `Uploading ${i + 1} of ${fileList.length}: ${file.name}`
+            : `Uploading ${file.name}`
+        )
+        setVideoUploadProgress(0)
+        const newVideo = await uploadSingleVideoDirect(file)
         setVideos((prev) => [...prev, newVideo])
       }
+      notify.success(
+        fileList.length > 1 ? `${fileList.length} videos uploaded successfully.` : "Video uploaded successfully.",
+        "Video Upload Complete"
+      )
     } catch (err: any) {
-      setErrorMessage(err.message || "Failed to upload video.")
+      const retryTarget = failedFile
+      if (err?.isNetworkError && retryTarget) {
+        notify.error(err.message || "Network error during video upload.", {
+          title: "Video Upload Interrupted",
+          requireAction: true,
+          action: {
+            label: "Retry Upload",
+            onClick: () => handleVideoUpload([retryTarget]),
+          },
+        })
+      } else {
+        notify.error(err?.message || "Failed to upload video.", {
+          title: err?.status === 413 ? "Upload Limit Exceeded (413)" : "Video Upload Failed",
+        })
+      }
     } finally {
       setUploadingVideo(false)
+      setVideoUploadProgress(null)
+      setVideoUploadLabel("")
       if (videoInputRef.current) videoInputRef.current.value = ""
     }
   }
@@ -848,8 +1056,10 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (submitting) return
-    setErrorMessage("")
-    setSuccessMessage("")
+    if (uploadingImage || uploadingVideo) {
+      notify.warning("Please wait for your image or video upload to finish before saving.", "Upload In Progress")
+      return
+    }
 
     // Validation
     const missingFields: { label: string; elementId: string }[] = []
@@ -896,7 +1106,6 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
         missingFields.length === 1
           ? `${missingFields[0].label} is empty or incomplete.`
           : `Please fill in the following compulsory fields: ${missingFields.map((f) => f.label).join(", ")}.`
-      setErrorMessage(msg)
       setValidationPopup({ missingFields, message: msg })
       return
     }
@@ -1010,8 +1219,9 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
         throw new Error(data.error || "Failed to save product.")
       }
 
-      setSuccessMessage(
-        isEdit ? "Product updated successfully!" : "Product created successfully!"
+      notify.success(
+        isEdit ? "Product updated successfully!" : "Product created successfully!",
+        isEdit ? "Product Updated" : "Product Created"
       )
 
       setTimeout(() => {
@@ -1020,13 +1230,11 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
       }, 1200)
     } catch (err: any) {
       const msg = err.message || "An unexpected error occurred while saving."
-      setErrorMessage(msg)
+      notify.error(msg, { title: isEdit ? "Update Product Failed" : "Create Product Failed" })
       if (/discounted price|regular price|invalid pricing/i.test(msg)) {
         setPricingError(msg)
         const el = document.getElementById("pm-pricing-card")
         if (el) el.scrollIntoView({ behavior: "smooth", block: "center" })
-      } else if (typeof window !== "undefined") {
-        window.scrollTo({ top: 0, behavior: "smooth" })
       }
       setSubmitting(false)
     }
@@ -1054,41 +1262,6 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
           </Link>
         </div>
       </div>
-
-      {/* ── Alerts ── */}
-      {errorMessage && (
-        <div
-          style={{
-            padding: "14px 18px",
-            background: "#FEF2F2",
-            border: "1px solid #FCA5A5",
-            borderRadius: 8,
-            color: "#DC2626",
-            fontSize: 14,
-            fontWeight: 600,
-            marginBottom: 24,
-          }}
-        >
-          {errorMessage}
-        </div>
-      )}
-
-      {successMessage && (
-        <div
-          style={{
-            padding: "14px 18px",
-            background: "#ECFDF5",
-            border: "1px solid #A7F3D0",
-            borderRadius: 8,
-            color: "#065F46",
-            fontSize: 14,
-            fontWeight: 600,
-            marginBottom: 24,
-          }}
-        >
-          ✓ {successMessage}
-        </div>
-      )}
 
       {/* ── Main Form Layout ── */}
       <form onSubmit={handleSubmit} noValidate>
@@ -1423,10 +1596,34 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                   </svg>
                 </div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: "#17191C", marginBottom: 4 }}>
-                  {uploadingVideo ? "Uploading video file to storage…" : "Drop product videos here or click to browse"}
+                  {uploadingVideo
+                    ? `${videoUploadLabel || "Uploading video"} (${videoUploadProgress ?? 0}%)`
+                    : "Drop product videos here or click to browse"}
                 </div>
+                {uploadingVideo && videoUploadProgress !== null && (
+                  <div
+                    style={{
+                      width: "100%",
+                      maxWidth: 320,
+                      height: 8,
+                      background: "#E5E7EB",
+                      borderRadius: 9999,
+                      overflow: "hidden",
+                      margin: "10px auto 8px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${videoUploadProgress}%`,
+                        height: "100%",
+                        background: "#F36B12",
+                        transition: "width 150ms ease",
+                      }}
+                    />
+                  </div>
+                )}
                 <div style={{ fontSize: 12, color: "#9CA3AF" }}>
-                  MP4, WebM, MOV • Max 100MB each • Auto video preview
+                  MP4, WebM, MOV • Max 100MB each • Direct Cloudinary upload
                 </div>
               </div>
 

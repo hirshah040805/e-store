@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
+import { usePmNotification } from "../PmPopupNotification"
 import Image from "next/image"
 import type { Blog } from "@/lib/sheets"
 
@@ -12,6 +13,7 @@ interface BlogFormProps {
 
 export default function BlogForm({ mode, initial }: BlogFormProps) {
   const router = useRouter()
+  const notify = usePmNotification()
 
   const [title, setTitle] = useState(initial?.title ?? "")
   const [content, setContent] = useState(initial?.content ?? "")
@@ -83,8 +85,14 @@ export default function BlogForm({ mode, initial }: BlogFormProps) {
     setError("")
     setSuccess("")
 
-    if (!title.trim()) return setError("Blog title is required.")
-    if (!content.trim()) return setError("Blog content is required.")
+    if (!title.trim()) {
+      notify.error("Blog title is required.", { title: "Validation Error" })
+      return
+    }
+    if (!content.trim()) {
+      notify.error("Blog content is required.", { title: "Validation Error" })
+      return
+    }
 
     setSaving(true)
     try {
@@ -116,16 +124,16 @@ export default function BlogForm({ mode, initial }: BlogFormProps) {
       const data = await res.json()
 
       if (res.ok) {
-        setSuccess(mode === "add" ? "Blog created successfully!" : "Blog updated successfully!")
+        notify.success(mode === "add" ? "Blog created successfully!" : "Blog updated successfully!")
         setTimeout(() => {
           router.push("/secure-product-manager/blogs")
           router.refresh()
         }, 1200)
       } else {
-        setError(data.error || "Failed to save blog.")
+        notify.error(data.error || "Failed to save blog.")
       }
     } catch {
-      setError("Network error. Please try again.")
+      notify.error("Network error. Please try again.")
     } finally {
       setSaving(false)
     }

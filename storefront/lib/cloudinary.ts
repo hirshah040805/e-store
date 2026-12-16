@@ -12,20 +12,99 @@
 
 import { v2 as cloudinary } from "cloudinary"
 
-const isConfigured = Boolean(
-  process.env.CLOUDINARY_CLOUD_NAME &&
-  process.env.CLOUDINARY_API_KEY &&
-  process.env.CLOUDINARY_API_SECRET &&
-  !process.env.CLOUDINARY_API_KEY.includes("placeholder")
-)
+function cleanEnv(val: string | undefined): string {
+  return (val ?? "").trim().replace(/^["']|["']$/g, "").trim()
+}
+
+export function isCloudinaryConfigured(): boolean {
+  const cloudName = cleanEnv(process.env.CLOUDINARY_CLOUD_NAME)
+  const apiKey = cleanEnv(process.env.CLOUDINARY_API_KEY)
+  const apiSecret = cleanEnv(process.env.CLOUDINARY_API_SECRET)
+  return Boolean(
+    cloudName &&
+      apiKey &&
+      apiSecret &&
+      !/placeholder|your_|xxxx/i.test(cloudName) &&
+      !/placeholder|your_|xxxx/i.test(apiKey) &&
+      !/placeholder|your_|xxxx/i.test(apiSecret)
+  )
+}
+
+const isConfigured = isCloudinaryConfigured()
 
 if (isConfigured) {
   cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
+    cloud_name: cleanEnv(process.env.CLOUDINARY_CLOUD_NAME),
+    api_key: cleanEnv(process.env.CLOUDINARY_API_KEY),
+    api_secret: cleanEnv(process.env.CLOUDINARY_API_SECRET),
     secure: true,
   })
+}
+
+export interface SignedUploadParams {
+  configured: boolean
+  cloudName: string
+  apiKey: string
+  timestamp: number
+  signature: string
+  folder: string
+  resourceType: "image" | "video"
+  uploadUrl: string
+}
+
+/**
+ * Generate a short-lived server-side signature for direct browser-to-Cloudinary uploads.
+ * Never exposes CLOUDINARY_API_SECRET to the client.
+ */
+export function createCloudinaryUploadSignature(options: {
+  productId: string
+  resourceType: "image" | "video"
+}): SignedUploadParams {
+  const cleanId = (options.productId || "temp").replace(/[^a-zA-Z0-9_-]/g, "_")
+  const folder = `claspo/products/${cleanId}/${options.resourceType}s`
+  const timestamp = Math.floor(Date.now() / 1000)
+
+  if (!isCloudinaryConfigured()) {
+    return {
+      configured: false,
+      cloudName: "",
+      apiKey: "",
+      timestamp,
+      signature: "",
+      folder,
+      resourceType: options.resourceType,
+      uploadUrl: "",
+    }
+  }
+
+  const cloudName = cleanEnv(process.env.CLOUDINARY_CLOUD_NAME)
+  const apiKey = cleanEnv(process.env.CLOUDINARY_API_KEY)
+  const apiSecret = cleanEnv(process.env.CLOUDINARY_API_SECRET)
+
+  const paramsToSign = {
+    folder,
+    timestamp,
+    unique_filename: true,
+    use_filename: true,
+  }
+
+  const signature = cloudinary.utils.api_sign_request(paramsToSign, apiSecret)
+
+  return {
+    configured: true,
+    cloudName,
+    apiKey,
+    timestamp,
+    signature,
+    folder,
+    resourceType: options.resourceType,
+    uploadUrl: `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${options.resourceType}/upload`,
+  }
+}
+
+export function buildCloudinaryVideoThumbnailUrl(cloudName: string, publicId: string): string {
+  if (!cloudName || !publicId) return ""
+  return `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/video/upload/w_640,c_scale/${publicId}.jpg`
 }
 
 export interface UploadResult {
