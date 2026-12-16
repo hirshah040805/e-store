@@ -642,7 +642,13 @@ export default function CheckoutClient() {
             })),
           }),
         })
-        const data = await res.json()
+        const rawCreateText = await res.text()
+        let data: any = {}
+        try {
+          data = JSON.parse(rawCreateText)
+        } catch {
+          throw new Error("Payment service returned an invalid response. Please try again.")
+        }
         if (res.status === 409 && data.code === "PRICE_CHANGED") {
           await syncActiveCheckout()
           throw new Error(data.error || "Prices or wallet balance have changed. Please review your updated total.")
@@ -672,6 +678,7 @@ export default function CheckoutClient() {
           throw new Error("Unable to load Razorpay payment gateway. Please check your internet connection.")
         }
 
+        const cleanContact = (details.phone || "").replace(/\D/g, "").slice(-10)
         const options: RazorpayOptions = {
           key: data.keyId,
           amount: data.amount,
@@ -682,7 +689,7 @@ export default function CheckoutClient() {
           prefill: {
             name: `${details.firstName} ${details.lastName}`,
             email: details.email,
-            contact: details.phone || "",
+            contact: cleanContact,
           },
           theme: {
             color: "#F36B12",
@@ -705,7 +712,13 @@ export default function CheckoutClient() {
                 new Promise((resolve) => setTimeout(resolve, 1800)),
               ])
 
-              const verifyData = await verifyRes.json()
+              const rawVerifyText = await verifyRes.text()
+              let verifyData: any = {}
+              try {
+                verifyData = JSON.parse(rawVerifyText)
+              } catch {
+                throw new Error("Unable to parse payment verification response. Please contact support.")
+              }
               if (!verifyRes.ok || !verifyData.success) {
                 throw new Error(verifyData.error || "Payment verification failed. Please contact support.")
               }
@@ -724,7 +737,13 @@ export default function CheckoutClient() {
               }
             } catch (vErr: any) {
               setConfirmingOrder(false)
-              setError(vErr.message || "Payment verification failed.")
+              const vMsg = vErr.message || "Payment verification failed."
+              setError(vMsg)
+              setPaymentNotice({
+                type: "failed",
+                title: "Payment Verification Issue",
+                message: vMsg,
+              })
               setLoading(false)
               isSubmitting.current = false
             }
@@ -773,7 +792,13 @@ export default function CheckoutClient() {
         })
         rzp.open()
       } catch (err: any) {
-        setError(err.message || "Something went wrong. Please try again.")
+        const msg = err.message || "Something went wrong. Please try again."
+        setError(msg)
+        setPaymentNotice({
+          type: "failed",
+          title: "Payment Initialization Failed",
+          message: msg,
+        })
         setLoading(false)
         isSubmitting.current = false
       }

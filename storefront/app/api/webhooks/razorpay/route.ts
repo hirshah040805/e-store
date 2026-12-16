@@ -1,43 +1,33 @@
 import { NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
-import crypto from "crypto"
+import { getRazorpayConfig, verifyRazorpayWebhookSignature } from "@/lib/razorpay"
 import {
   appendOrder,
   confirmCouponRedemption,
-  deductStockForOrder,
+  debitCustomerWallet,
   generateNextOrderId,
   getOrderByPaymentId,
-  getProducts,
   appendOrderStatusHistory,
   logUserActivity,
   releaseCouponRedemption,
   withCouponLock,
-  type StockOrderLineInput,
 } from "@/lib/sheets"
-import { getEffectivePricing } from "@/lib/pricing"
 
 export async function POST(request: Request) {
   try {
     const rawBody = await request.text()
     const signature = request.headers.get("x-razorpay-signature")
+    const rzpConfig = getRazorpayConfig()
+    const webhookSecret = rzpConfig.webhookSecret
 
-    const webhookSecret =
-      process.env.RAZORPAY_WEBHOOK_SECRET ||
-      process.env.RAZORPAY_KEY_SECRET ||
-      ""
+    if (!webhookSecret) {
+      console.error("[Razorpay][Webhook] Missing RAZORPAY_WEBHOOK_SECRET / RAZORPAY_KEY_SECRET.")
+      return NextResponse.json({ error: "Webhook secret is not configured" }, { status: 500 })
+    }
 
-    if (webhookSecret) {
-      if (!signature) {
-        return NextResponse.json({ error: "Missing webhook signature" }, { status: 400 })
-      }
-      const expectedSignature = crypto
-        .createHmac("sha256", webhookSecret)
-        .update(rawBody)
-        .digest("hex")
-
-      if (expectedSignature !== signature) {
-        return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 })
-      }
+    if (!signature || !verifyRazorpayWebhookSignature(rawBody, signature, webhookSecret)) {
+      console.error("[Razorpay][Webhook] Invalid or missing webhook signature.")
+      return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 })
     }
 
     const event = JSON.parse(rawBody)
@@ -60,6 +50,20 @@ export async function POST(request: Request) {
       const amount = payment.amount ? payment.amount / 100 : 0
       const customerEmail = payment.email || notes.email || ""
       const customerName = notes.customerName || "Customer"
+      const walletApplied = Math.max(0, Number(notes.walletApplied || 0))
+
+      if (walletApplied > 0) {
+        await debitCustomerWallet({
+          customerId: notes.userId || customerEmail.toLowerCase(),
+          amount: Math.round(walletApplied * 100) / 100,
+          referenceId: paymentId,
+          orderId,
+          description: `Wallet applied on order ${orderId}`,
+          idempotencyKey: `WTX-ORD-${paymentId}`,
+        }).catch((wErr) => {
+          console.error("[Razorpay][Webhook] Wallet debit error:", wErr?.message || wErr)
+        })
+      }
 
       await appendOrder({
         orderId,

@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
-import crypto from "crypto"
-import Razorpay from "razorpay"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
+import {
+  createRazorpayClient,
+  getRazorpayConfig,
+  verifyRazorpayPaymentSignature,
+} from "@/lib/razorpay"
 import {
   appendOrder,
   confirmCouponRedemption,
@@ -33,8 +36,9 @@ export async function POST(request: Request) {
       )
     }
 
-    const keySecret = process.env.RAZORPAY_KEY_SECRET
-    if (!keySecret) {
+    const rzpConfig = getRazorpayConfig()
+    if (!rzpConfig.configured) {
+      console.error("[Razorpay][verify-payment] Razorpay credentials are not configured.")
       return NextResponse.json({ error: "Razorpay secret key not configured" }, { status: 500 })
     }
 
@@ -54,13 +58,15 @@ export async function POST(request: Request) {
     }
 
     // ── Cryptographic Signature Verification ─────────────────────────────────
-    const expectedSignature = crypto
-      .createHmac("sha256", keySecret)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest("hex")
-
-    if (expectedSignature !== razorpay_signature) {
-      console.error("Razorpay signature verification failed!")
+    if (
+      !verifyRazorpayPaymentSignature(
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature,
+        rzpConfig.keySecret
+      )
+    ) {
+      console.error("[Razorpay][verify-payment] Signature verification failed.")
       return NextResponse.json(
         { error: "Payment verification failed: Signature mismatch." },
         { status: 400 }
@@ -116,31 +122,70 @@ export async function POST(request: Request) {
 
     const orderId = await generateNextOrderId()
 
-    // Verify any wallet deduction and coupon details from Razorpay's server-side order notes (never trust client values)
+    // Verify payment status & order notes from Razorpay's server-side API (never trust client values)
     let serverWalletApplied = 0
     let serverCouponId = ""
     let serverCouponCode = ""
     let serverCouponDiscountPercent = 0
     let serverCouponDiscountAmount = 0
-    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID
-    if (keyId) {
-      try {
-        const rzp = new Razorpay({ key_id: keyId, key_secret: keySecret })
-        const rzpOrder = await rzp.orders.fetch(razorpay_order_id)
-        const notes = (rzpOrder?.notes as any) || {}
-        const noteWallet = Number(notes.walletApplied || 0)
-        if (Number.isFinite(noteWallet) && noteWallet > 0) {
-          serverWalletApplied = Math.round(noteWallet * 100) / 100
-        }
-        if (notes.couponCode) {
-          serverCouponId = String(notes.couponId || "").trim()
-          serverCouponCode = String(notes.couponCode || "").trim().toUpperCase()
-          serverCouponDiscountPercent = Number(notes.couponDiscountPercent) || 0
-          serverCouponDiscountAmount = Number(notes.couponDiscountAmount) || 0
-        }
-      } catch (rzpErr) {
-        console.error("Failed to fetch Razorpay order notes for wallet/coupon check:", rzpErr)
+    try {
+      const { client: rzp } = createRazorpayClient()
+      const [rzpOrder, rzpPayment] = await Promise.all([
+        rzp.orders.fetch(razorpay_order_id),
+        rzp.payments.fetch(razorpay_payment_id),
+      ])
+
+      if (rzpPayment.order_id && rzpPayment.order_id !== razorpay_order_id) {
+        console.error("[Razorpay][verify-payment] Payment order_id mismatch.")
+        return NextResponse.json(
+          { error: "Payment verification failed: Order mismatch." },
+          { status: 400 }
+        )
       }
+
+      if (rzpPayment.status === "authorized") {
+        await rzp.payments.capture(
+          razorpay_payment_id,
+          rzpPayment.amount,
+          rzpPayment.currency || "INR"
+        )
+      } else if (rzpPayment.status === "failed") {
+        return NextResponse.json(
+          { error: rzpPayment.error_description || "Payment failed. No amount was charged." },
+          { status: 400 }
+        )
+      } else if (rzpPayment.status !== "captured") {
+        return NextResponse.json(
+          { error: "Payment is still pending confirmation. Please wait a moment and check your orders." },
+          { status: 409 }
+        )
+      }
+
+      if (Number(rzpPayment.amount) !== Number(rzpOrder.amount)) {
+        console.error("[Razorpay][verify-payment] Captured amount does not match order amount.")
+        return NextResponse.json(
+          { error: "Payment amount verification failed." },
+          { status: 400 }
+        )
+      }
+
+      const notes = (rzpOrder?.notes as any) || {}
+      const noteWallet = Number(notes.walletApplied || 0)
+      if (Number.isFinite(noteWallet) && noteWallet > 0) {
+        serverWalletApplied = Math.round(noteWallet * 100) / 100
+      }
+      if (notes.couponCode) {
+        serverCouponId = String(notes.couponId || "").trim()
+        serverCouponCode = String(notes.couponCode || "").trim().toUpperCase()
+        serverCouponDiscountPercent = Number(notes.couponDiscountPercent) || 0
+        serverCouponDiscountAmount = Number(notes.couponDiscountAmount) || 0
+      }
+    } catch (rzpErr: any) {
+      console.error("[Razorpay][verify-payment] Failed to verify payment with Razorpay API:", rzpErr?.message || rzpErr)
+      return NextResponse.json(
+        { error: "Unable to confirm payment status with Razorpay. Please try again." },
+        { status: 502 }
+      )
     }
 
     if (serverWalletApplied > 0) {

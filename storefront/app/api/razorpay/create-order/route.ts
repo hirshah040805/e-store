@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server"
-import Razorpay from "razorpay"
 import { z } from "zod"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
+import { createRazorpayClient, getRazorpayConfig } from "@/lib/razorpay"
 import { getEffectivePricing } from "@/lib/pricing"
 import { CHECKOUT_PHONE_REGEX, stripEmoji } from "@/lib/sanitize"
 import {
@@ -83,15 +83,15 @@ export async function POST(request: Request) {
       )
     }
 
-    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID
-    const keySecret = process.env.RAZORPAY_KEY_SECRET
-
-    if (!keyId || !keySecret || keyId === "your_key_id_here" || keySecret === "your_key_secret_here") {
+    const rzpConfig = getRazorpayConfig()
+    if (!rzpConfig.configured) {
+      console.error("[Razorpay][create-order] Missing or placeholder Razorpay API credentials.")
       return NextResponse.json(
-        { error: "Razorpay is not fully configured yet. Please add your Key ID and Key Secret to .env.local" },
+        { error: "Razorpay payment gateway is not configured on this server." },
         { status: 503 }
       )
     }
+    const keyId = rzpConfig.keyId
 
     const body = await request.json()
     const parsed = razorpayOrderSchema.safeParse(body)
@@ -558,10 +558,7 @@ export async function POST(request: Request) {
       })
     }
 
-    const razorpay = new Razorpay({
-      key_id: keyId,
-      key_secret: keySecret,
-    })
+    const { client: razorpay, config: activeConfig } = createRazorpayClient()
 
     const receipt = `rcpt_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
     const amountInPaise = Math.round(totalAmountInr * 100)
@@ -570,6 +567,7 @@ export async function POST(request: Request) {
       amount: amountInPaise,
       currency: "INR",
       receipt,
+      payment_capture: true,
       notes: {
         userId: verifiedUserId,
         customerName,
@@ -647,10 +645,19 @@ export async function POST(request: Request) {
       },
     })
   } catch (err: any) {
-    console.error("Razorpay create-order error:", err)
+    const statusCode = err?.statusCode || err?.response?.status || 500
+    const rzpErrCode = err?.error?.code || ""
+    const rzpErrDesc = err?.error?.description || err?.message || "Failed to initialize Razorpay checkout session."
+    console.error(
+      `[Razorpay][create-order] Error (status=${statusCode}, code=${rzpErrCode || "none"}): ${rzpErrDesc}`
+    )
+    const userMessage =
+      statusCode === 401
+        ? "Payment gateway authentication failed. Please contact support."
+        : rzpErrDesc
     return NextResponse.json(
-      { error: err?.message || "Failed to initialize Razorpay checkout session." },
-      { status: 500 }
+      { error: userMessage },
+      { status: statusCode >= 400 && statusCode < 500 ? statusCode : 500 }
     )
   }
 }
