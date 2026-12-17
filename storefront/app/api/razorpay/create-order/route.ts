@@ -9,7 +9,7 @@ import {
   calculateDelhiveryShippingRate,
   isValidPincode,
 } from "@/lib/delhivery"
-import { isEligibleForFreeShipping } from "@/lib/shipping"
+import { isEligibleForFreeShipping, isPulseOnlyOrder } from "@/lib/shipping"
 import {
   appendOrder,
   appendOrderStatusHistory,
@@ -389,7 +389,8 @@ export async function POST(request: Request) {
       discountedSubtotal = couponCheck.discountedSubtotal
     }
 
-    const isFree = isEligibleForFreeShipping(discountedSubtotal)
+    const isFree =
+      isEligibleForFreeShipping(discountedSubtotal) || isPulseOnlyOrder(itemsForShipping)
     const shippingAmount = isFree ? 0 : (shippingCalc.shippingCharge ?? 0)
     const grossTotalInr = Math.round((discountedSubtotal + shippingAmount) * 100) / 100
 

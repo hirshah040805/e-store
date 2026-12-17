@@ -14,3 +14,15 @@ export const FREE_SHIPPING_THRESHOLD = 899
 export function isEligibleForFreeShipping(subtotal: number): boolean {
   return typeof subtotal === "number" && subtotal >= FREE_SHIPPING_THRESHOLD
 }
+
+/**
+ * Temporary payment-testing override: waive shipping when cart/order contains only "Pulse".
+ */
+export function isPulseOnlyOrder(
+  items: ReadonlyArray<{ product?: { name?: string | null } | null }>
+): boolean {
+  return (
+    items.length > 0 &&
+    items.every((item) => (item.product?.name || "").trim().toLowerCase() === "pulse")
+  )
+}
