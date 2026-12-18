@@ -703,30 +703,6 @@ export default function CheckoutClient() {
           return
         }
 
-        if (data.qrCode?.id && data.qrCode?.imageUrl) {
-          const nextQrSession = {
-            qrId: data.qrCode.id,
-            imageUrl: data.qrCode.imageUrl,
-            closeBy: Number(data.qrCode.closeBy) || Math.floor(Date.now() / 1000) + 900,
-            orderId: data.orderId,
-            amount: data.amount,
-            currency: data.currency || "INR",
-            keyId: data.keyId,
-            contact: (details.phone || "").replace(/\D/g, "").slice(-10),
-            customerName: `${details.firstName} ${details.lastName}`,
-            email: details.email,
-            orderDetails: data.orderDetails,
-            status: "pending" as const,
-          }
-          setQrSession(nextQrSession)
-          setLoading(false)
-          isSubmitting.current = false
-          if (isMobileDevice) {
-            openMobileUpiApp(nextQrSession)
-          }
-          return
-        }
-
         const isLoaded = await loadRazorpayScript()
         if (!isLoaded) {
           throw new Error("Unable to load Razorpay payment gateway. Please check your internet connection.")
@@ -1721,10 +1697,10 @@ export default function CheckoutClient() {
               >
                 <div>
                   <div style={{ fontSize: 13.5, fontWeight: 800, color: "#17191C" }}>
-                    UPI QR Code Payment
+                    Razorpay Secure Checkout
                   </div>
                   <div style={{ fontSize: 11.5, color: "#6B7280", marginTop: 2 }}>
-                    Scan &amp; pay with GPay, PhonePe, Paytm, or any UPI app
+                    Pay with UPI, UPI QR, Cards, Netbanking, or Wallets
                   </div>
                 </div>
                 <span
@@ -1738,7 +1714,7 @@ export default function CheckoutClient() {
                     whiteSpace: "nowrap",
                   }}
                 >
-                  UPI Only
+                  All Modes
                 </span>
               </div>
 
@@ -1773,7 +1749,7 @@ export default function CheckoutClient() {
                 {syncing
                   ? "Syncing Prices…"
                   : loading
-                  ? "Generating UPI QR…"
+                  ? "Opening Payment…"
                   : !priceChangeConfirmed
                   ? "Confirm Updated Total Above"
                   : shippingLoading
@@ -1784,11 +1760,11 @@ export default function CheckoutClient() {
                   ? "Enter 6-Digit Delivery PIN"
                   : payableTotal === 0
                   ? `Place Order (${formatPrice(0)} via Wallet)`
-                  : `Pay via UPI QR (${formatPrice(payableTotal)})`}
+                  : `Pay ${formatPrice(payableTotal)}`}
               </button>
 
               <p style={{ textAlign: "center", marginTop: 12, fontSize: 12, color: "var(--textM)" }}>
-                Secure UPI QR Payment
+                Secured by Razorpay
               </p>
             </div>
           </div>

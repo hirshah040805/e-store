@@ -26,13 +26,21 @@ export async function POST(request: Request) {
     }
 
     const { client: rzp } = createRazorpayClient()
-    const [qr, qrPayments, rzpOrder] = await Promise.all([
+    const [qr, qrPayments, rzpOrder, orderPayments] = await Promise.all([
       rzp.qrCode.fetch(qrId),
-      rzp.qrCode.fetchAllPayments(qrId, { count: 10 }),
+      rzp.qrCode.fetchAllPayments(qrId, { count: 10 }).catch(() => ({ items: [] })),
       rzp.orders.fetch(razorpayOrderId),
+      rzp.orders.fetchPayments(razorpayOrderId).catch(() => ({ items: [] })),
     ])
 
-    const paymentsList = Array.isArray(qrPayments?.items) ? qrPayments.items : []
+    const combinedMap = new Map<string, any>()
+    for (const p of [
+      ...(Array.isArray(qrPayments?.items) ? qrPayments.items : []),
+      ...(Array.isArray(orderPayments?.items) ? orderPayments.items : []),
+    ]) {
+      if (p?.id) combinedMap.set(p.id, p)
+    }
+    const paymentsList = Array.from(combinedMap.values())
 
     // Capture if any payment is authorized
     for (const p of paymentsList) {
@@ -42,9 +50,21 @@ export async function POST(request: Request) {
     }
 
     // Re-check captured payment
-    const refreshedPayments = paymentsList.some((p) => p.status === "authorized")
-      ? (await rzp.qrCode.fetchAllPayments(qrId, { count: 10 }))?.items || []
-      : paymentsList
+    let refreshedPayments = paymentsList
+    if (paymentsList.some((p) => p.status === "authorized")) {
+      const [reQr, reOrd] = await Promise.all([
+        rzp.qrCode.fetchAllPayments(qrId, { count: 10 }).catch(() => ({ items: [] })),
+        rzp.orders.fetchPayments(razorpayOrderId).catch(() => ({ items: [] })),
+      ])
+      const reMap = new Map<string, any>()
+      for (const p of [
+        ...(Array.isArray(reQr?.items) ? reQr.items : []),
+        ...(Array.isArray(reOrd?.items) ? reOrd.items : []),
+      ]) {
+        if (p?.id) reMap.set(p.id, p)
+      }
+      refreshedPayments = Array.from(reMap.values())
+    }
 
     const capturedPayment = refreshedPayments.find((p) => p.status === "captured")
 
@@ -91,8 +111,13 @@ export async function POST(request: Request) {
       })
     }
 
+    const hasReceivedPaymentOnQrOrOrder =
+      Number((qr as any).payments_count_received || 0) > 0 ||
+      Number((qr as any).payments_amount_received || 0) > 0 ||
+      rzpOrder.status === "paid"
+
     const nowSec = Math.floor(Date.now() / 1000)
-    if (qr.status === "closed" || (qr.close_by && nowSec > Number(qr.close_by))) {
+    if (!hasReceivedPaymentOnQrOrOrder && (qr.status === "closed" || (qr.close_by && nowSec > Number(qr.close_by)))) {
       const notes = (rzpOrder?.notes as any) || {}
       if (notes.couponCode) {
         await withCouponLock(() =>
