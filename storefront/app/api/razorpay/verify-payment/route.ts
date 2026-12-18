@@ -36,27 +36,42 @@ export async function POST(request: Request) {
       orderDetails,
     } = body
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    if (!razorpay_order_id || !razorpay_payment_id) {
       return NextResponse.json(
         { error: "Missing required Razorpay payment confirmation fields" },
         { status: 400 }
       )
     }
 
-    // ── Cryptographic Signature Verification ─────────────────────────────────
-    if (
-      !verifyRazorpayPaymentSignature(
-        razorpay_order_id,
-        razorpay_payment_id,
-        razorpay_signature,
-        rzpConfig.keySecret
-      )
-    ) {
-      console.error("[Razorpay][verify-payment] Signature verification failed.")
-      return NextResponse.json(
-        { error: "Payment verification failed: Signature mismatch." },
-        { status: 400 }
-      )
+    // ── Cryptographic Signature Verification (or Server-to-Server Fetch Fallback) ──
+    if (razorpay_signature) {
+      if (
+        !verifyRazorpayPaymentSignature(
+          razorpay_order_id,
+          razorpay_payment_id,
+          razorpay_signature,
+          rzpConfig.keySecret
+        )
+      ) {
+        console.error("[Razorpay][verify-payment] Signature verification failed.")
+        return NextResponse.json(
+          { error: "Payment verification failed: Signature mismatch." },
+          { status: 400 }
+        )
+      }
+    } else {
+      const { client: razorpay } = createRazorpayClient()
+      const fetchedPayment = await razorpay.payments.fetch(razorpay_payment_id).catch(() => null)
+      if (
+        !fetchedPayment ||
+        fetchedPayment.order_id !== razorpay_order_id ||
+        (fetchedPayment.status !== "captured" && fetchedPayment.status !== "authorized")
+      ) {
+        return NextResponse.json(
+          { error: "Payment verification failed: Payment not captured for this order." },
+          { status: 400 }
+        )
+      }
     }
 
     // ── Idempotency Check ────────────────────────────────────────────────────
