@@ -672,6 +672,81 @@ export default function CheckoutClient() {
           throw new Error("Unable to load Razorpay payment gateway. Please check your internet connection.")
         }
 
+        let pollTimer: number | null = null
+        let finalized = false
+
+        const stopPolling = () => {
+          if (pollTimer !== null) {
+            window.clearInterval(pollTimer)
+            pollTimer = null
+          }
+        }
+
+        const finalizePaidOrder = async (
+          rzpOrderId: string,
+          rzpPaymentId: string,
+          rzpSignature?: string
+        ) => {
+          if (finalized) return
+          finalized = true
+          stopPolling()
+          try {
+            setLoading(true)
+            setConfirmingOrder(true)
+            const [verifyRes] = await Promise.all([
+              fetch("/api/razorpay/verify-payment", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  razorpay_order_id: rzpOrderId,
+                  razorpay_payment_id: rzpPaymentId,
+                  ...(rzpSignature ? { razorpay_signature: rzpSignature } : {}),
+                  orderDetails: data.orderDetails,
+                }),
+              }),
+              new Promise((resolve) => setTimeout(resolve, 1800)),
+            ])
+
+            const verifyData = await verifyRes.json()
+            if (!verifyRes.ok || !verifyData.success) {
+              throw new Error(verifyData.error || "Payment verification failed. Please contact support.")
+            }
+
+            if (verifyData.invoiceToken) {
+              sessionStorage.setItem("invoice_token", verifyData.invoiceToken)
+            }
+            if (isDirectMode) {
+              try {
+                sessionStorage.removeItem("claspo_direct_checkout")
+              } catch {}
+              window.location.href = `/order-confirmed?payment_id=${rzpPaymentId}&mode=direct`
+            } else {
+              clearCart()
+              window.location.href = `/order-confirmed?payment_id=${rzpPaymentId}`
+            }
+          } catch (vErr: any) {
+            finalized = false
+            setConfirmingOrder(false)
+            setError(vErr.message || "Payment verification failed.")
+            setLoading(false)
+            isSubmitting.current = false
+          }
+        }
+
+        const checkOrderPaid = async (): Promise<string | null> => {
+          try {
+            const res = await fetch(
+              `/api/razorpay/check-order?orderId=${encodeURIComponent(data.orderId)}`,
+              { cache: "no-store" }
+            )
+            if (!res.ok) return null
+            const statusData = await res.json()
+            return statusData?.paid && statusData?.paymentId ? String(statusData.paymentId) : null
+          } catch {
+            return null
+          }
+        }
+
         const options: RazorpayOptions = {
           key: data.keyId,
           amount: data.amount,
@@ -688,49 +763,20 @@ export default function CheckoutClient() {
             color: "#F36B12",
           },
           handler: async function (response: RazorpayResponse) {
-            try {
-              setLoading(true)
-              setConfirmingOrder(true)
-              const [verifyRes] = await Promise.all([
-                fetch("/api/razorpay/verify-payment", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    razorpay_order_id: response.razorpay_order_id,
-                    razorpay_payment_id: response.razorpay_payment_id,
-                    razorpay_signature: response.razorpay_signature,
-                    orderDetails: data.orderDetails,
-                  }),
-                }),
-                new Promise((resolve) => setTimeout(resolve, 1800)),
-              ])
-
-              const verifyData = await verifyRes.json()
-              if (!verifyRes.ok || !verifyData.success) {
-                throw new Error(verifyData.error || "Payment verification failed. Please contact support.")
-              }
-
-              if (verifyData.invoiceToken) {
-                sessionStorage.setItem("invoice_token", verifyData.invoiceToken)
-              }
-              if (isDirectMode) {
-                try {
-                  sessionStorage.removeItem("claspo_direct_checkout")
-                } catch {}
-                window.location.href = `/order-confirmed?payment_id=${response.razorpay_payment_id}&mode=direct`
-              } else {
-                clearCart()
-                window.location.href = `/order-confirmed?payment_id=${response.razorpay_payment_id}`
-              }
-            } catch (vErr: any) {
-              setConfirmingOrder(false)
-              setError(vErr.message || "Payment verification failed.")
-              setLoading(false)
-              isSubmitting.current = false
-            }
+            await finalizePaidOrder(
+              response.razorpay_order_id,
+              response.razorpay_payment_id,
+              response.razorpay_signature
+            )
           },
           modal: {
-            ondismiss: function () {
+            ondismiss: async function () {
+              stopPolling()
+              const capturedPaymentId = await checkOrderPaid()
+              if (capturedPaymentId) {
+                await finalizePaidOrder(data.orderId, capturedPaymentId)
+                return
+              }
               setLoading(false)
               isSubmitting.current = false
               setPaymentNotice({
@@ -752,7 +798,13 @@ export default function CheckoutClient() {
         }
 
         const rzp = new window.Razorpay(options)
-        rzp.on("payment.failed", function (failResp: any) {
+        rzp.on("payment.failed", async function (failResp: any) {
+          stopPolling()
+          const capturedPaymentId = await checkOrderPaid()
+          if (capturedPaymentId) {
+            await finalizePaidOrder(data.orderId, capturedPaymentId)
+            return
+          }
           const reason = failResp?.error?.description || "Payment failed. Please try another payment method."
           setError(reason)
           setPaymentNotice({
@@ -771,6 +823,22 @@ export default function CheckoutClient() {
           setLoading(false)
           isSubmitting.current = false
         })
+
+        // Poll Razorpay order status while modal is open so UPI QR expiry/delay still redirects on capture
+        pollTimer = window.setInterval(async () => {
+          if (finalized) {
+            stopPolling()
+            return
+          }
+          const capturedPaymentId = await checkOrderPaid()
+          if (capturedPaymentId) {
+            try {
+              ;(rzp as any).close?.()
+            } catch {}
+            await finalizePaidOrder(data.orderId, capturedPaymentId)
+          }
+        }, 4000)
+
         rzp.open()
       } catch (err: any) {
         setError(err.message || "Something went wrong. Please try again.")

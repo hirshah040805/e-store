@@ -46,25 +46,44 @@ export async function POST(request: Request) {
       orderDetails,
     } = body
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    if (!razorpay_order_id || !razorpay_payment_id) {
       return NextResponse.json(
         { error: "Missing required Razorpay payment confirmation fields" },
         { status: 400 }
       )
     }
 
-    // ── Cryptographic Signature Verification ─────────────────────────────────
-    const expectedSignature = crypto
-      .createHmac("sha256", keySecret)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest("hex")
+    // ── Cryptographic Signature Verification (or Server-to-Server Fetch Fallback) ──
+    if (razorpay_signature) {
+      const expectedSignature = crypto
+        .createHmac("sha256", keySecret)
+        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+        .digest("hex")
 
-    if (expectedSignature !== razorpay_signature) {
-      console.error("Razorpay signature verification failed!")
-      return NextResponse.json(
-        { error: "Payment verification failed: Signature mismatch." },
-        { status: 400 }
-      )
+      if (expectedSignature !== razorpay_signature) {
+        console.error("Razorpay signature verification failed!")
+        return NextResponse.json(
+          { error: "Payment verification failed: Signature mismatch." },
+          { status: 400 }
+        )
+      }
+    } else {
+      const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID
+      if (!keyId) {
+        return NextResponse.json({ error: "Razorpay key ID not configured" }, { status: 500 })
+      }
+      const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret })
+      const fetchedPayment = await razorpay.payments.fetch(razorpay_payment_id).catch(() => null)
+      if (
+        !fetchedPayment ||
+        fetchedPayment.order_id !== razorpay_order_id ||
+        (fetchedPayment.status !== "captured" && fetchedPayment.status !== "authorized")
+      ) {
+        return NextResponse.json(
+          { error: "Payment verification failed: Payment not captured for this order." },
+          { status: 400 }
+        )
+      }
     }
 
     // ── Idempotency Check ────────────────────────────────────────────────────
