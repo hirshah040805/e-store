@@ -796,7 +796,7 @@ export default function CheckoutClient() {
             contact: details.phone || "",
           },
           theme: {
-            color: "#F36B12",
+            color: "#e11024",
           },
           handler: async function (response: RazorpayResponse) {
             await finalizePaidOrder(
@@ -1057,7 +1057,7 @@ export default function CheckoutClient() {
         email: active.email,
         contact: active.contact,
       },
-      theme: { color: "#F36B12" },
+      theme: { color: "#e11024" },
       config: {
         display: {
           blocks: {
@@ -1179,8 +1179,8 @@ export default function CheckoutClient() {
             style={{
               display: "inline-block",
               background: "#FFF5EE",
-              color: "#F36B12",
-              border: "1px solid #FED7AA",
+              color: "#e11024",
+              border: "1px solid #f5c2c7",
               fontSize: 11.5,
               fontWeight: 800,
               letterSpacing: "0.08em",
@@ -1221,12 +1221,12 @@ export default function CheckoutClient() {
           <div
             style={{
               background: "#FFF9F5",
-              border: "1px solid #FED7AA",
+              border: "1px solid #f5c2c7",
               borderRadius: 10,
               padding: "12px 16px",
               fontSize: 13,
               fontWeight: 600,
-              color: "#C2410C",
+              color: "#ac081b",
             }}
           >
             Redirecting you to your order confirmation &amp; invoice shortly…
@@ -1278,9 +1278,9 @@ export default function CheckoutClient() {
               marginBottom: 24,
               padding: "16px 20px",
               borderRadius: 12,
-              background: paymentNotice.type === "cancelled" ? "#FFF7ED" : "#FEF2F2",
-              border: `1.5px solid ${paymentNotice.type === "cancelled" ? "#FDBA74" : "#FCA5A5"}`,
-              color: paymentNotice.type === "cancelled" ? "#9A3412" : "#991B1B",
+              background: paymentNotice.type === "cancelled" ? "#fff8f8" : "#FEF2F2",
+              border: `1.5px solid ${paymentNotice.type === "cancelled" ? "#f5c2c7" : "#FCA5A5"}`,
+              color: paymentNotice.type === "cancelled" ? "#ac081b" : "#991B1B",
               display: "flex",
               alignItems: "flex-start",
               justifyContent: "space-between",
@@ -1322,19 +1322,19 @@ export default function CheckoutClient() {
               marginBottom: 24,
               padding: "16px 20px",
               borderRadius: 12,
-              background: "#FFF4ED",
-              border: "1.5px solid #F36B12",
+              background: "#fff4f5",
+              border: "1.5px solid #e11024",
               color: "#17191C",
             }}
           >
-            <div style={{ fontWeight: 800, fontSize: 15, color: "#D9570A", marginBottom: 6 }}>
+            <div style={{ fontWeight: 800, fontSize: 15, color: "#ac081b", marginBottom: 6 }}>
               Prices Updated Since Adding to Cart
             </div>
             <ul style={{ margin: "0 0 12px 18px", padding: 0, fontSize: 14, lineHeight: 1.6 }}>
               {priceChanges.map((c) => (
                 <li key={c.id}>
                   <strong>{c.name}</strong>: updated from {formatPrice(c.previousPrice)} to{" "}
-                  <strong style={{ color: "#F36B12" }}>{formatPrice(c.newPrice)}</strong>.
+                  <strong style={{ color: "#e11024" }}>{formatPrice(c.newPrice)}</strong>.
                 </li>
               ))}
             </ul>
@@ -1345,7 +1345,7 @@ export default function CheckoutClient() {
                 padding: "9px 18px",
                 borderRadius: 8,
                 border: "none",
-                background: "#F36B12",
+                background: "#e11024",
                 color: "#FFFFFF",
                 fontSize: 13.5,
                 fontWeight: 700,
@@ -1471,7 +1471,7 @@ export default function CheckoutClient() {
                   <span style={{ color: "var(--text2)", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     <span>{item.name}</span>
                     {item.selectedPack && (
-                      <span style={{ fontSize: 11.5, fontWeight: 700, color: "#D9570A", background: "#FFF5EE", border: "1px solid #FED7AA", padding: "1px 7px", borderRadius: 999 }}>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, color: "#ac081b", background: "#FFF5EE", border: "1px solid #f5c2c7", padding: "1px 7px", borderRadius: 999 }}>
                         {item.selectedPack.label}
                       </span>
                     )}
@@ -1580,7 +1580,7 @@ export default function CheckoutClient() {
                       onClick={handleApplyCoupon}
                       disabled={couponLoading}
                       style={{
-                        background: "#F36B12",
+                        background: "#e11024",
                         color: "#FFFFFF",
                         border: "none",
                         borderRadius: 6,
@@ -1610,10 +1610,10 @@ export default function CheckoutClient() {
               )}
 
               {/* CLASPO Wallet Integration */}
-              <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 10, background: "#FFF8F3", border: "1px solid #FED7AA" }}>
+              <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 10, background: "#FFF8F3", border: "1px solid #f5c2c7" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: "#17191C" }}>CLASPO Wallet</span>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: "#D9570A" }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: "#ac081b" }}>
                     {walletLoading ? "Loading…" : formatPrice(walletBalance)}
                   </span>
                 </div>
@@ -1629,7 +1629,7 @@ export default function CheckoutClient() {
                             setWalletInputAmount(String(maxApplicableWallet))
                           }
                         }}
-                        style={{ accentColor: "#F36B12", width: 15, height: 15 }}
+                        style={{ accentColor: "#e11024", width: 15, height: 15 }}
                       />
                       <span>Apply wallet balance to this order</span>
                     </label>
@@ -1687,8 +1687,8 @@ export default function CheckoutClient() {
                   marginTop: 20,
                   padding: "12px 14px",
                   borderRadius: 10,
-                  border: "1.5px solid #F36B12",
-                  background: "#FFF7ED",
+                  border: "1.5px solid #e11024",
+                  background: "#fff8f8",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
@@ -1707,8 +1707,8 @@ export default function CheckoutClient() {
                   style={{
                     fontSize: 11,
                     fontWeight: 800,
-                    color: "#C2410C",
-                    background: "#FFEDD5",
+                    color: "#ac081b",
+                    background: "#fff4f5",
                     padding: "4px 8px",
                     borderRadius: 6,
                     whiteSpace: "nowrap",
@@ -1796,7 +1796,7 @@ export default function CheckoutClient() {
                 background: "#FFFFFF",
                 borderRadius: 16,
                 border: "1px solid #E5E7EB",
-                borderTop: "4px solid #F36B12",
+                borderTop: "4px solid #e11024",
                 boxShadow: "0 24px 48px rgba(0,0,0,0.22)",
                 padding: "clamp(16px, 4vw, 24px)",
                 textAlign: "center",
@@ -1828,7 +1828,7 @@ export default function CheckoutClient() {
                   display: "flex",
                   justifyContent: "space-between",
                   padding: "10px 14px",
-                  background: "#FFF7ED",
+                  background: "#fff8f8",
                   borderRadius: 10,
                   marginBottom: 14,
                   fontSize: 13,
@@ -1842,7 +1842,7 @@ export default function CheckoutClient() {
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div style={{ color: "#6B7280", fontSize: 11 }}>Payable Amount</div>
-                  <div style={{ fontWeight: 800, color: "#F36B12", fontSize: 16 }}>
+                  <div style={{ fontWeight: 800, color: "#e11024", fontSize: 16 }}>
                     {formatPrice(qrSession.amount / 100)}
                   </div>
                 </div>
@@ -1921,7 +1921,7 @@ export default function CheckoutClient() {
                         padding: "10px 16px",
                         borderRadius: 8,
                         border: "none",
-                        background: "#F36B12",
+                        background: "#e11024",
                         color: "#FFFFFF",
                         fontSize: 13.5,
                         fontWeight: 700,
@@ -1937,9 +1937,9 @@ export default function CheckoutClient() {
                         width: "100%",
                         padding: "10px 16px",
                         borderRadius: 8,
-                        border: "1px solid #F36B12",
-                        background: "#FFF7ED",
-                        color: "#C2410C",
+                        border: "1px solid #e11024",
+                        background: "#fff8f8",
+                        color: "#ac081b",
                         fontSize: 13.5,
                         fontWeight: 700,
                         cursor: "pointer",
@@ -1961,7 +1961,7 @@ export default function CheckoutClient() {
                       padding: "10px 16px",
                       borderRadius: 8,
                       border: "none",
-                      background: "#F36B12",
+                      background: "#e11024",
                       color: "#FFFFFF",
                       fontSize: 13.5,
                       fontWeight: 700,

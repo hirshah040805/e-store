@@ -114,7 +114,7 @@ export default function WishlistClient({ products }: { products: Product[] }) {
               textAlign: "center",
             }}
           >
-            <div style={{ fontSize: 36, marginBottom: 12, color: "#F36B12" }}>♡</div>
+            <div style={{ fontSize: 36, marginBottom: 12, color: "#e11024" }}>♡</div>
             <h2 style={{ fontSize: 20, fontWeight: 800, color: "#17191C", margin: "0 0 8px" }}>
               Your wishlist is empty
             </h2>
@@ -218,7 +218,7 @@ export default function WishlistClient({ products }: { products: Product[] }) {
                           padding: "10px 14px",
                           borderRadius: 6,
                           border: "none",
-                          background: outOfStock ? "#F5F5F5" : "#F36B12",
+                          background: outOfStock ? "#F5F5F5" : "#e11024",
                           color: outOfStock ? "#747474" : "#FFFFFF",
                           fontSize: 13,
                           fontWeight: 700,

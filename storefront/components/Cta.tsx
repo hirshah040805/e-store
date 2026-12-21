@@ -65,9 +65,9 @@ export default function Cta() {
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 6,
-                  background: "rgba(243, 107, 18, 0.15)",
-                  border: "1px solid rgba(243, 107, 18, 0.3)",
-                  color: "#F36B12",
+                  background: "rgba(225, 16, 36, 0.15)",
+                  border: "1px solid rgba(225, 16, 36, 0.3)",
+                  color: "#e11024",
                   fontSize: 11,
                   fontWeight: 800,
                   letterSpacing: "0.08em",
@@ -106,14 +106,14 @@ export default function Cta() {
 
               <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 28, fontSize: 14 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#FFFFFF" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F36B12" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e11024" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="2" y="4" width="20" height="16" rx="2" />
                     <path d="m22 7-10 6L2 7" />
                   </svg>
                   <span>Official Email: <strong style={{ color: "#FFF0E5" }}>info@claspo.store</strong></span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#FFFFFF" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F36B12" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e11024" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                     <circle cx="12" cy="10" r="3" />
                   </svg>
@@ -126,7 +126,7 @@ export default function Cta() {
               <Link
                 href="/contact"
                 style={{
-                  background: "#F36B12",
+                  background: "#e11024",
                   color: "#FFFFFF",
                   fontSize: 14,
                   fontWeight: 700,
@@ -136,15 +136,15 @@ export default function Cta() {
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 8,
-                  boxShadow: "0 4px 14px rgba(243, 107, 18, 0.35)",
+                  boxShadow: "0 4px 14px rgba(225, 16, 36, 0.35)",
                   transition: "background 0.2s ease, transform 0.15s ease",
                 }}
                 onMouseEnter={e => {
-                  e.currentTarget.style.background = "#D9570A"
+                  e.currentTarget.style.background = "#ac081b"
                   e.currentTarget.style.transform = "translateY(-1px)"
                 }}
                 onMouseLeave={e => {
-                  e.currentTarget.style.background = "#F36B12"
+                  e.currentTarget.style.background = "#e11024"
                   e.currentTarget.style.transform = "translateY(0)"
                 }}
               >
@@ -177,14 +177,14 @@ export default function Cta() {
                   alignItems: "center",
                   gap: 6,
                   background: "#FFF0E5",
-                  color: "#D9570A",
+                  color: "#ac081b",
                   fontSize: 11,
                   fontWeight: 800,
                   letterSpacing: "0.08em",
                   textTransform: "uppercase",
                   padding: "6px 14px",
                   borderRadius: "4px",
-                  border: "1px solid rgba(243, 107, 18, 0.25)",
+                  border: "1px solid rgba(225, 16, 36, 0.25)",
                   marginBottom: 20,
                 }}
               >
@@ -237,8 +237,8 @@ export default function Cta() {
                       transition: "border-color 0.2s ease, box-shadow 0.2s ease",
                     }}
                     onFocus={(e) => {
-                      e.target.style.borderColor = "#F36B12"
-                      e.target.style.boxShadow = "0 0 0 3px rgba(243, 107, 18, 0.15)"
+                      e.target.style.borderColor = "#e11024"
+                      e.target.style.boxShadow = "0 0 0 3px rgba(225, 16, 36, 0.15)"
                     }}
                     onBlur={(e) => {
                       e.target.style.borderColor = "#E5E5E5"
@@ -249,7 +249,7 @@ export default function Cta() {
                     type="submit"
                     disabled={status === "loading" || status === "success"}
                     style={{
-                      background: "#F36B12",
+                      background: "#e11024",
                       color: "#FFFFFF",
                       fontWeight: 700,
                       fontSize: 14,
@@ -261,20 +261,20 @@ export default function Cta() {
                       alignItems: "center",
                       justifyContent: "center",
                       gap: 8,
-                      boxShadow: "0 4px 14px rgba(243, 107, 18, 0.3)",
+                      boxShadow: "0 4px 14px rgba(225, 16, 36, 0.3)",
                       opacity: status === "loading" ? 0.7 : 1,
                       transition: "background 0.2s ease, transform 0.15s ease",
                       marginTop: 4,
                     }}
                     onMouseEnter={e => {
                       if (status !== "loading" && status !== "success") {
-                        e.currentTarget.style.background = "#D9570A"
+                        e.currentTarget.style.background = "#ac081b"
                         e.currentTarget.style.transform = "translateY(-1px)"
                       }
                     }}
                     onMouseLeave={e => {
                       if (status !== "loading" && status !== "success") {
-                        e.currentTarget.style.background = "#F36B12"
+                        e.currentTarget.style.background = "#e11024"
                         e.currentTarget.style.transform = "translateY(0)"
                       }
                     }}
@@ -291,7 +291,7 @@ export default function Cta() {
                     style={{
                       marginTop: 10,
                       fontSize: 13,
-                      color: status === "error" ? "#EF4444" : "#F36B12",
+                      color: status === "error" ? "#EF4444" : "#e11024",
                       fontWeight: 600,
                     }}
                   >

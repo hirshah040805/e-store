@@ -92,7 +92,7 @@ export default function WalletClient() {
       <div className="W" style={{ maxWidth: 880 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", marginBottom: 28 }}>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 800, color: "#F36B12", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#e11024", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>
               CLASPO WALLET
             </div>
             <h1 style={{ fontSize: 28, fontWeight: 900, color: "#111827", margin: 0 }}>
@@ -117,7 +117,7 @@ export default function WalletClient() {
 
         {/* Summary Cards */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16, marginBottom: 32 }}>
-          <div style={{ background: "linear-gradient(135deg, #F36B12 0%, #D9570A 100%)", color: "#FFFFFF", borderRadius: 16, padding: 24 }}>
+          <div style={{ background: "linear-gradient(135deg, #e11024 0%, #ac081b 100%)", color: "#FFFFFF", borderRadius: 16, padding: 24 }}>
             <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", opacity: 0.9 }}>
               Available Balance
             </div>
