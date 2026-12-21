@@ -73,8 +73,8 @@ export default function WhyUs() {
             <div
               style={{
                 position: "absolute",
-                top: -16,
-                right: -10,
+                top: 14,
+                right: 14,
                 background: "#FFFFFF",
                 borderRadius: 10,
                 padding: "14px 20px",
@@ -112,8 +112,8 @@ export default function WhyUs() {
             <div
               style={{
                 position: "absolute",
-                bottom: -16,
-                left: -10,
+                bottom: 14,
+                left: 14,
                 background: "#FFFFFF",
                 borderRadius: 10,
                 padding: "14px 20px",

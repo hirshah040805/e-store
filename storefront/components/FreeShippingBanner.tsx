@@ -40,22 +40,15 @@ export default function FreeShippingBanner({ variant }: FreeShippingBannerProps)
         role="region"
         aria-label="Free shipping promotion"
         style={{
-          position: "fixed",
-          top: 86,
-          left: "50%",
-          transform: "translateX(-50%)",
-          zIndex: 90,
-          maxWidth: "calc(100vw - 24px)",
-          width: "max-content",
-          background: "linear-gradient(135deg, #F36B12 0%, #D9570A 100%)",
+          width: "100%",
+          background: "linear-gradient(90deg, #F36B12 0%, #D9570A 100%)",
           color: "#FFFFFF",
-          borderRadius: 9999,
-          padding: "9px 14px 9px 18px",
-          border: "1px solid rgba(255, 255, 255, 0.28)",
-          boxShadow: "0 6px 20px rgba(243, 107, 18, 0.34)",
+          padding: "9px 16px",
           display: "flex",
           alignItems: "center",
-          gap: 10,
+          justifyContent: "center",
+          gap: 12,
+          position: "relative",
         }}
       >
         <Link
@@ -67,14 +60,15 @@ export default function FreeShippingBanner({ variant }: FreeShippingBannerProps)
             color: "#FFFFFF",
             textDecoration: "none",
             fontFamily: "var(--font-sora), sans-serif",
-            fontSize: "clamp(11.5px, 2.8vw, 13.5px)",
-            fontWeight: 800,
-            letterSpacing: "0.03em",
+            fontSize: "clamp(11.5px, 2.6vw, 13px)",
+            fontWeight: 700,
+            letterSpacing: "0.04em",
             lineHeight: 1.25,
+            textAlign: "center",
           }}
         >
-          <TruckIcon size={17} />
-          <span>FREE SHIPPING ON ORDERS OF ₹899 &amp; ABOVE!</span>
+          <TruckIcon size={16} />
+          <span>FREE SHIPPING ON ALL ORDERS OF ₹899 &amp; ABOVE!</span>
         </Link>
 
         <button
@@ -82,7 +76,7 @@ export default function FreeShippingBanner({ variant }: FreeShippingBannerProps)
           onClick={() => setDismissed(true)}
           aria-label="Dismiss free shipping announcement"
           style={{
-            background: "rgba(255, 255, 255, 0.18)",
+            background: "rgba(255, 255, 255, 0.2)",
             border: "none",
             color: "#FFFFFF",
             width: 22,

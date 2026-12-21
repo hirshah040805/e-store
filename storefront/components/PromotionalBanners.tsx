@@ -23,7 +23,7 @@ const PROMOTIONS = [
     title: "Microfiber Cleaning Cloths & Heavy-Duty Hooks",
     description: "Scratch-free, lint-free 40x40 cm microfiber towels for car, glass, and kitchen paired with waterproof self-adhesive hooks.",
     cta: "Shop Microfiber Cloths",
-    href: "/products/microfiber-towel",
+    href: "/products/microfiber-cleaning-cloth",
     img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796816207/claspo/products/prod_1795602989601/images/amz_mt_01.jpg",
     bgColor: "#FFF8F3",
     borderColor: "#E5E5E5",

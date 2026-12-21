@@ -207,7 +207,9 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
           style={{
             position: "relative",
             width: "100%",
-            height: "220px",
+            height: "230px",
+            background: "#FAFAFA",
+            borderBottom: "1px solid #F0F0F0",
             overflow: "hidden",
             display: "flex",
             alignItems: "center",
@@ -352,9 +354,27 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
 
       {/* ── Content Body ── */}
       <div style={{ padding: "18px 18px 20px", display: "flex", flexDirection: "column", flex: 1 }}>
-        {/* Rating */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", marginBottom: 6 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+        {/* Category & Rating */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+          <span
+            style={{
+              fontSize: "10.5px",
+              fontWeight: 700,
+              color: "#D9570A",
+              background: "#FFF4ED",
+              padding: "3px 8px",
+              borderRadius: 4,
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
+              maxWidth: "62%",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {product.category || "Essentials"}
+          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
             {reviewCount > 0 ? (
               <>
                 <StarIcon />
@@ -364,7 +384,7 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
               </>
             ) : (
               <span style={{ fontSize: "11px", fontWeight: 600, color: "#747474" }}>
-                No reviews yet
+                New
               </span>
             )}
           </div>

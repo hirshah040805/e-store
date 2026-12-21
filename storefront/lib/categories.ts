@@ -10,41 +10,44 @@ export interface Category {
 
 export const DEFAULT_CLASPO_CATEGORIES: Category[] = [
   {
-    id: "cat_home_storage",
-    name: "Home Storage & Organization",
-    slug: "home-storage-organization",
-    description: "Declutter living spaces with vacuum storage bags, adhesive hooks, and space-saving organization essentials.",
-    imageUrl: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?q=80&w=800",
-    badge: "Space Saver",
+    id: "cat_storage_organization",
+    name: "Storage & Organization",
+    slug: "storage-organization",
+    description:
+      "Airtight, reusable vacuum storage bags with pump to compress blankets, winterwear, and seasonal clothes cleanly.",
+    imageUrl: "https://m.media-amazon.com/images/I/51k7Ak36HRL._SL1000_.jpg",
+    badge: "4x Space Saver",
     displayOrder: 1,
   },
   {
-    id: "cat_cleaning_utility",
-    name: "Cleaning & Utility",
-    slug: "cleaning-utility",
-    description: "Effortless cleaning tools, microfiber cloths, plush fleece towels, and reusable everyday utilities.",
-    imageUrl: "https://images.unsplash.com/photo-1581578731548-c64695cc6952?q=80&w=800",
-    badge: "Daily Utility",
+    id: "cat_home_wall_organization",
+    name: "Home & Wall Organization",
+    slug: "home-wall-organization",
+    description:
+      "Heavy-duty waterproof self-adhesive wall hooks and transparent nail hooks for damage-free, no-drill mounting.",
+    imageUrl: "https://m.media-amazon.com/images/I/615AIf-hmXL._SL1500_.jpg",
+    badge: "No-Drill Mount",
     displayOrder: 2,
   },
   {
-    id: "cat_bathroom_accessories",
-    name: "Bathroom Accessories",
-    slug: "bathroom-accessories",
-    description: "High-efficiency water shower filters and bathroom essentials engineered for cleaner, healthier living.",
-    imageUrl: "https://images.unsplash.com/photo-1584622781564-1d987f7333c1?q=80&w=800",
-    badge: "Waterproof",
+    id: "cat_cleaning_car_care",
+    name: "Cleaning & Car Care",
+    slug: "cleaning-car-care",
+    description:
+      "Plush 340 GSM lint-free and streak-free microfiber cleaning cloths for cars, bikes, glass, and kitchen surfaces.",
+    imageUrl: "https://m.media-amazon.com/images/I/71qMAiNO4KL._SL1500_.jpg",
+    badge: "340 GSM Microfiber",
     displayOrder: 3,
-  },
-  {
-    id: "cat_automotive_accessories",
-    name: "Automotive Accessories",
-    slug: "automotive-accessories",
-    description: "Complete car care kits and detailing accessories designed to keep your vehicle spotless and protected.",
-    imageUrl: "https://images.unsplash.com/photo-1607860108855-64acf2078ed9?q=80&w=800",
-    badge: "Auto Care",
-    displayOrder: 4,
   },
 ]
 
 export const DEFAULT_CATEGORY_NAMES = DEFAULT_CLASPO_CATEGORIES.map((c) => c.name)
+
+export function slugifyCategory(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+}

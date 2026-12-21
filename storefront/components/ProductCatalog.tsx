@@ -3,45 +3,101 @@
 import { useState, useMemo, useEffect } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import type { Product } from "@/lib/sheets"
+import { slugifyCategory } from "@/lib/categories"
 import ProductCard from "./ProductCard"
 
 interface ProductCatalogProps {
   initialProducts: Product[]
   initialQuery?: string
+  initialCategory?: string
+}
+
+interface DerivedCategory {
+  name: string
+  slug: string
+  count: number
 }
 
 export default function ProductCatalog({
   initialProducts,
   initialQuery = "",
+  initialCategory = "",
 }: ProductCatalogProps) {
   const searchParams = useSearchParams()
   const router = useRouter()
 
-  const urlQuery = searchParams.get("q") || initialQuery || ""
+  const urlQuery = searchParams.get("q") ?? initialQuery ?? ""
+  const urlCategory = searchParams.get("category") ?? initialCategory ?? ""
 
   const [searchQuery, setSearchQuery] = useState<string>(urlQuery)
+  const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory)
   const [sortBy, setSortBy] = useState<string>("default")
 
-  // Sync state if URL search query changes
-  useEffect(() => {
-    if (searchParams.get("q") !== null) {
-      setSearchQuery(searchParams.get("q") || "")
+  // Derive categories strictly from the currently uploaded active products
+  const categories = useMemo<DerivedCategory[]>(() => {
+    const counts = new Map<string, number>()
+    for (const p of initialProducts) {
+      const cat = (p.category || "").trim()
+      if (!cat) continue
+      counts.set(cat, (counts.get(cat) || 0) + 1)
     }
+    return Array.from(counts.entries()).map(([name, count]) => ({
+      name,
+      slug: slugifyCategory(name),
+      count,
+    }))
+  }, [initialProducts])
+
+  // Resolve URL category (could be slug or exact category name) to exact category name
+  const resolvedCategoryName = useMemo(() => {
+    const raw = selectedCategory.trim().toLowerCase()
+    if (!raw || raw === "all") return "all"
+    const match = categories.find(
+      (c) => c.name.toLowerCase() === raw || c.slug === raw
+    )
+    return match ? match.name : "all"
+  }, [selectedCategory, categories])
+
+  // Sync state if URL query or category changes
+  useEffect(() => {
+    const q = searchParams.get("q")
+    if (q !== null) setSearchQuery(q)
+    const cat = searchParams.get("category")
+    if (cat !== null) setSelectedCategory(cat)
   }, [searchParams])
+
+  const handleCategorySelect = (catSlugOrAll: string) => {
+    setSelectedCategory(catSlugOrAll)
+    const params = new URLSearchParams(searchParams.toString())
+    if (!catSlugOrAll || catSlugOrAll === "all") {
+      params.delete("category")
+    } else {
+      params.set("category", catSlugOrAll)
+    }
+    const qs = params.toString()
+    router.replace(qs ? `/products?${qs}` : "/products", { scroll: false })
+  }
 
   // Filter & sort products
   const filteredProducts = useMemo(() => {
     return initialProducts
       .filter((p) => {
-        // Search query filter
+        if (resolvedCategoryName !== "all") {
+          const prodCat = (p.category || "").trim().toLowerCase()
+          if (prodCat !== resolvedCategoryName.toLowerCase()) {
+            return false
+          }
+        }
+
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase().trim()
           const nameMatch = p.name ? p.name.toLowerCase().includes(q) : false
           const descMatch = p.description ? p.description.toLowerCase().includes(q) : false
           const shortDescMatch = p.shortDescription ? p.shortDescription.toLowerCase().includes(q) : false
           const skuMatch = p.sku ? p.sku.toLowerCase().includes(q) : false
+          const catMatch = p.category ? p.category.toLowerCase().includes(q) : false
 
-          if (!nameMatch && !descMatch && !shortDescMatch && !skuMatch) {
+          if (!nameMatch && !descMatch && !shortDescMatch && !skuMatch && !catMatch) {
             return false
           }
         }
@@ -58,17 +114,113 @@ export default function ProductCatalog({
         if (sortBy === "name-desc") return (b.name || "").localeCompare(a.name || "")
         return 0
       })
-  }, [initialProducts, searchQuery, sortBy])
+  }, [initialProducts, resolvedCategoryName, searchQuery, sortBy])
 
   const handleResetFilters = () => {
     setSearchQuery("")
+    setSelectedCategory("")
     setSortBy("default")
     router.replace("/products", { scroll: false })
   }
 
+  const hasActiveFilter = resolvedCategoryName !== "all" || searchQuery.trim().length > 0 || sortBy !== "default"
+
   return (
-    <div style={{ width: "100%", maxWidth: 1360, margin: "0 auto", padding: "0 20px" }}>
-      {/* ── Search & Filter Controls ── */}
+    <div style={{ width: "100%", maxWidth: 1360, margin: "0 auto", padding: "0 24px" }}>
+      {/* ── Category Filter Pills ── */}
+      {categories.length > 0 && (
+        <div
+          role="tablist"
+          aria-label="Product Categories"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 10,
+            marginBottom: 20,
+          }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={resolvedCategoryName === "all"}
+            onClick={() => handleCategorySelect("all")}
+            style={{
+              padding: "9px 18px",
+              borderRadius: 9999,
+              fontSize: 13.5,
+              fontWeight: 700,
+              border: resolvedCategoryName === "all" ? "1.5px solid #F36B12" : "1px solid #E5E7EB",
+              background: resolvedCategoryName === "all" ? "#F36B12" : "#FFFFFF",
+              color: resolvedCategoryName === "all" ? "#FFFFFF" : "#303638",
+              cursor: "pointer",
+              transition: "all 0.18s ease",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              boxShadow: resolvedCategoryName === "all" ? "0 4px 12px rgba(243, 107, 18, 0.24)" : "0 1px 2px rgba(0,0,0,0.03)",
+            }}
+          >
+            <span>All Products</span>
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 800,
+                padding: "2px 7px",
+                borderRadius: 9999,
+                background: resolvedCategoryName === "all" ? "rgba(255,255,255,0.22)" : "#F3F4F6",
+                color: resolvedCategoryName === "all" ? "#FFFFFF" : "#4B5563",
+              }}
+            >
+              {initialProducts.length}
+            </span>
+          </button>
+
+          {categories.map((cat) => {
+            const active = resolvedCategoryName === cat.name
+            return (
+              <button
+                key={cat.slug}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleCategorySelect(cat.slug)}
+                style={{
+                  padding: "9px 18px",
+                  borderRadius: 9999,
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  border: active ? "1.5px solid #F36B12" : "1px solid #E5E7EB",
+                  background: active ? "#F36B12" : "#FFFFFF",
+                  color: active ? "#FFFFFF" : "#303638",
+                  cursor: "pointer",
+                  transition: "all 0.18s ease",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  boxShadow: active ? "0 4px 12px rgba(243, 107, 18, 0.24)" : "0 1px 2px rgba(0,0,0,0.03)",
+                }}
+              >
+                <span>{cat.name}</span>
+                <span
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    padding: "2px 7px",
+                    borderRadius: 9999,
+                    background: active ? "rgba(255,255,255,0.22)" : "#F3F4F6",
+                    color: active ? "#FFFFFF" : "#4B5563",
+                  }}
+                >
+                  {cat.count}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {/* ── Search & Sort Toolbar ── */}
       <div
         style={{
           display: "flex",
@@ -76,8 +228,8 @@ export default function ProductCatalog({
           alignItems: "center",
           justifyContent: "space-between",
           gap: 16,
-          marginBottom: 22,
-          padding: "14px 20px",
+          marginBottom: 28,
+          padding: "14px 18px",
           background: "#FFFFFF",
           borderRadius: 12,
           border: "1px solid #E5E7EB",
@@ -85,15 +237,15 @@ export default function ProductCatalog({
         }}
       >
         {/* Search input */}
-        <div style={{ position: "relative", flex: "1 1 280px", maxWidth: 420 }}>
+        <div style={{ position: "relative", flex: "1 1 260px", maxWidth: 420 }}>
           <input
             type="text"
-            placeholder="Search by product name, SKU, or keyword..."
+            placeholder="Search by product name, category, SKU..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
               width: "100%",
-              padding: "10px 14px 10px 38px",
+              padding: "10px 36px 10px 38px",
               borderRadius: 8,
               border: "1px solid #E5E7EB",
               background: "#F9FAFB",
@@ -131,15 +283,17 @@ export default function ProductCatalog({
             <button
               onClick={() => setSearchQuery("")}
               type="button"
+              aria-label="Clear search"
               style={{
                 position: "absolute",
-                right: 12,
-                top: 10,
+                right: 10,
+                top: 9,
                 background: "transparent",
                 border: "none",
                 color: "#9CA3AF",
                 cursor: "pointer",
-                fontSize: 16,
+                fontSize: 15,
+                padding: "2px 4px",
               }}
             >
               ✕
@@ -147,11 +301,31 @@ export default function ProductCatalog({
           )}
         </div>
 
-        {/* Results summary & Sort dropdown */}
-        <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+        {/* Results summary, Reset & Sort dropdown */}
+        <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
           <span style={{ fontSize: 13.5, color: "#6B7280", fontWeight: 500 }}>
-            Showing <strong style={{ color: "#17191C" }}>{filteredProducts.length}</strong> {filteredProducts.length === 1 ? "product" : "products"}
+            Showing <strong style={{ color: "#17191C" }}>{filteredProducts.length}</strong>{" "}
+            {filteredProducts.length === 1 ? "product" : "products"}
           </span>
+
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              style={{
+                fontSize: 12.5,
+                fontWeight: 700,
+                color: "#F36B12",
+                background: "#FFF0E5",
+                border: "1px solid rgba(243, 107, 18, 0.25)",
+                borderRadius: 6,
+                padding: "6px 12px",
+                cursor: "pointer",
+              }}
+            >
+              Reset
+            </button>
+          )}
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <label htmlFor="sort-select" style={{ fontSize: 13.5, color: "#4B5563", fontWeight: 600 }}>
@@ -188,9 +362,9 @@ export default function ProductCatalog({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(min(260px, 100%), 1fr))",
-            gap: 28,
-            marginBottom: 60,
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(270px, 100%), 1fr))",
+            gap: 24,
+            marginBottom: 48,
           }}
         >
           {filteredProducts.map((product, idx) => (
@@ -204,42 +378,40 @@ export default function ProductCatalog({
             background: "#FFFFFF",
             borderRadius: 16,
             border: "1px solid #E5E7EB",
-            padding: "64px 24px",
+            padding: "56px 24px",
             textAlign: "center",
-            maxWidth: 600,
-            margin: "0 auto 60px",
+            maxWidth: 560,
+            margin: "0 auto 56px",
             boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
           }}
         >
           <div
             style={{
-              width: 64,
-              height: 64,
+              width: 60,
+              height: 60,
               borderRadius: "50%",
               background: "#FFF4ED",
               color: "#F36B12",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              margin: "0 auto 20px",
+              margin: "0 auto 18px",
             }}
           >
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
           </div>
 
           <h3 style={{ fontSize: 20, fontWeight: 800, color: "#17191C", marginBottom: 8 }}>
-            {initialProducts.length === 0
-              ? "New Products Arriving Soon"
-              : "No Products Found"}
+            {initialProducts.length === 0 ? "New Products Arriving Soon" : "No Products Found"}
           </h3>
 
           <p style={{ fontSize: 14.5, color: "#6B7280", lineHeight: 1.6, marginBottom: 24 }}>
             {initialProducts.length === 0
-              ? "Our product catalog is currently being updated through the Product Management Portal. New smart home arrivals will appear automatically here once uploaded."
-              : `We couldn't find any products matching your search ${searchQuery ? `for "${searchQuery}"` : ""}. Try resetting your search.`}
+              ? "Our product catalog is currently being updated. New smart home arrivals will appear automatically here once uploaded."
+              : `We couldn't find any products matching your current filters${searchQuery ? ` for "${searchQuery}"` : ""}.`}
           </p>
 
           <button
@@ -249,16 +421,12 @@ export default function ProductCatalog({
               background: "#F36B12",
               color: "#FFFFFF",
               border: "none",
-              padding: "12px 28px",
-              borderRadius: 9999,
+              borderRadius: 8,
+              padding: "11px 24px",
               fontSize: 14,
               fontWeight: 700,
               cursor: "pointer",
-              boxShadow: "0 4px 12px rgba(243, 107, 18, 0.3)",
-              transition: "background 0.2s",
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "#D9570A")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "#F36B12")}
           >
             View All Products
           </button>

@@ -27,42 +27,49 @@ export interface HeroProductItem {
 }
 
 interface HeroSlide {
+  eyebrow: string
   title: string
   subtitle: string
   img: string
-  tag: string
+  ctaLabel: string
   matchKeywords: string[]
 }
 
 const HERO_SLIDES: HeroSlide[] = [
   {
-    title: "CLASPO Vacuum Storage Bags with Pump",
-    subtitle: "Compress blankets, quilts & seasonal clothes cleanly",
-    img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796816195/claspo/products/prod_1795526951968/images/amz_vb_01.jpg",
-    tag: "Creates 4x More Space",
+    eyebrow: "Smart Home Storage • 4x More Space",
+    title: "Smart Solutions for a Better Everyday.",
+    subtitle:
+      "Airtight CLASPO Vacuum Storage Bags with Pump — compress bulky blankets, quilts, and seasonal clothes cleanly in minutes.",
+    img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796105988/claspo/products/blog/images/blog_vacuum_bag_storage.jpg",
+    ctaLabel: "Shop Vacuum Bags",
     matchKeywords: ["vacuum", "bag"],
   },
   {
-    title: "Microfiber Cleaning Cloth (340 GSM)",
-    subtitle: "Lint-free & scratch-free 40x40 cm towels for car, glass & home",
-    img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796816207/claspo/products/prod_1795602989601/images/amz_mt_01.jpg",
-    tag: "340 GSM Pack of 4",
+    eyebrow: "340 GSM Microfiber • Lint & Streak-Free",
+    title: "Effortless Shine for Car, Glass & Home.",
+    subtitle:
+      "Thick 40×40 cm Microfiber Cleaning Cloths engineered for scratch-free drying, polishing, and everyday detailing.",
+    img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796105990/claspo/products/blog/images/blog_car_care_microfiber.jpg",
+    ctaLabel: "Shop Microfiber Cloths",
     matchKeywords: ["microfiber"],
   },
   {
-    title: "Wall Hooks for Hanging Strong",
-    subtitle: "No-drill transparent nail hooks for frames, clocks & kitchen",
+    eyebrow: "Damage-Free Mounting • Heavy-Duty Hold",
+    title: "Organize Walls Without a Single Drill.",
+    subtitle:
+      "Waterproof self-adhesive wall hooks & transparent nail hooks built for kitchens, bathrooms, frames, and everyday essentials.",
     img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796816231/claspo/products/prod_amz_hooks_transparent/images/amz_ht_01.jpg",
-    tag: "Damage-Free Mount",
-    matchKeywords: ["nail", "hook", "transparent"],
+    ctaLabel: "Shop Wall Hooks",
+    matchKeywords: ["hook"],
   },
 ]
 
-function resolveSlideProductHref(slide: HeroSlide, products: HeroProductItem[]): string | null {
+function resolveSlideProductHref(slide: HeroSlide, products: HeroProductItem[]): string {
   const activeProducts = products.filter(
     (p) => p && p.status !== "Inactive" && Boolean(p.handle || p.slug || p.id)
   )
-  if (activeProducts.length === 0) return null
+  if (activeProducts.length === 0) return "/products"
 
   const byImage = activeProducts.find(
     (p) =>
@@ -84,7 +91,7 @@ function resolveSlideProductHref(slide: HeroSlide, products: HeroProductItem[]):
     return `/products/${encodeURIComponent(slugOrId)}`
   }
 
-  return null
+  return "/products"
 }
 
 export default function Hero({
@@ -135,7 +142,7 @@ export default function Hero({
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % totalSlides)
-    }, 4500)
+    }, 5500)
     return () => clearInterval(timer)
   }, [totalSlides])
 
@@ -151,470 +158,276 @@ export default function Hero({
     setTimeout(() => setCopiedCode(false), 2000)
   }
 
+  const bgImage = showingCouponSlide && liveCoupon ? liveCoupon.bannerImageUrl : current.img
+  const bgAlt = showingCouponSlide && liveCoupon
+    ? `Save ${liveCoupon.discountPercentage}% with coupon ${liveCoupon.couponCode}`
+    : current.title
+
   return (
     <section
+      aria-label="Featured Storefront Banner"
       style={{
-        background: "linear-gradient(180deg, #FFFFFF 0%, #FFF8F3 100%)",
         position: "relative",
+        width: "100%",
+        minHeight: "clamp(460px, 68vh, 640px)",
+        display: "flex",
+        alignItems: "center",
         overflow: "hidden",
-        padding: "clamp(142px, 12vw, 160px) 0 84px",
-        borderBottom: "1px solid #E5E5E5",
+        background: "#17191C",
       }}
     >
-      {/* Decorative subtle ambient lights */}
-      <div
+      {/* Full-Bleed Background Image */}
+      <Image
+        key={bgImage}
+        src={bgImage}
+        alt={bgAlt}
+        fill
+        priority
+        unoptimized
+        sizes="100vw"
         style={{
-          position: "absolute",
-          top: "-80px",
-          right: "-80px",
-          width: "550px",
-          height: "550px",
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(243, 107, 18, 0.08) 0%, rgba(255, 255, 255, 0) 70%)",
-          pointerEvents: "none",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          bottom: "-60px",
-          left: "-60px",
-          width: "400px",
-          height: "400px",
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(243, 107, 18, 0.04) 0%, rgba(255, 255, 255, 0) 70%)",
-          pointerEvents: "none",
+          objectFit: "cover",
+          objectPosition: "center",
+          transition: "opacity 0.5s ease",
         }}
       />
 
-      <div style={{ maxWidth: 1360, margin: "0 auto", padding: "0 24px", position: "relative", zIndex: 2 }}>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))",
-            alignItems: "center",
-            gap: "56px",
-          }}
-        >
-          {/* ── Left Content ── */}
-          <div>
-            {/* Welcome Badge */}
-            <div
+      {/* High-Contrast Gradient Overlay for Crisp Typography */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          background:
+            "linear-gradient(95deg, rgba(16, 18, 22, 0.90) 0%, rgba(16, 18, 22, 0.72) 48%, rgba(16, 18, 22, 0.32) 100%)",
+          zIndex: 1,
+        }}
+      />
+
+      {/* Unified Full-Width Content Container */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 2,
+          width: "100%",
+          maxWidth: 1360,
+          margin: "0 auto",
+          padding: "clamp(48px, 7vw, 84px) 24px",
+        }}
+      >
+        <div style={{ maxWidth: 660 }}>
+          {/* Eyebrow Pill */}
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "7px 14px",
+              borderRadius: 9999,
+              background: "rgba(243, 107, 18, 0.18)",
+              border: "1px solid rgba(243, 107, 18, 0.45)",
+              color: "#FFAE75",
+              fontSize: 12,
+              fontWeight: 700,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              marginBottom: 20,
+              backdropFilter: "blur(6px)",
+            }}
+          >
+            <span
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "8px 16px",
-                borderRadius: "6px",
-                background: "#FFF0E5",
-                border: "1px solid rgba(243, 107, 18, 0.25)",
-                color: "#D9570A",
-                fontSize: "12px",
-                fontWeight: 800,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                marginBottom: "24px",
+                width: 7,
+                height: 7,
+                borderRadius: "50%",
+                background: "#F36B12",
+                display: "inline-block",
               }}
-            >
-              <span>✨</span>
-              <span>WELCOME TO CLASPO</span>
-            </div>
-
-            {/* Main Heading */}
-            <h1
-              style={{
-                fontSize: "clamp(34px, 5vw, 54px)",
-                fontWeight: 900,
-                letterSpacing: "-0.035em",
-                lineHeight: 1.12,
-                color: "#17191C",
-                fontFamily: "var(--font-sora), sans-serif",
-                marginBottom: "20px",
-              }}
-            >
-              Smart Solutions for a<br />
-              <span style={{ color: "#F36B12" }}>Better Everyday.</span>
-            </h1>
-
-            {/* Supporting Description */}
-            <p
-              style={{
-                fontSize: "17px",
-                lineHeight: 1.65,
-                color: "#747474",
-                maxWidth: "520px",
-                marginBottom: "36px",
-                fontFamily: "var(--font-dm-sans), sans-serif",
-              }}
-            >
-              Discover airtight Vacuum Bags, drill-free Adhesive Hooks, plush Microfiber &amp; Fleece Towels, Water Shower Filters, and complete Car Care Kits built for everyday convenience.
-            </p>
-
-            {/* CTAs */}
-            <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap", marginBottom: "36px" }}>
-              <Link
-                href="/products"
-                style={{
-                  background: "#F36B12",
-                  color: "#FFFFFF",
-                  padding: "15px 34px",
-                  borderRadius: "8px",
-                  fontWeight: 700,
-                  fontSize: "14.5px",
-                  letterSpacing: "0.02em",
-                  textDecoration: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "10px",
-                  boxShadow: "0 4px 16px rgba(243, 107, 18, 0.3)",
-                  transition: "all 0.2s ease",
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.background = "#D9570A"
-                  e.currentTarget.style.transform = "translateY(-1px)"
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.background = "#F36B12"
-                  e.currentTarget.style.transform = "translateY(0)"
-                }}
-              >
-                <span>Explore Products</span>
-                <span style={{ fontSize: "16px" }}>&rarr;</span>
-              </Link>
-
-              <Link
-                href="/about"
-                style={{
-                  background: "#FFFFFF",
-                  color: "#17191C",
-                  border: "1.5px solid #E5E5E5",
-                  padding: "14px 30px",
-                  borderRadius: "8px",
-                  fontWeight: 700,
-                  fontSize: "14.5px",
-                  letterSpacing: "0.02em",
-                  textDecoration: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  transition: "all 0.2s ease",
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = "#F36B12"
-                  e.currentTarget.style.color = "#F36B12"
-                  e.currentTarget.style.background = "#FFF0E5"
-                  e.currentTarget.style.transform = "translateY(-1px)"
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = "#E5E5E5"
-                  e.currentTarget.style.color = "#17191C"
-                  e.currentTarget.style.background = "#FFFFFF"
-                  e.currentTarget.style.transform = "translateY(0)"
-                }}
-              >
-                <span>About CLASPO</span>
-              </Link>
-            </div>
-
-            {/* Feature Pills */}
-            <div style={{ display: "flex", alignItems: "center", gap: "24px", flexWrap: "wrap", paddingTop: "16px", borderTop: "1px solid #E5E5E5" }}>
-              {[
-                { icon: "🏠", text: "Smart Home Solutions" },
-                { icon: "✨", text: "Practical Everyday Utility" },
-                { icon: "🚚", text: "Free Delivery Above ₹899" },
-              ].map(item => (
-                <div key={item.text} style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", fontWeight: 600, color: "#17191C" }}>
-                  <span>{item.icon}</span>
-                  <span>{item.text}</span>
-                </div>
-              ))}
-            </div>
+            />
+            <span>
+              {showingCouponSlide && liveCoupon
+                ? `Limited Offer • ${liveCoupon.discountPercentage}% Off Storewide`
+                : current.eyebrow}
+            </span>
           </div>
 
-          {/* ── Right Showcase ── */}
-          <div style={{ position: "relative" }}>
-            {/* Card Frame */}
-            <div
-              style={{
-                background: "#FFFFFF",
-                borderRadius: "16px",
-                border: "1px solid #E5E5E5",
-                boxShadow: "0 12px 36px rgba(0, 0, 0, 0.06)",
-                padding: "24px",
-                position: "relative",
-              }}
-            >
-              {/* Product / Offer Tag */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", marginBottom: "16px" }}>
-                <span
+          {/* Main Display Headline */}
+          <h1
+            style={{
+              fontFamily: "var(--font-sora), sans-serif",
+              fontSize: "clamp(34px, 5vw, 58px)",
+              fontWeight: 800,
+              lineHeight: 1.08,
+              letterSpacing: "-0.03em",
+              color: "#FFFFFF",
+              marginBottom: 18,
+            }}
+          >
+            {showingCouponSlide && liveCoupon
+              ? `Save ${liveCoupon.discountPercentage}% on All CLASPO Essentials.`
+              : current.title}
+          </h1>
+
+          {/* Subtitle */}
+          <p
+            style={{
+              fontSize: "clamp(15px, 1.8vw, 18px)",
+              lineHeight: 1.65,
+              color: "rgba(255, 255, 255, 0.86)",
+              marginBottom: 30,
+              maxWidth: 560,
+            }}
+          >
+            {showingCouponSlide && liveCoupon
+              ? `Use code ${liveCoupon.couponCode} at checkout • ${formatBannerValidityRange(liveCoupon.validFrom, liveCoupon.validTill)}`
+              : current.subtitle}
+          </p>
+
+          {/* Primary & Secondary CTAs */}
+          <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+            {showingCouponSlide && liveCoupon ? (
+              <>
+                <Link
+                  href="/products"
                   style={{
                     background: "#F36B12",
                     color: "#FFFFFF",
-                    fontSize: "11px",
+                    padding: "14px 30px",
+                    borderRadius: 8,
+                    fontSize: 14.5,
                     fontWeight: 700,
-                    padding: "4px 10px",
-                    borderRadius: "4px",
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    boxShadow: "0 6px 20px rgba(243, 107, 18, 0.4)",
+                    transition: "background 0.2s ease, transform 0.2s ease",
                   }}
                 >
-                  {showingCouponSlide && liveCoupon
-                    ? `Special Offer • ${liveCoupon.discountPercentage}% OFF`
-                    : current.tag}
-                </span>
-              </div>
+                  <span>Shop the Offer</span>
+                  <span>&rarr;</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleCopyCoupon}
+                  style={{
+                    background: "rgba(255, 255, 255, 0.14)",
+                    color: "#FFFFFF",
+                    border: "1.5px dashed rgba(255, 255, 255, 0.55)",
+                    padding: "13px 22px",
+                    borderRadius: 8,
+                    fontSize: 14,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    backdropFilter: "blur(6px)",
+                    fontFamily: "var(--font-mono), monospace",
+                    letterSpacing: "0.06em",
+                  }}
+                >
+                  {copiedCode ? "✓ COPIED CODE" : `COPY: ${liveCoupon.couponCode}`}
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href={currentProductHref}
+                  style={{
+                    background: "#F36B12",
+                    color: "#FFFFFF",
+                    padding: "14px 30px",
+                    borderRadius: 8,
+                    fontSize: 14.5,
+                    fontWeight: 700,
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    boxShadow: "0 6px 20px rgba(243, 107, 18, 0.4)",
+                    transition: "background 0.2s ease, transform 0.2s ease",
+                  }}
+                >
+                  <span>{current.ctaLabel}</span>
+                  <span>&rarr;</span>
+                </Link>
+                <Link
+                  href="/products"
+                  style={{
+                    background: "rgba(255, 255, 255, 0.12)",
+                    color: "#FFFFFF",
+                    border: "1px solid rgba(255, 255, 255, 0.35)",
+                    padding: "14px 26px",
+                    borderRadius: 8,
+                    fontSize: 14.5,
+                    fontWeight: 700,
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    backdropFilter: "blur(6px)",
+                    transition: "background 0.2s ease",
+                  }}
+                >
+                  <span>Explore All Products</span>
+                </Link>
+              </>
+            )}
+          </div>
 
-              {/* Main Image Showcase */}
-              <div
-                style={{
-                  position: "relative",
-                  width: "100%",
-                  height: "340px",
-                  borderRadius: "12px",
-                  overflow: "hidden",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {showingCouponSlide && liveCoupon ? (
-                  <>
-                    <Image
-                      key={liveCoupon.bannerImageUrl}
-                      src={liveCoupon.bannerImageUrl}
-                      alt={`Save ${liveCoupon.discountPercentage}% with coupon ${liveCoupon.couponCode}`}
-                      fill
-                      unoptimized={true}
-                      sizes="(max-width: 768px) 100vw, 50vw"
-                      style={{
-                        objectFit: "cover",
-                      }}
-                      priority
-                    />
-                    <div
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        background:
-                          "linear-gradient(to top, rgba(17, 24, 39, 0.88) 0%, rgba(17, 24, 39, 0.32) 55%, rgba(17, 24, 39, 0.08) 100%)",
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "flex-end",
-                        padding: "16px",
-                        gap: "10px",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "flex-end",
-                          justifyContent: "space-between",
-                          gap: "12px",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <div>
-                          <div
-                            style={{
-                              display: "inline-block",
-                              background: "#F36B12",
-                              color: "#FFFFFF",
-                              fontSize: "13px",
-                              fontWeight: 800,
-                              padding: "4px 10px",
-                              borderRadius: "6px",
-                              marginBottom: "6px",
-                            }}
-                          >
-                            {liveCoupon.discountPercentage}% OFF
-                          </div>
-                          <div
-                            style={{
-                              fontSize: "clamp(10.5px, 1.8vw, 12px)",
-                              fontWeight: 600,
-                              color: "#F3F4F6",
-                              lineHeight: 1.4,
-                              textShadow: "0 1px 2px rgba(0,0,0,0.45)",
-                            }}
-                          >
-                            {formatBannerValidityRange(liveCoupon.validFrom, liveCoupon.validTill)}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={handleCopyCoupon}
-                          title="Copy coupon code"
-                          style={{
-                            background: "rgba(255, 255, 255, 0.96)",
-                            color: "#17191C",
-                            border: "2px dashed #F36B12",
-                            borderRadius: "8px",
-                            padding: "8px 14px",
-                            cursor: "pointer",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "8px",
-                            boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontFamily: "monospace",
-                              fontWeight: 900,
-                              fontSize: "15px",
-                              letterSpacing: "0.1em",
-                            }}
-                          >
-                            {liveCoupon.couponCode}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: "11px",
-                              fontWeight: 800,
-                              color: copiedCode ? "#059669" : "#F36B12",
-                              textTransform: "uppercase",
-                            }}
-                          >
-                            {copiedCode ? "Copied!" : "Copy"}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <Image
-                    key={current.img}
-                    src={current.img}
-                    alt={current.title}
-                    fill
-                    unoptimized={true}
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                    style={{
-                      objectFit: "contain",
-                      padding: "20px",
-                      transition: "transform 0.4s ease",
-                    }}
-                    priority
-                  />
-                )}
-              </div>
-
-              {/* Title & Shop Button */}
-              <div style={{ marginTop: "18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px" }}>
-                <div>
-                  <h3 style={{ fontSize: "17px", fontWeight: 800, color: "#17191C", margin: 0 }}>
-                    {showingCouponSlide && liveCoupon
-                      ? `Save ${liveCoupon.discountPercentage}% Storewide`
-                      : current.title}
-                  </h3>
-                  <div style={{ fontSize: "12px", color: "#747474", marginTop: "4px" }}>
-                    {showingCouponSlide && liveCoupon
-                      ? `Apply code ${liveCoupon.couponCode} at checkout • One-time use per customer`
-                      : current.subtitle}
-                  </div>
-                </div>
-
-                {showingCouponSlide ? (
-                  <Link
-                    href="/products"
-                    style={{
-                      background: "#FFF0E5",
-                      color: "#F36B12",
-                      border: "1px solid rgba(243, 107, 18, 0.3)",
-                      padding: "9px 16px",
-                      borderRadius: "6px",
-                      fontSize: "12.5px",
-                      fontWeight: 700,
-                      textDecoration: "none",
-                      whiteSpace: "nowrap",
-                      transition: "all 0.2s",
-                    }}
-                    onMouseEnter={e => {
-                      e.currentTarget.style.background = "#F36B12"
-                      e.currentTarget.style.color = "#FFFFFF"
-                      e.currentTarget.style.borderColor = "#F36B12"
-                    }}
-                    onMouseLeave={e => {
-                      e.currentTarget.style.background = "#FFF0E5"
-                      e.currentTarget.style.color = "#F36B12"
-                      e.currentTarget.style.borderColor = "rgba(243, 107, 18, 0.3)"
-                    }}
-                  >
-                    Shop Offer →
-                  </Link>
-                ) : currentProductHref ? (
-                  <Link
-                    href={currentProductHref}
-                    style={{
-                      background: "#FFF0E5",
-                      color: "#F36B12",
-                      border: "1px solid rgba(243, 107, 18, 0.3)",
-                      padding: "9px 16px",
-                      borderRadius: "6px",
-                      fontSize: "12.5px",
-                      fontWeight: 700,
-                      textDecoration: "none",
-                      whiteSpace: "nowrap",
-                      transition: "all 0.2s",
-                    }}
-                    onMouseEnter={e => {
-                      e.currentTarget.style.background = "#F36B12"
-                      e.currentTarget.style.color = "#FFFFFF"
-                      e.currentTarget.style.borderColor = "#F36B12"
-                    }}
-                    onMouseLeave={e => {
-                      e.currentTarget.style.background = "#FFF0E5"
-                      e.currentTarget.style.color = "#F36B12"
-                      e.currentTarget.style.borderColor = "rgba(243, 107, 18, 0.3)"
-                    }}
-                  >
-                    View Details →
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    style={{
-                      background: "#F3F4F6",
-                      color: "#9CA3AF",
-                      border: "1px solid #E5E7EB",
-                      padding: "9px 16px",
-                      borderRadius: "6px",
-                      fontSize: "12.5px",
-                      fontWeight: 700,
-                      whiteSpace: "nowrap",
-                      cursor: "not-allowed",
-                    }}
-                  >
-                    Unavailable
-                  </button>
-                )}
-              </div>
-
-              {/* Slider Pagination Dots */}
-              <div style={{ display: "flex", justifyContent: "center", gap: "8px", marginTop: "20px" }}>
-                {Array.from({ length: totalSlides }).map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setActiveSlide(idx)}
-                    aria-label={`Go to slide ${idx + 1}`}
-                    style={{
-                      width: activeSlide === idx ? "26px" : "8px",
-                      height: "8px",
-                      borderRadius: "4px",
-                      background: activeSlide === idx ? "#F36B12" : "#E5E5E5",
-                      border: "none",
-                      cursor: "pointer",
-                      padding: 0,
-                      transition: "all 0.3s ease",
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
+          {/* Trust Micro-Badges */}
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "12px 24px",
+              marginTop: 32,
+              paddingTop: 22,
+              borderTop: "1px solid rgba(255, 255, 255, 0.16)",
+              color: "rgba(255, 255, 255, 0.85)",
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            <span>✓ Free Shipping Above ₹899</span>
+            <span>✓ 7-Day Easy Returns</span>
+            <span>✓ Secure Razorpay Checkout</span>
           </div>
         </div>
       </div>
+
+      {/* Bottom Slide Pagination Dots */}
+      {totalSlides > 1 && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: 22,
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 3,
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+          }}
+        >
+          {Array.from({ length: totalSlides }).map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setActiveSlide(idx)}
+              aria-label={`Go to banner slide ${idx + 1}`}
+              style={{
+                width: activeSlide === idx ? 28 : 9,
+                height: 9,
+                borderRadius: 9999,
+                background: activeSlide === idx ? "#F36B12" : "rgba(255, 255, 255, 0.45)",
+                border: "none",
+                cursor: "pointer",
+                padding: 0,
+                transition: "all 0.25s ease",
+              }}
+            />
+          ))}
+        </div>
+      )}
     </section>
   )
 }

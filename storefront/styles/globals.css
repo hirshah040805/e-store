@@ -1949,12 +1949,28 @@ body {
   min-height: calc(100vh - 88px - 168px);
 }
 
-/* ── Overview tab: image + pricing side by side ── */
+/* ── Overview tab: sticky image + scrolling info side by side ── */
 .pd-overview-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 64px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 48px;
   align-items: start;
+}
+
+.pd-media-col {
+  position: sticky;
+  top: 96px;
+  align-self: start;
+}
+
+@media (max-width: 960px) {
+  .pd-overview-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .pd-media-col {
+    position: static;
+  }
 }
 
 .pd-img-main {
@@ -2447,6 +2463,9 @@ body {
 }
 
 @media (max-width: 1024px) {
+  .W {
+    padding: 0 24px;
+  }
   .cc-banner {
     padding: 16px;
   }

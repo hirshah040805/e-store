@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { getProducts, getBlogs, getAllCoupons } from "@/lib/sheets"
 import { selectActivePublishedCoupon } from "@/lib/coupons"
 import Hero from "@/components/Hero"
+import CategoryShowcase from "@/components/CategoryShowcase"
 import ShoppingPlatforms from "@/components/ShoppingPlatforms"
 import FeaturedProducts from "@/components/FeaturedProducts"
 import PromotionalBanners from "@/components/PromotionalBanners"
@@ -56,18 +57,21 @@ export default async function HomePage() {
     : null
 
   return (
-    <>
+    <div style={{ paddingTop: 76 }}>
       <MaintenanceNotice />
       <FreeShippingBanner variant="floating" />
 
-      {/* 1. Hero Section */}
+      {/* 1. Full-Width Hero Banner */}
       <Hero activeCoupon={activeCoupon} products={products} />
 
-      {/* 2. Shop Your Way - Multi-Platform Ordering (Flipkart, Amazon, Instagram, WhatsApp) */}
-      <ShoppingPlatforms />
+      {/* 2. Shop by Category (Derived from Uploaded Products) */}
+      <CategoryShowcase products={products} />
 
       {/* 3. Featured Products (Discover Our Popular Picks) */}
       <FeaturedProducts products={products} />
+
+      {/* 4. Shop Your Way - Multi-Platform Ordering */}
+      <ShoppingPlatforms />
 
       {/* 4. Promotional Banners & Special Deals */}
       <PromotionalBanners />
@@ -83,6 +87,6 @@ export default async function HomePage() {
 
       {/* 8. Stay Connected with CLASPO Newsletter & Support */}
       <Cta />
-    </>
+    </div>
   )
 }

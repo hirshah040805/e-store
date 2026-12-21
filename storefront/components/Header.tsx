@@ -8,6 +8,7 @@ import { useSession } from "next-auth/react"
 import { customerSignOut } from "@/lib/logout"
 import { useCart } from "@/context/cart-context"
 import { useWishlist } from "@/context/wishlist-context"
+import { DEFAULT_CLASPO_CATEGORIES } from "@/lib/categories"
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -87,10 +88,12 @@ export default function Header() {
   const { data: session, status } = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [catMenuOpen, setCatMenuOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [searchFocused, setSearchFocused] = useState(false)
 
   const userMenuRef = useRef<HTMLDivElement>(null)
+  const catMenuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handleScroll = () => {
@@ -105,6 +108,9 @@ export default function Header() {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false)
       }
+      if (catMenuRef.current && !catMenuRef.current.contains(e.target as Node)) {
+        setCatMenuOpen(false)
+      }
     }
     document.addEventListener("mousedown", handleClickOutside)
     return () => document.removeEventListener("mousedown", handleClickOutside)
@@ -114,6 +120,7 @@ export default function Header() {
   useEffect(() => {
     setMenuOpen(false)
     setUserMenuOpen(false)
+    setCatMenuOpen(false)
   }, [pathname])
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -222,6 +229,96 @@ export default function Header() {
             >
               Products
             </Link>
+
+            <div
+              ref={catMenuRef}
+              style={{ position: "relative" }}
+              onMouseEnter={() => setCatMenuOpen(true)}
+              onMouseLeave={() => setCatMenuOpen(false)}
+            >
+              <button
+                type="button"
+                onClick={() => setCatMenuOpen((o) => !o)}
+                aria-expanded={catMenuOpen}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  padding: "8px 0",
+                  fontSize: "14.5px",
+                  fontWeight: 600,
+                  color: catMenuOpen ? "#F36B12" : "#17191C",
+                  background: "none",
+                  border: "none",
+                  borderBottom: "2px solid transparent",
+                  cursor: "pointer",
+                }}
+              >
+                <span>Categories</span>
+                <IcoChevron style={{ transform: catMenuOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />
+              </button>
+
+              {catMenuOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "100%",
+                    left: 0,
+                    width: 260,
+                    background: "#FFFFFF",
+                    borderRadius: 12,
+                    border: "1px solid #E5E5E5",
+                    boxShadow: "0 12px 32px rgba(0, 0, 0, 0.12)",
+                    padding: "8px",
+                    zIndex: 200,
+                  }}
+                >
+                  {DEFAULT_CLASPO_CATEGORIES.map((cat) => (
+                    <Link
+                      key={cat.slug}
+                      href={`/products?category=${encodeURIComponent(cat.slug)}`}
+                      onClick={() => setCatMenuOpen(false)}
+                      style={{
+                        display: "block",
+                        padding: "10px 12px",
+                        borderRadius: 8,
+                        textDecoration: "none",
+                        color: "#17191C",
+                        fontSize: 13.5,
+                        fontWeight: 600,
+                        transition: "background 0.15s, color 0.15s",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = "#FFF0E5"
+                        e.currentTarget.style.color = "#F36B12"
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = "transparent"
+                        e.currentTarget.style.color = "#17191C"
+                      }}
+                    >
+                      {cat.name}
+                    </Link>
+                  ))}
+                  <div style={{ height: 1, background: "#F0F0F0", margin: "6px 4px" }} />
+                  <Link
+                    href="/products"
+                    onClick={() => setCatMenuOpen(false)}
+                    style={{
+                      display: "block",
+                      padding: "9px 12px",
+                      borderRadius: 8,
+                      textDecoration: "none",
+                      color: "#F36B12",
+                      fontSize: 13,
+                      fontWeight: 700,
+                    }}
+                  >
+                    View All Products &rarr;
+                  </Link>
+                </div>
+              )}
+            </div>
 
             <Link
               href="/about"
@@ -733,7 +830,19 @@ export default function Header() {
               {/* Mobile links */}
               <nav style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
                 <Link href="/" onClick={() => setMenuOpen(false)} style={{ padding: "10px 12px", borderRadius: 6, textDecoration: "none", color: isHome ? "#F36B12" : "#17191C", background: isHome ? "#FFF0E5" : "transparent", fontWeight: 600, fontSize: "15px" }}>Home</Link>
-                <Link href="/products" onClick={() => setMenuOpen(false)} style={{ padding: "10px 12px", borderRadius: 6, textDecoration: "none", color: isProducts ? "#F36B12" : "#17191C", background: isProducts ? "#FFF0E5" : "transparent", fontWeight: 600, fontSize: "15px" }}>Products</Link>
+                <Link href="/products" onClick={() => setMenuOpen(false)} style={{ padding: "10px 12px", borderRadius: 6, textDecoration: "none", color: isProducts ? "#F36B12" : "#17191C", background: isProducts ? "#FFF0E5" : "transparent", fontWeight: 600, fontSize: "15px" }}>All Products</Link>
+                <div style={{ paddingLeft: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+                  {DEFAULT_CLASPO_CATEGORIES.map((cat) => (
+                    <Link
+                      key={cat.slug}
+                      href={`/products?category=${encodeURIComponent(cat.slug)}`}
+                      onClick={() => setMenuOpen(false)}
+                      style={{ padding: "7px 12px", borderRadius: 6, textDecoration: "none", color: "#4B5563", fontWeight: 500, fontSize: "13.5px" }}
+                    >
+                      • {cat.name}
+                    </Link>
+                  ))}
+                </div>
                 <Link href="/about" onClick={() => setMenuOpen(false)} style={{ padding: "10px 12px", borderRadius: 6, textDecoration: "none", color: isAbout ? "#F36B12" : "#17191C", background: isAbout ? "#FFF0E5" : "transparent", fontWeight: 600, fontSize: "15px" }}>About Us</Link>
                 <Link href="/contact" onClick={() => setMenuOpen(false)} style={{ padding: "10px 12px", borderRadius: 6, textDecoration: "none", color: isContact ? "#F36B12" : "#17191C", background: isContact ? "#FFF0E5" : "transparent", fontWeight: 600, fontSize: "15px" }}>Contact</Link>
                 <Link href="/blog" onClick={() => setMenuOpen(false)} style={{ padding: "10px 12px", borderRadius: 6, textDecoration: "none", color: isBlog ? "#F36B12" : "#17191C", background: isBlog ? "#FFF0E5" : "transparent", fontWeight: 600, fontSize: "15px" }}>Blogs</Link>

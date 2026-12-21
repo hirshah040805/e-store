@@ -20,6 +20,7 @@ import { useCart } from "@/context/cart-context"
 import type { Product, ProductReviewItem } from "@/lib/sheets"
 import { formatPrice } from "@/lib/format"
 import { getEffectivePricing } from "@/lib/pricing"
+import { slugifyCategory } from "@/lib/categories"
 import BackButton from "@/components/BackButton"
 import ReturnPolicy from "@/components/ReturnPolicy"
 
@@ -587,6 +588,18 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               <Link href="/products" prefetch={false} style={{ color: "#303638", textDecoration: "none", fontWeight: 600 }}>
                 Products
               </Link>
+              {product.category && (
+                <>
+                  <span>/</span>
+                  <Link
+                    href={`/products?category=${encodeURIComponent(slugifyCategory(product.category))}`}
+                    prefetch={false}
+                    style={{ color: "#303638", textDecoration: "none", fontWeight: 600 }}
+                  >
+                    {product.category}
+                  </Link>
+                </>
+              )}
               <span>/</span>
               <span style={{ color: "#17191C", fontWeight: 700 }}>{product.name}</span>
             </div>
@@ -594,28 +607,28 @@ export default function ProductDetailClient({ product }: { product: Product }) {
         </div>
       </div>
 
-      {/* ── 1. TOP PRODUCT SECTION (Media Gallery + Product Information) ── */}
-      <section style={{ padding: "40px 0 48px", borderBottom: "1px solid #E5E5E5" }}>
+      {/* ── 1. TOP PRODUCT SECTION (Sticky Left Media Gallery + Scrolling Right Product Info) ── */}
+      <section style={{ padding: "36px 0 56px", borderBottom: "1px solid #E5E5E5" }}>
         <div className="W">
-          <div className="pd-overview-grid" style={{ gap: 0, alignItems: "start" }}>
-            {/* Left: Images & Videos Gallery */}
-            <div>
+          <div className="pd-overview-grid">
+            {/* Left: Sticky Images & Videos Gallery */}
+            <div className="pd-media-col">
               <div
                 className="pd-img-main"
                 style={{
                   position: "relative",
-                  width: "90%",
-                  margin: "0 auto",
-                  padding: 12,
-                  background: "transparent",
+                  width: "100%",
+                  padding: 16,
+                  background: "#FFFFFF",
                   border: "1px solid #E5E5E5",
-                  borderRadius: 12,
+                  borderRadius: 16,
                   overflow: "hidden",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  minHeight: 360,
-                  aspectRatio: "4 / 3",
+                  aspectRatio: "1 / 1",
+                  maxHeight: 520,
+                  boxShadow: "0 2px 12px rgba(0, 0, 0, 0.03)",
                 }}
               >
                 {currentMedia ? (
@@ -758,15 +771,34 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               )}
             </div>
 
-            {/* Right: Product Information Only (Order summary is in bottom sticky panel) */}
+            {/* Right: Scrolling Product Information, Options, Actions & Description */}
             <div className="pd-overview-info">
-              {product.partNumber && (
-                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-                  <span style={{ fontFamily: "monospace", fontSize: 12, color: "#747474", background: "#F5F5F5", padding: "3px 8px", borderRadius: 4 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+                {product.category && (
+                  <Link
+                    href={`/products?category=${encodeURIComponent(slugifyCategory(product.category))}`}
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.06em",
+                      color: "#D9570A",
+                      background: "#FFF0E5",
+                      border: "1px solid rgba(243, 107, 18, 0.25)",
+                      padding: "4px 10px",
+                      borderRadius: 9999,
+                      textDecoration: "none",
+                    }}
+                  >
+                    {product.category}
+                  </Link>
+                )}
+                {product.partNumber && (
+                  <span style={{ fontFamily: "monospace", fontSize: 12, color: "#747474", background: "#F5F5F5", padding: "4px 10px", borderRadius: 6 }}>
                     SKU: {product.partNumber}
                   </span>
-                </div>
-              )}
+                )}
+              </div>
 
               <h1 className="D3" style={{ fontSize: "clamp(26px, 3.4vw, 42px)", color: "#17191C", margin: "0 0 14px", lineHeight: 1.15 }}>
                 {product.name}
@@ -1045,47 +1077,136 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 </div>
               )}
 
+              {/* Inline Quantity & Primary Purchase Actions */}
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: 12,
+                  marginBottom: 24,
+                  padding: "16px 18px",
+                  background: "#FAFAFA",
+                  border: "1px solid #E5E7EB",
+                  borderRadius: 12,
+                }}
+              >
+                {!isInactive && !isOutOfStock && (
+                  <div style={{ display: "inline-flex", alignItems: "center", border: "1px solid #D1D5DB", borderRadius: 8, background: "#FFFFFF", overflow: "hidden", height: 46 }}>
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      aria-label="Decrease quantity"
+                      style={{ width: 38, height: "100%", background: "#FFF0E5", border: "none", color: "#D9570A", fontSize: 17, cursor: "pointer", fontWeight: 700 }}
+                    >
+                      -
+                    </button>
+                    <span style={{ minWidth: 38, textAlign: "center", fontSize: 15, fontWeight: 800, color: "#17191C" }}>
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
+                      aria-label="Increase quantity"
+                      style={{ width: 38, height: "100%", background: "#FFF0E5", border: "none", color: "#D9570A", fontSize: 17, cursor: "pointer", fontWeight: 700 }}
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={adding || isOutOfStock || isInactive}
+                  style={{
+                    flex: "1 1 160px",
+                    height: 46,
+                    padding: "0 22px",
+                    borderRadius: 8,
+                    background: isInactive || isOutOfStock ? "#F3F4F6" : "#F36B12",
+                    color: isInactive || isOutOfStock ? "#9CA3AF" : "#FFFFFF",
+                    border: "none",
+                    fontWeight: 700,
+                    fontSize: 14.5,
+                    cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",
+                    boxShadow: isInactive || isOutOfStock ? "none" : "0 4px 14px rgba(243, 107, 18, 0.28)",
+                    transition: "background 0.2s ease",
+                  }}
+                >
+                  {isInactive
+                    ? "Unavailable"
+                    : isOutOfStock
+                    ? "Out of Stock"
+                    : added
+                    ? "✓ Added to Cart"
+                    : adding
+                    ? "Adding…"
+                    : "Add to Cart"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handlePlaceOrder}
+                  disabled={placingOrder || isOutOfStock || isInactive}
+                  style={{
+                    flex: "1 1 160px",
+                    height: 46,
+                    padding: "0 22px",
+                    borderRadius: 8,
+                    background: isInactive || isOutOfStock ? "#F3F4F6" : "#17191C",
+                    color: isInactive || isOutOfStock ? "#9CA3AF" : "#FFFFFF",
+                    border: "none",
+                    fontWeight: 700,
+                    fontSize: 14.5,
+                    cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",
+                    transition: "background 0.2s ease",
+                  }}
+                >
+                  {placingOrder ? "Redirecting…" : "Buy Now"}
+                </button>
+              </div>
+
               {/* Short Product Summary */}
               {product.shortDescription && (
-                <p style={{ fontSize: 15.5, fontWeight: 600, color: "#17191C", marginBottom: 0, lineHeight: 1.6 }}>
+                <p style={{ fontSize: 15.5, fontWeight: 600, color: "#17191C", marginBottom: 20, lineHeight: 1.65 }}>
                   {product.shortDescription}
                 </p>
               )}
-            </div>
-          </div>
 
-          {/* Full-Width Horizontal Product Description */}
-          <div
-            style={{
-              marginTop: 32,
-              padding: "24px 28px",
-              background: "#FAFAFA",
-              border: "1px solid #E5E7EB",
-              borderRadius: 14,
-            }}
-          >
-            <div
-              style={{
-                fontSize: 11.5,
-                fontWeight: 800,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: "#F36B12",
-                marginBottom: 8,
-              }}
-            >
-              Product Description
-            </div>
-            <div
-              style={{
-                color: "#4B5563",
-                fontSize: 15,
-                lineHeight: 1.75,
-                whiteSpace: "pre-line",
-              }}
-            >
-              {product.description ||
-                "Thoughtfully engineered everyday solutions from CLASPO. Built for enduring performance, functional convenience, and lasting satisfaction."}
+              {/* Product Description (Right Column, Scrolls Naturally Beside Sticky Image) */}
+              <div
+                style={{
+                  padding: "22px 24px",
+                  background: "#FAFAFA",
+                  border: "1px solid #E5E7EB",
+                  borderRadius: 12,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.08em",
+                    color: "#F36B12",
+                    marginBottom: 10,
+                  }}
+                >
+                  Product Description
+                </div>
+                <div
+                  style={{
+                    color: "#4B5563",
+                    fontSize: 15,
+                    lineHeight: 1.75,
+                    whiteSpace: "pre-line",
+                  }}
+                >
+                  {product.description ||
+                    "Thoughtfully engineered everyday solutions from CLASPO. Built for enduring performance, functional convenience, and lasting satisfaction."}
+                </div>
+              </div>
             </div>
           </div>
         </div>
