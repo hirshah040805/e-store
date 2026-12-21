@@ -1775,18 +1775,34 @@ body {
   .pp-spec-table .spec-key { width: 120px; font-size: 9px; }
 }
 
-/* ── SKELETON LOADERS ────────────────────────────────────────────── */
+/* ── SKELETON & SPINNER LOADERS ──────────────────────────────────────── */
 @keyframes shimmer {
   0% { background-position: -1000px 0; }
   100% { background-position: 1000px 0; }
 }
 
+@keyframes claspoSpin {
+  to { transform: rotate(360deg); }
+}
+
+.pm-spinner,
+.claspo-spinner {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(225, 16, 36, 0.22);
+  border-top-color: var(--pop, #e11024);
+  animation: claspoSpin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
 .skeleton {
-  background: var(--bg2);
-  background-image: linear-gradient(90deg, var(--bg2) 0px, var(--bg3) 50%, var(--bg2) 100%);
+  background: var(--bg2, #fff8f8);
+  background-image: linear-gradient(90deg, var(--bg2, #fff8f8) 0px, #fdecef 50%, var(--bg2, #fff8f8) 100%);
   background-size: 1000px 100%;
-  animation: shimmer 2s infinite linear;
-  border-radius: 4px;
+  animation: shimmer 1.8s infinite linear;
+  border-radius: 6px;
 }
 
 .skeleton-text {

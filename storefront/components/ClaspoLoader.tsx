@@ -14,16 +14,16 @@ interface ClaspoLoaderProps {
 }
 
 const ORBIT_DOTS = [
-  { cx: 250, cy: 85, color: "#6B52F2", delay: "0.0s" },
-  { cx: 349.92, cy: 117.47, color: "#7854E8", delay: "0.3s" },
-  { cx: 411.68, cy: 202.47, color: "#8557DE", delay: "0.6s" },
-  { cx: 411.68, cy: 307.53, color: "#9159D4", delay: "0.9s" },
-  { cx: 349.92, cy: 392.53, color: "#9E5CC9", delay: "1.2s" },
-  { cx: 250, cy: 425, color: "#AB5EBF", delay: "1.5s" },
-  { cx: 150.08, cy: 392.53, color: "#B861B5", delay: "1.8s" },
-  { cx: 88.32, cy: 307.53, color: "#C463AB", delay: "2.1s" },
-  { cx: 88.32, cy: 202.47, color: "#D166A1", delay: "2.4s" },
-  { cx: 150.08, cy: 117.47, color: "#DE6996", delay: "2.7s" },
+  { cx: 250, cy: 85, color: "#e11024", delay: "0.0s" },
+  { cx: 349.92, cy: 117.47, color: "#eb2438", delay: "0.3s" },
+  { cx: 411.68, cy: 202.47, color: "#f23b4d", delay: "0.6s" },
+  { cx: 411.68, cy: 307.53, color: "#f75262", delay: "0.9s" },
+  { cx: 349.92, cy: 392.53, color: "#fb6b79", delay: "1.2s" },
+  { cx: 250, cy: 425, color: "#f75262", delay: "1.5s" },
+  { cx: 150.08, cy: 392.53, color: "#e82235", delay: "1.8s" },
+  { cx: 88.32, cy: 307.53, color: "#d60e21", delay: "2.1s" },
+  { cx: 88.32, cy: 202.47, color: "#bf0a1c", delay: "2.4s" },
+  { cx: 150.08, cy: 117.47, color: "#ac081b", delay: "2.7s" },
 ]
 
 export default function ClaspoLoader({
@@ -58,29 +58,29 @@ export default function ClaspoLoader({
         }}
       >
         <defs>
-          {/* Bag Body Orange Gradient */}
+          {/* Bag Body Brand Red Gradient */}
           <linearGradient id="claspoBagGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#FFA842" />
-            <stop offset="55%" stopColor="#F77A1F" />
-            <stop offset="100%" stopColor="#E0570D" />
+            <stop offset="0%" stopColor="#ff4d5e" />
+            <stop offset="55%" stopColor="#e11024" />
+            <stop offset="100%" stopColor="#ac081b" />
           </linearGradient>
 
-          {/* Falling Box Orange Gradient */}
+          {/* Falling Box Blush-Rose Gradient */}
           <linearGradient id="claspoBoxGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#FFD159" />
-            <stop offset="100%" stopColor="#F79426" />
+            <stop offset="0%" stopColor="#ffe4e7" />
+            <stop offset="100%" stopColor="#fb7185" />
           </linearGradient>
 
-          {/* Falling Heart Pink Radial Gradient */}
+          {/* Falling Heart Crimson Radial Gradient */}
           <radialGradient id="claspoHeartGrad" cx="35%" cy="35%" r="65%">
-            <stop offset="0%" stopColor="#FF8CB3" />
-            <stop offset="100%" stopColor="#EB4080" />
+            <stop offset="0%" stopColor="#ff8593" />
+            <stop offset="100%" stopColor="#e11024" />
           </radialGradient>
 
-          {/* Falling Star Teal Radial Gradient */}
+          {/* Falling Star Warm Gold Radial Gradient */}
           <radialGradient id="claspoStarGrad" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#8CFFE6" />
-            <stop offset="100%" stopColor="#26BFA3" />
+            <stop offset="0%" stopColor="#fef08a" />
+            <stop offset="100%" stopColor="#f59e0b" />
           </radialGradient>
 
           {/* Subtle Ground Shadow Blur Filter */}
@@ -270,7 +270,7 @@ export default function ClaspoLoader({
             rx="43"
             ry="48"
             fill="none"
-            stroke="#D15C0F"
+            stroke="#ac081b"
             strokeWidth="12"
             strokeLinecap="round"
           />
@@ -314,8 +314,8 @@ export default function ClaspoLoader({
             width="160"
             height="16"
             rx="8"
-            fill="#FFCC80"
-            fillOpacity="0.9"
+            fill="#ffd6da"
+            fillOpacity="0.95"
           />
 
           {/* Left Shine Highlight */}
@@ -330,8 +330,8 @@ export default function ClaspoLoader({
           />
 
           {/* Rivets */}
-          <circle cx="207" cy="223" r="6" fill="#FFF2D9" />
-          <circle cx="293" cy="223" r="6" fill="#FFF2D9" />
+          <circle cx="207" cy="223" r="6" fill="#fff4f5" />
+          <circle cx="293" cy="223" r="6" fill="#fff4f5" />
 
           {/* Smile Accent */}
           <path
@@ -365,7 +365,7 @@ export default function ClaspoLoader({
             marginTop: 16,
             fontSize: 15,
             fontWeight: 600,
-            color: "var(--text2, #747474)",
+            color: "var(--text2, #51463f)",
             textAlign: "center",
             letterSpacing: "0.01em",
             maxWidth: 320,
