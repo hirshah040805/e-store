@@ -5,67 +5,75 @@
 /* ── THEME TOKENS ─────────────────────────────────────────────────────────── */
 /* ── CLASPO GLOBAL — ORANGE + WHITE + CHARCOAL THEME ─────────────────────── */
 :root {
-  /* Font Families */
-  --font-sora: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-dm-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Font Families — CLASPO Reference (DM Sans) */
+  --font-sora: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-dm-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-inter: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Official CLASPO Design System (Orange + White + Charcoal) */
-  --claspo-orange: #F36B12;
-  --claspo-orange-dark: #D9570A;
-  --claspo-orange-light: #FFF0E5;
-  --background: #FFFFFF;
-  --background-secondary: #F5F5F5;
-  --text-primary: #17191C;
-  --text-secondary: #747474;
-  --charcoal: #303638;
-  --border: #E5E5E5;
-  --button-primary: #F36B12;
-  --button-primary-hover: #D9570A;
-  --button-text: #FFFFFF;
+  /* CLASPO Reference Design System (Brand Red + White + Blush + Ink) */
+  --pop: #e11024;
+  --ember: #ac081b;
+  --ink: #211c1d;
+  --blush: #fff8f8;
+  --blush2: #fff4f5;
+  --stage: #f4f4f4;
 
-  /* Standard Application Tokens mapped to Orange + White + Charcoal */
-  --primary-bg: #FFFFFF;
-  --secondary-bg: #F5F5F5;
-  --primary-text: #17191C;
-  --secondary-text: #747474;
-  --border-color: #E5E5E5;
-  --dark-bg: #303638;
-  --muted-bg: #FFF0E5;
-  --button-bg: #F36B12;
-  --button-text: #FFFFFF;
+  --claspo-orange: #e11024;
+  --claspo-orange-dark: #ac081b;
+  --claspo-orange-light: #fff4f5;
+  --background: #ffffff;
+  --background-secondary: #fff8f8;
+  --text-primary: #211c1d;
+  --text-secondary: #51463f;
+  --charcoal: #211c1d;
+  --border: #eadfe0;
+  --button-primary: #e11024;
+  --button-primary-hover: #ac081b;
+  --button-text: #ffffff;
 
-  --bg: #FFFFFF;
-  --bg2: #F5F5F5;
-  --bg3: #FFF0E5;
-  --bgDk: #303638;
-  --bgDk2: #24292B;
-  --hBg: rgba(255, 255, 255, 0.98);
-  --text: #17191C;
-  --text2: #747474;
-  --textM: #999999;
-  --inv: #FFFFFF;
-  --acc: #F36B12;
-  --accH: #D9570A;
-  --bd: #E5E5E5;
-  --bdM: #E5E5E5;
-  --sh: 0 2px 10px rgba(0, 0, 0, 0.04);
-  --shH: 0 10px 28px rgba(243, 107, 18, 0.15);
-  --cBg: #FFFFFF;
+  /* Standard Application Tokens */
+  --primary-bg: #ffffff;
+  --secondary-bg: #fff8f8;
+  --primary-text: #211c1d;
+  --secondary-text: #51463f;
+  --border-color: #eadfe0;
+  --dark-bg: #211c1d;
+  --muted-bg: #fff4f5;
+  --button-bg: #e11024;
+  --button-text: #ffffff;
+
+  --bg: #ffffff;
+  --bg2: #fff8f8;
+  --bg3: #fff4f5;
+  --bgDk: #211c1d;
+  --bgDk2: #191817;
+  --hBg: rgba(225, 16, 36, 0.98);
+  --text: #211c1d;
+  --text2: #51463f;
+  --textM: #70625a;
+  --inv: #ffffff;
+  --acc: #e11024;
+  --accH: #ac081b;
+  --bd: #eadfe0;
+  --bdM: #e9dcd4;
+  --sh: 0 2px 6px rgba(96, 34, 6, 0.08);
+  --shH: 0 10px 28px rgba(225, 16, 36, 0.14);
+  --cBg: #ffffff;
   --r: 8px;
   --rL: 12px;
 
   /* Backward Compatibility Aliases */
-  --claspo-purple: #F36B12;
-  --claspo-purple-hover: #D9570A;
-  --claspo-lavender: #FFF0E5;
-  --claspo-lavender-subtle: #FFF8F3;
-  --claspo-bg: #FFFFFF;
-  --claspo-bg-secondary: #F5F5F5;
-  --claspo-text: #17191C;
-  --claspo-text-secondary: #747474;
-  --claspo-border: #E5E5E5;
-  --claspo-border-subtle: #EEEEEE;
+  --claspo-purple: #e11024;
+  --claspo-purple-hover: #ac081b;
+  --claspo-lavender: #fff4f5;
+  --claspo-lavender-subtle: #fff8f8;
+  --claspo-bg: #ffffff;
+  --claspo-bg-secondary: #fff8f8;
+  --claspo-text: #211c1d;
+  --claspo-text-secondary: #51463f;
+  --claspo-border: #eadfe0;
+  --claspo-border-subtle: #f0e6e7;
 }
 
 [data-theme="dark"] {
@@ -1355,16 +1363,16 @@ body {
 
 
 
-/* ── INNER PAGE BANNER (Charcoal with Orange Highlight) ───────────────────────── */
+/* ── INNER PAGE BANNER (Reference Ink + Red Highlight) ───────────────────────── */
 .inner-banner {
-  background: var(--charcoal, #303638);
+  background: #211c1d;
   color: #ffffff;
-  padding: 60px 0 70px;
+  padding: 56px 0 64px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 .inner-banner__eyebrow {
   font-size: 11px; font-weight: 700; letter-spacing: 0.18em;
-  text-transform: uppercase; color: var(--claspo-orange, #F36B12); margin-bottom: 16px;
+  text-transform: uppercase; color: #ff8e99; margin-bottom: 14px;
   font-family: var(--font-mono), monospace; display: inline-block;
 }
 .inner-banner__h { color: #fff; }

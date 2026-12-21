@@ -11,240 +11,135 @@ interface CategoryShowcaseProps {
 }
 
 export default function CategoryShowcase({ products = [] }: CategoryShowcaseProps) {
-  const categories = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        name: string
-        slug: string
-        count: number
-        imageUrl: string
-        description: string
-        badge: string
-      }
-    >()
+  const shortcuts = useMemo(() => {
+    const items: { label: string; href: string; img: string; count: number }[] = []
+    const seenCat = new Set<string>()
 
     for (const p of products) {
-      const name = (p.category || "").trim()
-      if (!name) continue
-      const existing = map.get(name)
-      const fallbackMeta = DEFAULT_CLASPO_CATEGORIES.find(
-        (c) => c.name.toLowerCase() === name.toLowerCase()
+      const cat = (p.category || "").trim()
+      if (!cat || seenCat.has(cat)) continue
+      seenCat.add(cat)
+      const fallback = DEFAULT_CLASPO_CATEGORIES.find(
+        (c) => c.name.toLowerCase() === cat.toLowerCase()
       )
-      const productImg =
+      const img =
         p.primaryImage ||
         (p.imageUrl ? p.imageUrl.split(",")[0]?.trim() : "") ||
-        fallbackMeta?.imageUrl ||
+        fallback?.imageUrl ||
         ""
+      const count = products.filter((x) => (x.category || "").trim() === cat).length
+      items.push({
+        label: cat,
+        href: `/products?category=${encodeURIComponent(fallback?.slug || slugifyCategory(cat))}`,
+        img,
+        count,
+      })
+    }
 
-      if (existing) {
-        existing.count += 1
-        if (!existing.imageUrl && productImg) existing.imageUrl = productImg
-      } else {
-        map.set(name, {
-          name,
-          slug: fallbackMeta?.slug || slugifyCategory(name),
+    // Also include individual product shortcuts if fewer than 4 categories so the row feels balanced
+    for (const p of products) {
+      if (items.length >= 6) break
+      const img = p.primaryImage || (p.imageUrl ? p.imageUrl.split(",")[0]?.trim() : "") || ""
+      const slug = p.handle || p.slug || p.id
+      if (!slug || !img) continue
+      if (!items.some((i) => i.href === `/products/${encodeURIComponent(slug)}`)) {
+        items.push({
+          label: p.name.length > 26 ? `${p.name.slice(0, 24)}…` : p.name,
+          href: `/products/${encodeURIComponent(slug)}`,
+          img,
           count: 1,
-          imageUrl: productImg,
-          description:
-            fallbackMeta?.description ||
-            `Explore ${name} essentials crafted for everyday convenience.`,
-          badge: fallbackMeta?.badge || "Collection",
         })
       }
     }
 
-    return Array.from(map.values())
+    return items
   }, [products])
 
-  if (categories.length === 0) return null
+  if (shortcuts.length === 0) return null
 
   return (
-    <section
-      style={{
-        background: "#FAFAFA",
-        padding: "64px 0",
-        borderBottom: "1px solid #E5E5E5",
-      }}
-    >
-      <div style={{ maxWidth: 1360, margin: "0 auto", padding: "0 24px" }}>
+    <section id="shortcuts" style={{ background: "#ffffff", padding: "52px 0" }}>
+      <div className="W">
+        <h2
+          style={{
+            textAlign: "center",
+            fontSize: "clamp(22px, 2.8vw, 30px)",
+            fontWeight: 800,
+            letterSpacing: "-0.02em",
+            color: "#211c1d",
+            marginBottom: 34,
+          }}
+        >
+          Shop by Product
+        </h2>
+
         <div
           style={{
+            maxWidth: 1160,
+            margin: "0 auto",
             display: "flex",
             flexWrap: "wrap",
-            alignItems: "flex-end",
-            justifyContent: "space-between",
-            gap: 16,
-            marginBottom: 36,
+            justifyContent: "center",
+            gap: "clamp(18px, 3vw, 36px)",
           }}
         >
-          <div>
-            <div
-              style={{
-                display: "inline-block",
-                background: "#FFF0E5",
-                color: "#D9570A",
-                fontSize: 12,
-                fontWeight: 800,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                padding: "5px 12px",
-                borderRadius: 4,
-                border: "1px solid rgba(243, 107, 18, 0.25)",
-                marginBottom: 10,
-              }}
-            >
-              Shop by Category
-            </div>
-            <h2
-              style={{
-                fontFamily: "var(--font-sora), sans-serif",
-                fontSize: "clamp(24px, 3.2vw, 34px)",
-                fontWeight: 800,
-                letterSpacing: "-0.02em",
-                color: "#17191C",
-                margin: 0,
-              }}
-            >
-              Curated Everyday Categories
-            </h2>
-          </div>
-
-          <Link
-            href="/products"
-            style={{
-              fontSize: 14,
-              fontWeight: 700,
-              color: "#F36B12",
-              textDecoration: "none",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            <span>View All Products</span>
-            <span>&rarr;</span>
-          </Link>
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(290px, 100%), 1fr))",
-            gap: 24,
-          }}
-        >
-          {categories.map((cat) => (
+          {shortcuts.map((item) => (
             <Link
-              key={cat.slug}
-              href={`/products?category=${encodeURIComponent(cat.slug)}`}
+              key={item.href + item.label}
+              href={item.href}
               style={{
-                background: "#FFFFFF",
-                border: "1px solid #E5E5E5",
-                borderRadius: 14,
-                overflow: "hidden",
-                textDecoration: "none",
                 display: "flex",
                 flexDirection: "column",
-                boxShadow: "0 2px 10px rgba(0, 0, 0, 0.03)",
-                transition: "transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease",
+                alignItems: "center",
+                gap: 12,
+                width: "clamp(112px, 14vw, 158px)",
+                textAlign: "center",
+                textDecoration: "none",
+                color: "#211c1d",
+                transition: "transform 0.2s ease",
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.transform = "translateY(-4px)"
-                e.currentTarget.style.borderColor = "#F36B12"
-                e.currentTarget.style.boxShadow = "0 10px 26px rgba(243, 107, 18, 0.12)"
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.transform = "translateY(0)"
-                e.currentTarget.style.borderColor = "#E5E5E5"
-                e.currentTarget.style.boxShadow = "0 2px 10px rgba(0, 0, 0, 0.03)"
               }}
             >
               <div
                 style={{
                   position: "relative",
-                  width: "100%",
-                  height: 200,
-                  background: "#F9FAFB",
-                  borderBottom: "1px solid #F0F0F0",
+                  width: "clamp(96px, 12vw, 148px)",
+                  height: "clamp(96px, 12vw, 148px)",
+                  borderRadius: "50%",
+                  border: "1px solid #e9dcd4",
+                  background: "#fff8f8",
+                  overflow: "hidden",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
-                {cat.imageUrl && (
+                {item.img && (
                   <Image
-                    src={cat.imageUrl}
-                    alt={cat.name}
+                    src={item.img}
+                    alt={item.label}
                     fill
                     unoptimized
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                    style={{ objectFit: "contain", padding: 18 }}
+                    sizes="160px"
+                    style={{ objectFit: "contain", padding: 14 }}
                   />
                 )}
-                <span
-                  style={{
-                    position: "absolute",
-                    top: 12,
-                    left: 12,
-                    background: "#17191C",
-                    color: "#FFFFFF",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    padding: "4px 10px",
-                    borderRadius: 9999,
-                  }}
-                >
-                  {cat.count} {cat.count === 1 ? "Product" : "Products"}
-                </span>
               </div>
-
-              <div style={{ padding: "20px 22px 22px", display: "flex", flexDirection: "column", flex: 1 }}>
-                <div
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    color: "#F36B12",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                    marginBottom: 6,
-                  }}
-                >
-                  {cat.badge}
-                </div>
-                <h3
-                  style={{
-                    fontFamily: "var(--font-sora), sans-serif",
-                    fontSize: 18,
-                    fontWeight: 800,
-                    color: "#17191C",
-                    marginBottom: 8,
-                  }}
-                >
-                  {cat.name}
-                </h3>
-                <p
-                  style={{
-                    fontSize: 13.5,
-                    color: "#6B7280",
-                    lineHeight: 1.55,
-                    marginBottom: 16,
-                    flex: 1,
-                  }}
-                >
-                  {cat.description}
-                </p>
-                <div
-                  style={{
-                    fontSize: 13.5,
-                    fontWeight: 700,
-                    color: "#F36B12",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <span>Browse Category</span>
-                  <span>&rarr;</span>
-                </div>
-              </div>
+              <span
+                style={{
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  color: "#211c1d",
+                  lineHeight: 1.3,
+                }}
+              >
+                {item.label}
+              </span>
             </Link>
           ))}
         </div>

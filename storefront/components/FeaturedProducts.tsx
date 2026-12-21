@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import Link from "next/link"
 import ProductCard from "@/components/ProductCard"
 import type { Product } from "@/lib/sheets"
@@ -10,61 +10,125 @@ interface FeaturedProductsProps {
 }
 
 export default function FeaturedProducts({ products = [] }: FeaturedProductsProps) {
-  const displayList = useMemo(() => {
-    return products.slice(0, 8)
+  const [selectedCategory, setSelectedCategory] = useState<string>("All")
+  const [sortBy, setSortBy] = useState<string>("featured")
+
+  const categories = useMemo(() => {
+    const set = new Set<string>()
+    for (const p of products) {
+      const cat = (p.category || "").trim()
+      if (cat) set.add(cat)
+    }
+    return ["All", ...Array.from(set)]
   }, [products])
 
+  const displayList = useMemo(() => {
+    const filtered =
+      selectedCategory === "All"
+        ? products
+        : products.filter((p) => (p.category || "").trim() === selectedCategory)
+
+    const sorted = [...filtered]
+    if (sortBy === "price-low") {
+      sorted.sort((a, b) => (Number(a.discountPrice || a.price) || 0) - (Number(b.discountPrice || b.price) || 0))
+    } else if (sortBy === "price-high") {
+      sorted.sort((a, b) => (Number(b.discountPrice || b.price) || 0) - (Number(a.discountPrice || a.price) || 0))
+    }
+    return sorted
+  }, [products, selectedCategory, sortBy])
+
   return (
-    <section style={{ background: "#FFFFFF", padding: "80px 0", borderBottom: "1px solid #E5E5E5" }}>
-      <div style={{ maxWidth: 1360, margin: "0 auto", padding: "0 24px" }}>
-        {/* Section Header */}
-        <div style={{ textAlign: "center", marginBottom: "44px" }}>
-          <div
-            style={{
-              display: "inline-block",
-              background: "#FFF0E5",
-              color: "#D9570A",
-              fontSize: "12px",
-              fontWeight: 800,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              padding: "6px 14px",
-              borderRadius: "4px",
-              border: "1px solid rgba(243, 107, 18, 0.25)",
-              marginBottom: "12px",
-            }}
-          >
-            Featured Selections
-          </div>
+    <section id="shop" style={{ background: "#fff8f8", padding: "60px 0 68px" }}>
+      <div className="W">
+        {/* Top Bar: Heading + Sort */}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 16,
+            marginBottom: 20,
+          }}
+        >
           <h2
             style={{
-              fontSize: "clamp(26px, 3.5vw, 36px)",
-              fontWeight: 900,
+              fontSize: "clamp(24px, 3vw, 32px)",
+              fontWeight: 800,
               letterSpacing: "-0.02em",
-              color: "#17191C",
-              fontFamily: "var(--font-sora), sans-serif",
-              marginBottom: "10px",
+              color: "#211c1d",
+              margin: 0,
             }}
           >
-            Discover Our Popular Picks
+            All Products
           </h2>
-          <p style={{ fontSize: "16px", color: "#747474", maxWidth: "560px", margin: "0 auto" }}>
-            Practical home storage, bathroom filtration, soft towels, and car care essentials ready to ship across India.
-          </p>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <label htmlFor="home-sort-by" style={{ fontSize: 13.5, fontWeight: 600, color: "#51463f" }}>
+              Sort by
+            </label>
+            <select
+              id="home-sort-by"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              style={{
+                padding: "9px 14px",
+                borderRadius: 6,
+                border: "1px solid #eadfe0",
+                background: "#ffffff",
+                color: "#211c1d",
+                fontSize: 13.5,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              <option value="featured">Featured</option>
+              <option value="price-low">Price low to high</option>
+              <option value="price-high">Price high to low</option>
+            </select>
+          </div>
         </div>
+
+        {/* Category Filter Pills */}
+        {categories.length > 1 && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 28 }}>
+            {categories.map((cat) => {
+              const active = selectedCategory === cat
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                    border: active ? "1px solid #e11024" : "1px solid #eadfe0",
+                    background: active ? "#e11024" : "#ffffff",
+                    color: active ? "#ffffff" : "#211c1d",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  {cat}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {/* Product Grid */}
         {displayList.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "48px 20px", color: "#747474", fontSize: 15 }}>
+          <div style={{ textAlign: "center", padding: "48px 20px", color: "#51463f", fontSize: 15 }}>
             No products available right now. Check back soon!
           </div>
         ) : (
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(min(260px, 100%), 1fr))",
-              gap: "24px",
-              marginBottom: "48px",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(290px, 100%), 1fr))",
+              gap: 22,
             }}
           >
             {displayList.map((p, idx) => (
@@ -73,34 +137,22 @@ export default function FeaturedProducts({ products = [] }: FeaturedProductsProp
           </div>
         )}
 
-        {/* View All Button */}
-        <div style={{ textAlign: "center" }}>
+        <div style={{ textAlign: "center", marginTop: 36 }}>
           <Link
             href="/products"
             style={{
-              background: "#F36B12",
-              color: "#FFFFFF",
-              padding: "14px 34px",
-              borderRadius: "8px",
-              fontSize: "14px",
-              fontWeight: 700,
-              textDecoration: "none",
               display: "inline-flex",
               alignItems: "center",
-              gap: "8px",
-              boxShadow: "0 4px 14px rgba(243, 107, 18, 0.3)",
-              transition: "all 0.2s",
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.background = "#D9570A"
-              e.currentTarget.style.transform = "translateY(-1px)"
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.background = "#F36B12"
-              e.currentTarget.style.transform = "translateY(0)"
+              gap: 8,
+              background: "#e11024",
+              color: "#ffffff",
+              padding: "12px 26px",
+              borderRadius: 6,
+              fontSize: 14,
+              fontWeight: 700,
             }}
           >
-            <span>Browse Full Catalog</span>
+            <span>View Full Catalog</span>
             <span>&rarr;</span>
           </Link>
         </div>
