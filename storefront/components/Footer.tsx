@@ -65,7 +65,7 @@ const QUICK_LINKS = [
 const CUSTOMER_SUPPORT = [
   { label: "Contact Us", href: "/contact" },
   { label: "Track Order", href: "/track-order" },
-  { label: "Warranty", href: "https://claspo-warranty-registration-sfvg.vercel.app/" },
+  { label: "Warranty", href: "https://www.claspo.store/cubeofclarity" },
   { label: "Shipping Information", href: "/terms" },
   { label: "Return & Refund Policy", href: "/return-policy" },
   { label: "Privacy Policy", href: "/privacy" },
