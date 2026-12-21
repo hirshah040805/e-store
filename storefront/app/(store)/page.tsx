@@ -3,24 +3,21 @@ import { getProducts, getBlogs, getAllCoupons } from "@/lib/sheets"
 import { selectActivePublishedCoupon } from "@/lib/coupons"
 import Hero from "@/components/Hero"
 import CategoryShowcase from "@/components/CategoryShowcase"
-import ShoppingPlatforms from "@/components/ShoppingPlatforms"
 import FeaturedProducts from "@/components/FeaturedProducts"
-import PromotionalBanners from "@/components/PromotionalBanners"
-import WhyUs from "@/components/WhyUs"
-import About from "@/components/About"
+import VideoShowcase from "@/components/VideoShowcase"
+import BuyingGuide from "@/components/BuyingGuide"
 import LatestBlogs from "@/components/LatestBlogs"
-import Cta from "@/components/Cta"
-import FreeShippingBanner from "@/components/FreeShippingBanner"
+import FaqSection from "@/components/FaqSection"
 import MaintenanceNotice from "@/components/MaintenanceNotice"
 
 export const metadata: Metadata = {
   title: "CLASPO – Smart Home Solutions & Everyday Essentials",
   description:
-    "Discover airtight Vacuum Bags, drill-free Adhesive Hooks, plush Microfiber & Fleece Towels, Water Shower Filters, and Car Care Kits at CLASPO.",
+    "Discover airtight Vacuum Bags, drill-free Adhesive Hooks, plush Microfiber Towels, and everyday home organization essentials at CLASPO.",
   openGraph: {
     title: "CLASPO – Smart Home Solutions & Everyday Essentials",
     description:
-      "Discover airtight Vacuum Bags, drill-free Adhesive Hooks, plush Microfiber & Fleece Towels, Water Shower Filters, and Car Care Kits at CLASPO.",
+      "Discover airtight Vacuum Bags, drill-free Adhesive Hooks, plush Microfiber Towels, and everyday home organization essentials at CLASPO.",
     url: "https://claspo.store",
     siteName: "CLASPO",
     type: "website",
@@ -59,34 +56,27 @@ export default async function HomePage() {
   return (
     <div style={{ paddingTop: 76 }}>
       <MaintenanceNotice />
-      <FreeShippingBanner variant="floating" />
 
-      {/* 1. Full-Width Hero Banner */}
+      {/* 1. Full-Width Hero Carousel */}
       <Hero activeCoupon={activeCoupon} products={products} />
 
-      {/* 2. Shop by Category (Derived from Uploaded Products) */}
+      {/* 2. Shop by Product (Circular Shortcuts) */}
       <CategoryShowcase products={products} />
 
-      {/* 3. Featured Products (Discover Our Popular Picks) */}
+      {/* 3. All Products (Category Pills + Sort + Product Grid) */}
       <FeaturedProducts products={products} />
 
-      {/* 4. Shop Your Way - Multi-Platform Ordering */}
-      <ShoppingPlatforms />
+      {/* 4. CLASPO in Action (Product Videos) */}
+      <VideoShowcase products={products} />
 
-      {/* 4. Promotional Banners & Special Deals */}
-      <PromotionalBanners />
+      {/* 5. Buying Guide */}
+      <BuyingGuide />
 
-      {/* 5. Why CLASPO (Small Solutions. Big Difference.) */}
-      <WhyUs />
-
-      {/* 6. About CLASPO (Making Everyday Living Smarter, Simpler, and Better) */}
-      <About />
-
-      {/* 7. Latest Blogs & Home Living Guides */}
+      {/* 5. From the Blog */}
       <LatestBlogs blogs={blogs} />
 
-      {/* 8. Stay Connected with CLASPO Newsletter & Support */}
-      <Cta />
+      {/* 6. Common Questions */}
+      <FaqSection />
     </div>
   )
 }

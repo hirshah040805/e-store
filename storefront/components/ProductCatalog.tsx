@@ -150,15 +150,15 @@ export default function ProductCatalog({
               borderRadius: 9999,
               fontSize: 13.5,
               fontWeight: 700,
-              border: resolvedCategoryName === "all" ? "1.5px solid #F36B12" : "1px solid #E5E7EB",
-              background: resolvedCategoryName === "all" ? "#F36B12" : "#FFFFFF",
-              color: resolvedCategoryName === "all" ? "#FFFFFF" : "#303638",
+              border: resolvedCategoryName === "all" ? "1.5px solid #e11024" : "1px solid #eadfe0",
+              background: resolvedCategoryName === "all" ? "#e11024" : "#FFFFFF",
+              color: resolvedCategoryName === "all" ? "#FFFFFF" : "#211c1d",
               cursor: "pointer",
               transition: "all 0.18s ease",
               display: "inline-flex",
               alignItems: "center",
               gap: 8,
-              boxShadow: resolvedCategoryName === "all" ? "0 4px 12px rgba(243, 107, 18, 0.24)" : "0 1px 2px rgba(0,0,0,0.03)",
+              boxShadow: resolvedCategoryName === "all" ? "0 4px 12px rgba(225, 16, 36, 0.22)" : "0 1px 2px rgba(0,0,0,0.03)",
             }}
           >
             <span>All Products</span>
@@ -190,15 +190,15 @@ export default function ProductCatalog({
                   borderRadius: 9999,
                   fontSize: 13.5,
                   fontWeight: 700,
-                  border: active ? "1.5px solid #F36B12" : "1px solid #E5E7EB",
-                  background: active ? "#F36B12" : "#FFFFFF",
-                  color: active ? "#FFFFFF" : "#303638",
+                  border: active ? "1.5px solid #e11024" : "1px solid #eadfe0",
+                  background: active ? "#e11024" : "#FFFFFF",
+                  color: active ? "#FFFFFF" : "#211c1d",
                   cursor: "pointer",
                   transition: "all 0.18s ease",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 8,
-                  boxShadow: active ? "0 4px 12px rgba(243, 107, 18, 0.24)" : "0 1px 2px rgba(0,0,0,0.03)",
+                  boxShadow: active ? "0 4px 12px rgba(225, 16, 36, 0.22)" : "0 1px 2px rgba(0,0,0,0.03)",
                 }}
               >
                 <span>{cat.name}</span>
@@ -315,9 +315,9 @@ export default function ProductCatalog({
               style={{
                 fontSize: 12.5,
                 fontWeight: 700,
-                color: "#F36B12",
-                background: "#FFF0E5",
-                border: "1px solid rgba(243, 107, 18, 0.25)",
+                color: "#e11024",
+                background: "#fff4f5",
+                border: "1px solid #eadfe0",
                 borderRadius: 6,
                 padding: "6px 12px",
                 cursor: "pointer",
@@ -418,7 +418,7 @@ export default function ProductCatalog({
             onClick={handleResetFilters}
             type="button"
             style={{
-              background: "#F36B12",
+              background: "#e11024",
               color: "#FFFFFF",
               border: "none",
               borderRadius: 8,

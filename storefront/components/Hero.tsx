@@ -28,40 +28,82 @@ export interface HeroProductItem {
 
 interface HeroSlide {
   eyebrow: string
-  title: string
+  line1: string
+  line2: string
   subtitle: string
-  img: string
   ctaLabel: string
+  bg: string
+  tone: string
+  img: string
   matchKeywords: string[]
 }
 
 const HERO_SLIDES: HeroSlide[] = [
   {
-    eyebrow: "Smart Home Storage • 4x More Space",
-    title: "Smart Solutions for a Better Everyday.",
-    subtitle:
-      "Airtight CLASPO Vacuum Storage Bags with Pump — compress bulky blankets, quilts, and seasonal clothes cleanly in minutes.",
-    img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796105988/claspo/products/blog/images/blog_vacuum_bag_storage.jpg",
-    ctaLabel: "Shop Vacuum Bags",
+    eyebrow: "Travel edition",
+    line1: "Pack more.",
+    line2: "Travel light.",
+    subtitle: "5 vacuum bags, a hand pump & luggage tags.",
+    ctaLabel: "Shop travel",
+    bg: "#facbad",
+    tone: "#d92e09",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846981/claspo/ref_migrated/hero.webp",
+    matchKeywords: ["travel"],
+  },
+  {
+    eyebrow: "Coral fleece",
+    line1: "Soft touch.",
+    line2: "Deep clean.",
+    subtitle: "Two 600 GSM cloths for your home and car.",
+    ctaLabel: "Shop cloths",
+    bg: "#e9d4f6",
+    tone: "#6b359e",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846983/claspo/ref_migrated/fleece.webp",
+    matchKeywords: ["fleece"],
+  },
+  {
+    eyebrow: "Bath essentials",
+    line1: "A fresh start.",
+    line2: "Every day.",
+    subtitle: "Shower and tap filtration in one compact unit.",
+    ctaLabel: "Shop bath",
+    bg: "#b1e3ff",
+    tone: "#005599",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846985/claspo/ref_migrated/bath.webp",
+    matchKeywords: ["shower", "filter"],
+  },
+  {
+    eyebrow: "Vacuum storage",
+    line1: "Store more.",
+    line2: "Free up space.",
+    subtitle: "Five reusable bags and a hand pump for bulky bedding.",
+    ctaLabel: "Shop storage",
+    bg: "#fff0c8",
+    tone: "#905015",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846987/claspo/ref_migrated/storage.webp",
     matchKeywords: ["vacuum", "bag"],
   },
   {
-    eyebrow: "340 GSM Microfiber • Lint & Streak-Free",
-    title: "Effortless Shine for Car, Glass & Home.",
-    subtitle:
-      "Thick 40×40 cm Microfiber Cleaning Cloths engineered for scratch-free drying, polishing, and everyday detailing.",
-    img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796105990/claspo/products/blog/images/blog_car_care_microfiber.jpg",
-    ctaLabel: "Shop Microfiber Cloths",
-    matchKeywords: ["microfiber"],
+    eyebrow: "Smart Clean towels",
+    line1: "Wipe down.",
+    line2: "Shine on.",
+    subtitle: "Four 360 GSM towels for everyday spills and car care.",
+    ctaLabel: "Shop towels",
+    bg: "#ffe0cd",
+    tone: "#b64116",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846990/claspo/ref_migrated/towels.webp",
+    matchKeywords: ["microfiber", "smart clean"],
   },
   {
-    eyebrow: "Damage-Free Mounting • Heavy-Duty Hold",
-    title: "Organize Walls Without a Single Drill.",
-    subtitle:
-      "Waterproof self-adhesive wall hooks & transparent nail hooks built for kitchens, bathrooms, frames, and everyday essentials.",
-    img: "https://res.cloudinary.com/zix98rqa/image/upload/v1796816231/claspo/products/prod_amz_hooks_transparent/images/amz_ht_01.jpg",
-    ctaLabel: "Shop Wall Hooks",
-    matchKeywords: ["hook"],
+    eyebrow: "Complete car care kit",
+    line1: "Wash. Polish.",
+    line2: "Drive.",
+    subtitle: "Shampoo, polish, a sprayer and cloths in one kit.",
+    ctaLabel: "Shop car care",
+    bg: "#d6e8f1",
+    tone: "#265985",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846992/claspo/ref_migrated/car.webp",
+    matchKeywords: ["car"],
   },
 ]
 
@@ -70,17 +112,6 @@ function resolveSlideProductHref(slide: HeroSlide, products: HeroProductItem[]):
     (p) => p && p.status !== "Inactive" && Boolean(p.handle || p.slug || p.id)
   )
   if (activeProducts.length === 0) return "/products"
-
-  const byImage = activeProducts.find(
-    (p) =>
-      p.primaryImage === slide.img ||
-      p.imageUrl === slide.img ||
-      p.additionalImages?.some((img) => img.url === slide.img)
-  )
-  if (byImage) {
-    const slugOrId = byImage.handle || byImage.slug || byImage.id
-    return `/products/${encodeURIComponent(slugOrId)}`
-  }
 
   const byKeywords = activeProducts.find((p) => {
     const haystack = `${p.name || ""} ${p.productName || ""} ${p.slug || ""} ${p.handle || ""}`.toLowerCase()
@@ -105,6 +136,7 @@ export default function Hero({
   const [copiedCode, setCopiedCode] = useState(false)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [activeSlide, setActiveSlide] = useState(0)
+  const [paused, setPaused] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -140,11 +172,12 @@ export default function Hero({
   }, [totalSlides])
 
   useEffect(() => {
+    if (paused) return
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % totalSlides)
-    }, 5500)
+    }, 5000)
     return () => clearInterval(timer)
-  }, [totalSlides])
+  }, [totalSlides, paused])
 
   const showingCouponSlide = isCouponValidNow && activeSlide === 0
   const productSlideIndex = isCouponValidNow ? activeSlide - 1 : activeSlide
@@ -158,124 +191,109 @@ export default function Hero({
     setTimeout(() => setCopiedCode(false), 2000)
   }
 
-  const bgImage = showingCouponSlide && liveCoupon ? liveCoupon.bannerImageUrl : current.img
-  const bgAlt = showingCouponSlide && liveCoupon
-    ? `Save ${liveCoupon.discountPercentage}% with coupon ${liveCoupon.couponCode}`
-    : current.title
-
   return (
     <section
+      id="banner"
       aria-label="Featured Storefront Banner"
       style={{
         position: "relative",
         width: "100%",
-        minHeight: "clamp(460px, 68vh, 640px)",
+        minHeight: "clamp(380px, 42vw, 520px)",
+        background: showingCouponSlide ? "#211c1d" : current.bg,
+        overflow: "hidden",
         display: "flex",
         alignItems: "center",
-        overflow: "hidden",
-        background: "#17191C",
+        transition: "background 0.4s ease",
       }}
     >
-      {/* Full-Bleed Background Image */}
+      {/* Full-bleed background visual */}
       <Image
-        key={bgImage}
-        src={bgImage}
-        alt={bgAlt}
+        key={showingCouponSlide && liveCoupon ? liveCoupon.bannerImageUrl : current.img}
+        src={showingCouponSlide && liveCoupon ? liveCoupon.bannerImageUrl : current.img}
+        alt={showingCouponSlide && liveCoupon ? `Save ${liveCoupon.discountPercentage}%` : `${current.line1} ${current.line2}`}
         fill
         priority
         unoptimized
         sizes="100vw"
         style={{
           objectFit: "cover",
-          objectPosition: "center",
-          transition: "opacity 0.5s ease",
+          objectPosition: "right center",
+          opacity: showingCouponSlide ? 0.6 : 1,
         }}
       />
 
-      {/* High-Contrast Gradient Overlay for Crisp Typography */}
+      {/* Editorial left-to-right gradient wash matching reference hero */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
           inset: 0,
-          background:
-            "linear-gradient(95deg, rgba(16, 18, 22, 0.90) 0%, rgba(16, 18, 22, 0.72) 48%, rgba(16, 18, 22, 0.32) 100%)",
+          background: showingCouponSlide
+            ? "linear-gradient(90deg, rgba(33, 28, 29, 0.92) 0%, rgba(33, 28, 29, 0.65) 55%, rgba(33, 28, 29, 0.25) 100%)"
+            : `linear-gradient(90deg, ${current.bg} 0%, ${current.bg}dc 36%, transparent 68%)`,
           zIndex: 1,
         }}
       />
 
-      {/* Unified Full-Width Content Container */}
+      {/* Unified Content Container */}
       <div
+        className="W"
         style={{
           position: "relative",
           zIndex: 2,
           width: "100%",
-          maxWidth: 1360,
-          margin: "0 auto",
-          padding: "clamp(48px, 7vw, 84px) 24px",
+          paddingTop: "clamp(40px, 5vw, 68px)",
+          paddingBottom: "clamp(54px, 6vw, 76px)",
         }}
       >
-        <div style={{ maxWidth: 660 }}>
-          {/* Eyebrow Pill */}
+        <div style={{ maxWidth: 620 }}>
           <div
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "7px 14px",
-              borderRadius: 9999,
-              background: "rgba(243, 107, 18, 0.18)",
-              border: "1px solid rgba(243, 107, 18, 0.45)",
-              color: "#FFAE75",
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 700,
-              letterSpacing: "0.08em",
+              letterSpacing: "0.06em",
               textTransform: "uppercase",
-              marginBottom: 20,
-              backdropFilter: "blur(6px)",
-            }}
-          >
-            <span
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: "50%",
-                background: "#F36B12",
-                display: "inline-block",
-              }}
-            />
-            <span>
-              {showingCouponSlide && liveCoupon
-                ? `Limited Offer • ${liveCoupon.discountPercentage}% Off Storewide`
-                : current.eyebrow}
-            </span>
-          </div>
-
-          {/* Main Display Headline */}
-          <h1
-            style={{
-              fontFamily: "var(--font-sora), sans-serif",
-              fontSize: "clamp(34px, 5vw, 58px)",
-              fontWeight: 800,
-              lineHeight: 1.08,
-              letterSpacing: "-0.03em",
-              color: "#FFFFFF",
-              marginBottom: 18,
+              color: showingCouponSlide ? "#ff99a3" : current.tone,
+              marginBottom: 12,
             }}
           >
             {showingCouponSlide && liveCoupon
-              ? `Save ${liveCoupon.discountPercentage}% on All CLASPO Essentials.`
-              : current.title}
+              ? `Special Offer • ${liveCoupon.discountPercentage}% Off`
+              : current.eyebrow}
+          </div>
+
+          <h1
+            style={{
+              fontSize: "clamp(34px, 5vw, 56px)",
+              fontWeight: 800,
+              lineHeight: 1.06,
+              letterSpacing: "-0.03em",
+              color: showingCouponSlide ? "#ffffff" : "#211c1d",
+              marginBottom: 14,
+            }}
+          >
+            {showingCouponSlide && liveCoupon ? (
+              <>
+                Save {liveCoupon.discountPercentage}% today.
+                <br />
+                <span style={{ color: "#ff99a3" }}>Limited time offer.</span>
+              </>
+            ) : (
+              <>
+                {current.line1}
+                <br />
+                <span style={{ color: current.tone }}>{current.line2}</span>
+              </>
+            )}
           </h1>
 
-          {/* Subtitle */}
           <p
             style={{
-              fontSize: "clamp(15px, 1.8vw, 18px)",
-              lineHeight: 1.65,
-              color: "rgba(255, 255, 255, 0.86)",
-              marginBottom: 30,
-              maxWidth: 560,
+              fontSize: "clamp(15px, 1.6vw, 17px)",
+              lineHeight: 1.6,
+              color: showingCouponSlide ? "rgba(255,255,255,0.88)" : "#51463f",
+              marginBottom: 26,
+              maxWidth: 480,
             }}
           >
             {showingCouponSlide && liveCoupon
@@ -283,128 +301,69 @@ export default function Hero({
               : current.subtitle}
           </p>
 
-          {/* Primary & Secondary CTAs */}
-          <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             {showingCouponSlide && liveCoupon ? (
               <>
                 <Link
                   href="/products"
                   style={{
-                    background: "#F36B12",
-                    color: "#FFFFFF",
-                    padding: "14px 30px",
-                    borderRadius: 8,
+                    background: "#e11024",
+                    color: "#ffffff",
+                    padding: "13px 26px",
+                    borderRadius: 6,
                     fontSize: 14.5,
                     fontWeight: 700,
-                    textDecoration: "none",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    boxShadow: "0 6px 20px rgba(243, 107, 18, 0.4)",
-                    transition: "background 0.2s ease, transform 0.2s ease",
+                    boxShadow: "0 2px 6px rgba(96, 34, 6, 0.14)",
                   }}
                 >
-                  <span>Shop the Offer</span>
-                  <span>&rarr;</span>
+                  Shop now
                 </Link>
                 <button
                   type="button"
                   onClick={handleCopyCoupon}
                   style={{
-                    background: "rgba(255, 255, 255, 0.14)",
-                    color: "#FFFFFF",
-                    border: "1.5px dashed rgba(255, 255, 255, 0.55)",
-                    padding: "13px 22px",
-                    borderRadius: 8,
-                    fontSize: 14,
+                    background: "#ffffff",
+                    color: "#211c1d",
+                    padding: "12px 20px",
+                    borderRadius: 6,
+                    fontSize: 13.5,
                     fontWeight: 800,
-                    cursor: "pointer",
-                    backdropFilter: "blur(6px)",
                     fontFamily: "var(--font-mono), monospace",
-                    letterSpacing: "0.06em",
                   }}
                 >
-                  {copiedCode ? "✓ COPIED CODE" : `COPY: ${liveCoupon.couponCode}`}
+                  {copiedCode ? "✓ Copied" : `Copy: ${liveCoupon.couponCode}`}
                 </button>
               </>
             ) : (
-              <>
-                <Link
-                  href={currentProductHref}
-                  style={{
-                    background: "#F36B12",
-                    color: "#FFFFFF",
-                    padding: "14px 30px",
-                    borderRadius: 8,
-                    fontSize: 14.5,
-                    fontWeight: 700,
-                    textDecoration: "none",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    boxShadow: "0 6px 20px rgba(243, 107, 18, 0.4)",
-                    transition: "background 0.2s ease, transform 0.2s ease",
-                  }}
-                >
-                  <span>{current.ctaLabel}</span>
-                  <span>&rarr;</span>
-                </Link>
-                <Link
-                  href="/products"
-                  style={{
-                    background: "rgba(255, 255, 255, 0.12)",
-                    color: "#FFFFFF",
-                    border: "1px solid rgba(255, 255, 255, 0.35)",
-                    padding: "14px 26px",
-                    borderRadius: 8,
-                    fontSize: 14.5,
-                    fontWeight: 700,
-                    textDecoration: "none",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    backdropFilter: "blur(6px)",
-                    transition: "background 0.2s ease",
-                  }}
-                >
-                  <span>Explore All Products</span>
-                </Link>
-              </>
+              <Link
+                href={currentProductHref}
+                style={{
+                  background: "#e11024",
+                  color: "#ffffff",
+                  padding: "13px 28px",
+                  borderRadius: 6,
+                  fontSize: 14.5,
+                  fontWeight: 700,
+                  boxShadow: "0 2px 6px rgba(96, 34, 6, 0.14)",
+                }}
+              >
+                {current.ctaLabel}
+              </Link>
             )}
-          </div>
-
-          {/* Trust Micro-Badges */}
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "12px 24px",
-              marginTop: 32,
-              paddingTop: 22,
-              borderTop: "1px solid rgba(255, 255, 255, 0.16)",
-              color: "rgba(255, 255, 255, 0.85)",
-              fontSize: 13,
-              fontWeight: 600,
-            }}
-          >
-            <span>✓ Free Shipping Above ₹899</span>
-            <span>✓ 7-Day Easy Returns</span>
-            <span>✓ Secure Razorpay Checkout</span>
           </div>
         </div>
       </div>
 
-      {/* Bottom Slide Pagination Dots */}
+      {/* Bottom-center pill pagination dots */}
       {totalSlides > 1 && (
         <div
           style={{
             position: "absolute",
-            bottom: 22,
+            bottom: 18,
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 3,
             display: "flex",
-            alignItems: "center",
             gap: 8,
           }}
         >
@@ -413,19 +372,82 @@ export default function Hero({
               key={idx}
               type="button"
               onClick={() => setActiveSlide(idx)}
-              aria-label={`Go to banner slide ${idx + 1}`}
+              aria-label={`Slide ${idx + 1}`}
               style={{
-                width: activeSlide === idx ? 28 : 9,
-                height: 9,
+                width: activeSlide === idx ? 26 : 8,
+                height: 8,
                 borderRadius: 9999,
-                background: activeSlide === idx ? "#F36B12" : "rgba(255, 255, 255, 0.45)",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
+                background: activeSlide === idx ? "#e11024" : "rgba(33, 28, 29, 0.25)",
                 transition: "all 0.25s ease",
               }}
             />
           ))}
+        </div>
+      )}
+
+      {/* Bottom-right circular controls */}
+      {totalSlides > 1 && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: 16,
+            right: 24,
+            zIndex: 3,
+            display: "flex",
+            gap: 8,
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveSlide((prev) => (prev - 1 + totalSlides) % totalSlides)}
+            aria-label="Previous feature"
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: "50%",
+              background: "rgba(255,255,255,0.88)",
+              color: "#211c1d",
+              fontSize: 16,
+              fontWeight: 700,
+              boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
+            }}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSlide((prev) => (prev + 1) % totalSlides)}
+            aria-label="Next feature"
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: "50%",
+              background: "rgba(255,255,255,0.88)",
+              color: "#211c1d",
+              fontSize: 16,
+              fontWeight: 700,
+              boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
+            }}
+          >
+            ›
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? "Play slides" : "Pause slides"}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: "50%",
+              background: "rgba(255,255,255,0.88)",
+              color: "#211c1d",
+              fontSize: 11,
+              fontWeight: 800,
+              boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
+            }}
+          >
+            {paused ? "▶" : "Ⅱ"}
+          </button>
         </div>
       )}
     </section>
