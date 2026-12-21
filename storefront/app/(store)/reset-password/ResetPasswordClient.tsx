@@ -184,7 +184,7 @@ export default function ResetPasswordClient() {
                 style={{
                   display: "inline-block",
                   padding: "12px 24px",
-                  background: "#F36B12",
+                  background: "#e11024",
                   color: "#FFFFFF",
                   fontWeight: 700,
                   fontSize: 14,
@@ -199,7 +199,7 @@ export default function ResetPasswordClient() {
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               <div>
                 <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#17191C", marginBottom: 6 }}>
-                  New Password <span style={{ color: "#F36B12" }}>*</span>
+                  New Password <span style={{ color: "#e11024" }}>*</span>
                 </label>
                 <div style={{ position: "relative" }}>
                   <input
@@ -264,7 +264,7 @@ export default function ResetPasswordClient() {
 
               <div>
                 <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#17191C", marginBottom: 6 }}>
-                  Confirm New Password <span style={{ color: "#F36B12" }}>*</span>
+                  Confirm New Password <span style={{ color: "#e11024" }}>*</span>
                 </label>
                 <div style={{ position: "relative" }}>
                   <input
@@ -312,20 +312,20 @@ export default function ResetPasswordClient() {
                 style={{
                   width: "100%",
                   padding: "14px",
-                  background: "#F36B12",
+                  background: "#e11024",
                   color: "#FFFFFF",
                   fontSize: 15,
                   fontWeight: 800,
                   borderRadius: 10,
                   border: "none",
                   cursor: loading ? "not-allowed" : "pointer",
-                  boxShadow: "0 4px 14px rgba(243, 107, 18, 0.3)",
+                  boxShadow: "0 4px 14px rgba(225, 16, 36, 0.3)",
                   transition: "all 0.2s",
                   marginTop: 6,
                   opacity: loading ? 0.7 : 1,
                 }}
-                onMouseEnter={(e) => !loading && (e.currentTarget.style.background = "#D9570A")}
-                onMouseLeave={(e) => !loading && (e.currentTarget.style.background = "#F36B12")}
+                onMouseEnter={(e) => !loading && (e.currentTarget.style.background = "#ac081b")}
+                onMouseLeave={(e) => !loading && (e.currentTarget.style.background = "#e11024")}
               >
                 {loading ? "Updating Password…" : "Update Password"}
               </button>
@@ -334,7 +334,7 @@ export default function ResetPasswordClient() {
 
           <div style={{ textAlign: "center", marginTop: 28, paddingTop: 20, borderTop: "1px solid #E5E5E5", fontSize: 14, color: "#747474" }}>
             Remember your credentials?{" "}
-            <Link href="/login" style={{ color: "#F36B12", fontWeight: 800, textDecoration: "none" }}>
+            <Link href="/login" style={{ color: "#e11024", fontWeight: 800, textDecoration: "none" }}>
               Back to Login &rarr;
             </Link>
           </div>

@@ -66,7 +66,7 @@ export default function MaintenanceNotice() {
               width: "100%",
               padding: "28px 28px 24px",
               boxShadow: "0 24px 60px rgba(0, 0, 0, 0.35)",
-              border: "2px solid #F36B12",
+              border: "2px solid #e11024",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
@@ -75,9 +75,9 @@ export default function MaintenanceNotice() {
                   width: 44,
                   height: 44,
                   borderRadius: 12,
-                  background: "#FFF7ED",
-                  border: "1px solid #FED7AA",
-                  color: "#EA580C",
+                  background: "#fff8f8",
+                  border: "1px solid #f5c2c7",
+                  color: "#e11024",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -98,8 +98,8 @@ export default function MaintenanceNotice() {
                     fontWeight: 800,
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
-                    color: "#C2410C",
-                    background: "#FFEDD5",
+                    color: "#ac081b",
+                    background: "#fff4f5",
                     padding: "3px 9px",
                     borderRadius: 999,
                     marginBottom: 4,
@@ -142,7 +142,7 @@ export default function MaintenanceNotice() {
 
             <p style={{ margin: "0 0 18px", fontSize: 12.5, color: "#6B7280" }}>
               For inquiries, contact{" "}
-              <a href="mailto:support@claspo.store" style={{ color: "#EA580C", fontWeight: 700, textDecoration: "none" }}>
+              <a href="mailto:support@claspo.store" style={{ color: "#e11024", fontWeight: 700, textDecoration: "none" }}>
                 support@claspo.store
               </a>{" "}
               or <strong style={{ color: "#17191C" }}>+91 6351854283</strong>.
@@ -167,8 +167,8 @@ export default function MaintenanceNotice() {
         style={{
           paddingTop: 94,
           paddingBottom: 18,
-          background: "linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%)",
-          borderBottom: "2px solid #F36B12",
+          background: "linear-gradient(135deg, #fff8f8 0%, #fff4f5 100%)",
+          borderBottom: "2px solid #e11024",
         }}
       >
         <div className="W">
@@ -181,10 +181,10 @@ export default function MaintenanceNotice() {
               gap: 14,
               padding: "16px 20px",
               background: "#FFFFFF",
-              border: "1.5px solid #FDBA74",
-              borderLeft: "6px solid #EA580C",
+              border: "1.5px solid #f5c2c7",
+              borderLeft: "6px solid #e11024",
               borderRadius: 12,
-              boxShadow: "0 8px 24px rgba(234, 88, 12, 0.12)",
+              boxShadow: "0 8px 24px rgba(225, 16, 36, 0.12)",
             }}
           >
             <div style={{ display: "flex", alignItems: "flex-start", gap: 14, flex: "1 1 320px" }}>
@@ -193,9 +193,9 @@ export default function MaintenanceNotice() {
                   width: 38,
                   height: 38,
                   borderRadius: 10,
-                  background: "#FFF7ED",
-                  border: "1px solid #FED7AA",
-                  color: "#EA580C",
+                  background: "#fff8f8",
+                  border: "1px solid #f5c2c7",
+                  color: "#e11024",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -218,8 +218,8 @@ export default function MaintenanceNotice() {
                     fontWeight: 800,
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
-                    color: "#C2410C",
-                    background: "#FFEDD5",
+                    color: "#ac081b",
+                    background: "#fff4f5",
                     padding: "3px 9px",
                     borderRadius: 999,
                     marginBottom: 6,
@@ -242,7 +242,7 @@ export default function MaintenanceNotice() {
                   Any orders placed during this maintenance period are at the user&apos;s own discretion;{" "}
                   <strong style={{ color: "#17191C" }}>CLASPO Utilities Private Limited</strong> will not be responsible.
                   For assistance, contact{" "}
-                  <a href="mailto:support@claspo.store" style={{ color: "#EA580C", fontWeight: 700, textDecoration: "none" }}>
+                  <a href="mailto:support@claspo.store" style={{ color: "#e11024", fontWeight: 700, textDecoration: "none" }}>
                     support@claspo.store
                   </a>{" "}
                   or <strong style={{ color: "#17191C" }}>+91 6351854283</strong>.

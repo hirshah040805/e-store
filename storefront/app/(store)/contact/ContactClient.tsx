@@ -179,8 +179,8 @@ export default function ContactClient({ turnstileSiteKey = "" }: { turnstileSite
                 <div key={item.label} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
                   <div style={{
                     width: 44, height: 44, borderRadius: 12, flexShrink: 0,
-                    background: "#FFF0E5", border: "1px solid rgba(243, 107, 18, 0.2)",
-                    color: "#F36B12",
+                    background: "#FFF0E5", border: "1px solid rgba(225, 16, 36, 0.2)",
+                    color: "#e11024",
                     display: "flex", alignItems: "center", justifyContent: "center",
                   }}>{item.icon}</div>
                   <div>
@@ -215,9 +215,9 @@ export default function ContactClient({ turnstileSiteKey = "" }: { turnstileSite
                 <button
                   onClick={() => setStatus("idle")}
                   style={{
-                    padding: "10px 24px", background: "#F36B12", color: "#fff",
+                    padding: "10px 24px", background: "#e11024", color: "#fff",
                     border: "none", borderRadius: 8, fontWeight: 700, cursor: "pointer",
-                    boxShadow: "0 4px 12px rgba(243, 107, 18, 0.3)",
+                    boxShadow: "0 4px 12px rgba(225, 16, 36, 0.3)",
                   }}
                 >Send Another Message</button>
               </div>

@@ -155,9 +155,9 @@ function StatusBadge({ status }: { status: string }) {
 
   switch (status) {
     case "Pending":
-      color = "#C2410C"
-      bg = "#FFF7ED"
-      border = "#FED7AA"
+      color = "#ac081b"
+      bg = "#fff8f8"
+      border = "#f5c2c7"
       break
     case "Accepted":
       color = "#047857"
@@ -583,7 +583,7 @@ function OrderCard({
     <div
       style={{
         background: "#FFFFFF",
-        border: `1px solid ${open ? "#F36B12" : "#E5E7EB"}`,
+        border: `1px solid ${open ? "#e11024" : "#E5E7EB"}`,
         borderRadius: 14,
         overflow: "hidden",
         transition: "border-color 0.2s ease, box-shadow 0.2s ease",
@@ -604,7 +604,7 @@ function OrderCard({
       >
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-            <span style={{ fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: "#F36B12" }}>
+            <span style={{ fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: "#e11024" }}>
               {order.orderId}
             </span>
           </div>
@@ -694,7 +694,7 @@ function OrderCard({
                     href={order.trackingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "#F36B12", fontWeight: 700, textDecoration: "underline" }}
+                    style={{ color: "#e11024", fontWeight: 700, textDecoration: "underline" }}
                   >
                     Track Parcel on Delhivery ↗
                   </a>
@@ -815,9 +815,9 @@ function OrderCard({
               style={{
                 padding: "9px 16px",
                 borderRadius: 8,
-                border: "1.5px solid #F36B12",
-                background: "#FFF7ED",
-                color: "#D9570A",
+                border: "1.5px solid #e11024",
+                background: "#fff8f8",
+                color: "#ac081b",
                 fontSize: 13.5,
                 fontWeight: 700,
                 textDecoration: "none",
@@ -850,9 +850,9 @@ function OrderCard({
                 style={{
                   padding: "9px 18px",
                   borderRadius: 8,
-                  border: "1.5px solid #F36B12",
-                  background: "#FFF7ED",
-                  color: "#D9570A",
+                  border: "1.5px solid #e11024",
+                  background: "#fff8f8",
+                  color: "#ac081b",
                   fontSize: 13.5,
                   fontWeight: 700,
                   cursor: "pointer",
@@ -1016,7 +1016,7 @@ export default function TrackOrderClient() {
             style={{
               fontSize: 12,
               fontWeight: 800,
-              color: "#F36B12",
+              color: "#e11024",
               textTransform: "uppercase",
               letterSpacing: "0.08em",
               marginBottom: 10,
@@ -1050,7 +1050,7 @@ export default function TrackOrderClient() {
             }}
           >
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 20 }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="#F36B12" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" width="56" height="56">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#e11024" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" width="56" height="56">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
               </svg>
@@ -1069,14 +1069,14 @@ export default function TrackOrderClient() {
                 alignItems: "center",
                 gap: 12,
                 padding: "14px 28px",
-                background: "#F36B12",
+                background: "#e11024",
                 color: "#FFFFFF",
                 border: "none",
                 borderRadius: 12,
                 fontSize: 15,
                 fontWeight: 700,
                 cursor: "pointer",
-                boxShadow: "0 4px 16px rgba(243, 107, 18, 0.3)",
+                boxShadow: "0 4px 16px rgba(225, 16, 36, 0.3)",
               }}
             >
               <svg width="20" height="20" viewBox="0 0 48 48">
@@ -1207,7 +1207,7 @@ export default function TrackOrderClient() {
                   <div style={{ fontSize: 13, color: "#6B7280", fontWeight: 600 }}>
                     Showing {ordersPagination.startIndex}–{ordersPagination.endIndex} of {ordersPagination.total} order{ordersPagination.total !== 1 ? "s" : ""}
                   </div>
-                  <Link href="/wallet" style={{ fontSize: 13, fontWeight: 700, color: "#F36B12", textDecoration: "none" }}>
+                  <Link href="/wallet" style={{ fontSize: 13, fontWeight: 700, color: "#e11024", textDecoration: "none" }}>
                     CLASPO Wallet &amp; Credits →
                   </Link>
                 </div>
@@ -1332,7 +1332,7 @@ export default function TrackOrderClient() {
                   ))}
                   <div style={{ borderTop: "1px solid #E5E7EB", paddingTop: 8, display: "flex", justifyContent: "space-between", fontSize: 13.5, fontWeight: 800, color: "#111827" }}>
                     <span>{isCancel ? "Eligible Wallet Refund Amount" : "Eligible Full-Order Return Amount"}</span>
-                    <span style={{ color: "#F36B12" }}>
+                    <span style={{ color: "#e11024" }}>
                       {isCancel && !isPaid ? "₹0 (Unpaid COD)" : formatPrice(eligibleReturnAmount)}
                     </span>
                   </div>
@@ -1368,7 +1368,7 @@ export default function TrackOrderClient() {
                         type="button"
                         disabled={submittingReturn}
                         onClick={handleSubmitReturn}
-                        style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#F36B12", color: "#FFFFFF", cursor: "pointer", fontWeight: 700 }}
+                        style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#e11024", color: "#FFFFFF", cursor: "pointer", fontWeight: 700 }}
                       >
                         {submittingReturn
                           ? "Submitting…"
@@ -1385,7 +1385,7 @@ export default function TrackOrderClient() {
 
               return (
                 <div style={{ display: "grid", gap: 14 }}>
-                  <div style={{ padding: "8px 12px", borderRadius: 8, background: "#FFF7ED", border: "1px solid #FED7AA", fontSize: 12.5, color: "#9A3412", fontWeight: 600 }}>
+                  <div style={{ padding: "8px 12px", borderRadius: 8, background: "#fff8f8", border: "1px solid #f5c2c7", fontSize: 12.5, color: "#ac081b", fontWeight: 600 }}>
                     {isCancel
                       ? "Full-order cancellation: All items in this order will be included. If approved and paid online/wallet, the eligible amount is credited to your CLASPO Wallet."
                       : "Full-order return: All items and quantities in this order will be included. Approved returns are credited to your CLASPO Wallet."}
@@ -1473,7 +1473,7 @@ export default function TrackOrderClient() {
                         setReturnError("")
                         setReviewStep(true)
                       }}
-                      style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#F36B12", color: "#FFFFFF", cursor: "pointer", fontWeight: 700 }}
+                      style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#e11024", color: "#FFFFFF", cursor: "pointer", fontWeight: 700 }}
                     >
                       Review Request
                     </button>

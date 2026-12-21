@@ -99,8 +99,8 @@ export default async function BlogListPage() {
                         {blog.keywords.split(",").slice(0, 3).map((kw) => (
                           <span key={kw} style={{
                             fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20,
-                            background: "#FFF0E5", color: "#D9570A",
-                            border: "1px solid rgba(243, 107, 18, 0.25)",
+                            background: "#FFF0E5", color: "#ac081b",
+                            border: "1px solid rgba(225, 16, 36, 0.25)",
                             textTransform: "uppercase", letterSpacing: "0.05em",
                           }}>{kw.trim()}</span>
                         ))}

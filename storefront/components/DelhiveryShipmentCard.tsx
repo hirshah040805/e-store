@@ -131,7 +131,7 @@ export default function DelhiveryShipmentCard({
                 ? "#ECFDF5"
                 : bookingStatus === "Failed"
                 ? "#FEF2F2"
-                : "#FFF7ED",
+                : "#fff8f8",
             color:
               order.cancellationStatus === "Cancelled"
                 ? "#DC2626"
@@ -139,7 +139,7 @@ export default function DelhiveryShipmentCard({
                 ? "#059669"
                 : bookingStatus === "Failed"
                 ? "#DC2626"
-                : "#C2410C",
+                : "#ac081b",
           }}
         >
           {order.cancellationStatus === "Cancelled" ? "Cancelled" : `Booking: ${bookingStatus}`}
@@ -186,7 +186,7 @@ export default function DelhiveryShipmentCard({
       )}
 
       {order.cancellationStatus === "Cancelled" && (
-        <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 8, background: "#FFF7ED", border: "1px solid #FED7AA", color: "#9A3412", fontSize: 12.5 }}>
+        <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 8, background: "#fff8f8", border: "1px solid #f5c2c7", color: "#ac081b", fontSize: 12.5 }}>
           <strong>Previous Shipment Cancelled</strong>
           {order.awbNumber ? ` (Previous AWB: ${order.awbNumber})` : ""}
           {order.cancellationReason ? ` — Reason: ${order.cancellationReason}` : ""}

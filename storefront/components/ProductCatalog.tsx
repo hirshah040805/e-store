@@ -255,8 +255,8 @@ export default function ProductCatalog({
               transition: "border-color 0.2s, box-shadow 0.2s",
             }}
             onFocus={(e) => {
-              e.target.style.borderColor = "#F36B12"
-              e.target.style.boxShadow = "0 0 0 3px rgba(243, 107, 18, 0.12)"
+              e.target.style.borderColor = "#e11024"
+              e.target.style.boxShadow = "0 0 0 3px rgba(225, 16, 36, 0.12)"
               e.target.style.background = "#FFFFFF"
             }}
             onBlur={(e) => {
@@ -390,8 +390,8 @@ export default function ProductCatalog({
               width: 60,
               height: 60,
               borderRadius: "50%",
-              background: "#FFF4ED",
-              color: "#F36B12",
+              background: "#fff4f5",
+              color: "#e11024",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",

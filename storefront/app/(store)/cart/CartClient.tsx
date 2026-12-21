@@ -201,12 +201,12 @@ export default function CartClient() {
               marginBottom: 24,
               padding: "16px 20px",
               borderRadius: 12,
-              background: "#FFF4ED",
-              border: "1.5px solid #F36B12",
+              background: "#fff4f5",
+              border: "1.5px solid #e11024",
               color: "#17191C",
             }}
           >
-            <div style={{ fontWeight: 800, fontSize: 15, color: "#D9570A", marginBottom: 6 }}>
+            <div style={{ fontWeight: 800, fontSize: 15, color: "#ac081b", marginBottom: 6 }}>
               Cart Prices Updated
             </div>
             <ul style={{ margin: "0 0 12px 18px", padding: 0, fontSize: 14, lineHeight: 1.6 }}>
@@ -216,7 +216,7 @@ export default function CartClient() {
                   <span style={{ textDecoration: "line-through", color: "#747474" }}>
                     {formatPrice(c.previousPrice)}
                   </span>{" "}
-                  to <strong style={{ color: "#F36B12" }}>{formatPrice(c.newPrice)}</strong>.
+                  to <strong style={{ color: "#e11024" }}>{formatPrice(c.newPrice)}</strong>.
                 </li>
               ))}
             </ul>
@@ -231,7 +231,7 @@ export default function CartClient() {
                   padding: "9px 18px",
                   borderRadius: 8,
                   border: "none",
-                  background: "#F36B12",
+                  background: "#e11024",
                   color: "#FFFFFF",
                   fontSize: 13.5,
                   fontWeight: 700,
@@ -316,7 +316,7 @@ export default function CartClient() {
                       border: isUnavailable
                         ? "1.5px solid #FCA5A5"
                         : isPriceUpdated
-                        ? "1.5px solid #F36B12"
+                        ? "1.5px solid #e11024"
                         : undefined,
                       background: isUnavailable
                         ? "#FEF2F2"
@@ -349,7 +349,7 @@ export default function CartClient() {
                         {item.name}
                       </div>
                       {item.selectedPack && (
-                        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 6, marginRight: 8, fontSize: 12, fontWeight: 700, color: "#D9570A", background: "#FFF5EE", border: "1px solid #FED7AA", padding: "2px 8px", borderRadius: 6 }}>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 6, marginRight: 8, fontSize: 12, fontWeight: 700, color: "#ac081b", background: "#FFF5EE", border: "1px solid #f5c2c7", padding: "2px 8px", borderRadius: 6 }}>
                           <span>{item.selectedPack.label}</span>
                         </div>
                       )}
@@ -370,7 +370,7 @@ export default function CartClient() {
                         </div>
                       )}
                       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 14.5, color: "#F36B12", fontWeight: 800 }}>
+                        <span style={{ fontSize: 14.5, color: "#e11024", fontWeight: 800 }}>
                           {formatPrice(item.price)}
                         </span>
                         {hasRegularStrike && (
@@ -379,7 +379,7 @@ export default function CartClient() {
                           </span>
                         )}
                         {isPriceUpdated && (
-                          <span style={{ fontSize: 11, fontWeight: 700, color: "#D9570A", background: "#FFE4D1", padding: "2px 6px", borderRadius: 4 }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: "#ac081b", background: "#FFE4D1", padding: "2px 6px", borderRadius: 4 }}>
                             Price Updated
                           </span>
                         )}

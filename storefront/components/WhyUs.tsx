@@ -91,8 +91,8 @@ export default function WhyUs() {
                   height: 38,
                   borderRadius: 8,
                   background: "#FFF0E5",
-                  border: "1px solid rgba(243, 107, 18, 0.25)",
-                  color: "#F36B12",
+                  border: "1px solid rgba(225, 16, 36, 0.25)",
+                  color: "#e11024",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -129,14 +129,14 @@ export default function WhyUs() {
                   width: 38,
                   height: 38,
                   borderRadius: 8,
-                  background: "#F36B12",
+                  background: "#e11024",
                   color: "#FFFFFF",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontWeight: 800,
                   fontSize: 14,
-                  boxShadow: "0 2px 8px rgba(243, 107, 18, 0.35)",
+                  boxShadow: "0 2px 8px rgba(225, 16, 36, 0.35)",
                 }}
               >
                 ★
@@ -156,14 +156,14 @@ export default function WhyUs() {
                 alignItems: "center",
                 gap: 6,
                 background: "#FFF0E5",
-                color: "#D9570A",
+                color: "#ac081b",
                 fontSize: 12,
                 fontWeight: 800,
                 letterSpacing: "0.08em",
                 textTransform: "uppercase",
                 padding: "6px 14px",
                 borderRadius: "4px",
-                border: "1px solid rgba(243, 107, 18, 0.25)",
+                border: "1px solid rgba(225, 16, 36, 0.25)",
                 marginBottom: 16,
               }}
             >
@@ -181,7 +181,7 @@ export default function WhyUs() {
               }}
             >
               Small Solutions.<br />
-              <span style={{ color: "#F36B12" }}>Big Difference.</span>
+              <span style={{ color: "#e11024" }}>Big Difference.</span>
             </h2>
 
             <p style={{ fontSize: 16, color: "#747474", lineHeight: 1.6, marginBottom: 28 }}>
@@ -209,8 +209,8 @@ export default function WhyUs() {
                       height: 26,
                       borderRadius: 6,
                       background: "#FFF0E5",
-                      border: "1px solid rgba(243, 107, 18, 0.25)",
-                      color: "#F36B12",
+                      border: "1px solid rgba(225, 16, 36, 0.25)",
+                      color: "#e11024",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",

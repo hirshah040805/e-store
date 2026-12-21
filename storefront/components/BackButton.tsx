@@ -95,8 +95,8 @@ export default function BackButton({
         ...style,
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = "#F36B12"
-        e.currentTarget.style.color = "#F36B12"
+        e.currentTarget.style.borderColor = "#e11024"
+        e.currentTarget.style.color = "#e11024"
         e.currentTarget.style.background = "#FFF8F3"
       }}
       onMouseLeave={(e) => {
