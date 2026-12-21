@@ -91,8 +91,8 @@ export default function WhyUs() {
                   height: 38,
                   borderRadius: 8,
                   background: "#FFF0E5",
-                  border: "1px solid rgba(225, 16, 36, 0.25)",
-                  color: "#e11024",
+                  border: "1px solid rgba(212, 0, 39, 0.25)",
+                  color: "#d40027",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -129,14 +129,14 @@ export default function WhyUs() {
                   width: 38,
                   height: 38,
                   borderRadius: 8,
-                  background: "#e11024",
+                  background: "#d40027",
                   color: "#FFFFFF",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontWeight: 800,
                   fontSize: 14,
-                  boxShadow: "0 2px 8px rgba(225, 16, 36, 0.35)",
+                  boxShadow: "0 2px 8px rgba(212, 0, 39, 0.35)",
                 }}
               >
                 ★
@@ -163,7 +163,7 @@ export default function WhyUs() {
                 textTransform: "uppercase",
                 padding: "6px 14px",
                 borderRadius: "4px",
-                border: "1px solid rgba(225, 16, 36, 0.25)",
+                border: "1px solid rgba(212, 0, 39, 0.25)",
                 marginBottom: 16,
               }}
             >
@@ -181,7 +181,7 @@ export default function WhyUs() {
               }}
             >
               Small Solutions.<br />
-              <span style={{ color: "#e11024" }}>Big Difference.</span>
+              <span style={{ color: "#d40027" }}>Big Difference.</span>
             </h2>
 
             <p style={{ fontSize: 16, color: "#747474", lineHeight: 1.6, marginBottom: 28 }}>
@@ -209,8 +209,8 @@ export default function WhyUs() {
                       height: 26,
                       borderRadius: 6,
                       background: "#FFF0E5",
-                      border: "1px solid rgba(225, 16, 36, 0.25)",
-                      color: "#e11024",
+                      border: "1px solid rgba(212, 0, 39, 0.25)",
+                      color: "#d40027",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",

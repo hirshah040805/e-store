@@ -120,7 +120,7 @@ export default function Header() {
           left: 0,
           right: 0,
           zIndex: 100,
-          background: "#e11024",
+          background: "#d40027",
           color: "#ffffff",
           borderBottom: "1px solid rgba(255, 255, 255, 0.26)",
         }}
@@ -228,7 +228,7 @@ export default function Header() {
                       })
                     }}
                     className="claspo-user-dd-item"
-                    style={{ color: "#e11024", width: "100%", textAlign: "left" }}
+                    style={{ color: "#d40027", width: "100%", textAlign: "left" }}
                   >
                     Sign Out
                   </button>
@@ -297,7 +297,7 @@ export default function Header() {
               <button
                 type="submit"
                 style={{
-                  background: "#e11024",
+                  background: "#d40027",
                   color: "#ffffff",
                   padding: "11px 22px",
                   borderRadius: 6,
@@ -440,7 +440,7 @@ export default function Header() {
                       style={{
                         padding: "11px 14px",
                         borderRadius: 6,
-                        background: "#e11024",
+                        background: "#d40027",
                         color: "#ffffff",
                         fontWeight: 700,
                         textAlign: "center",
@@ -457,7 +457,7 @@ export default function Header() {
                     style={{
                       padding: "11px 14px",
                       borderRadius: 6,
-                      background: "#e11024",
+                      background: "#d40027",
                       color: "#ffffff",
                       fontWeight: 700,
                       textAlign: "center",
@@ -583,7 +583,7 @@ export default function Header() {
         }
         .claspo-drawer-link:hover {
           background: #fff4f5;
-          color: #e11024;
+          color: #d40027;
         }
         .claspo-drawer-sublink {
           padding: 8px 12px;

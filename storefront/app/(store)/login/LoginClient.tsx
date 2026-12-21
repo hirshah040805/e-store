@@ -266,7 +266,7 @@ export default function LoginClient() {
                 lineHeight: 1.45,
               }}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e11024" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d40027" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
@@ -313,7 +313,7 @@ export default function LoginClient() {
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <div>
               <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#17191C", marginBottom: 6 }}>
-                Email Address <span style={{ color: "#e11024" }}>*</span>
+                Email Address <span style={{ color: "#d40027" }}>*</span>
               </label>
               <input
                 type="email"
@@ -337,9 +337,9 @@ export default function LoginClient() {
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                 <label style={{ fontSize: 13, fontWeight: 700, color: "#17191C" }}>
-                  Password <span style={{ color: "#e11024" }}>*</span>
+                  Password <span style={{ color: "#d40027" }}>*</span>
                 </label>
-                <Link href="/forgot-password" style={{ fontSize: 13, color: "#e11024", fontWeight: 700, textDecoration: "none" }}>
+                <Link href="/forgot-password" style={{ fontSize: 13, color: "#d40027", fontWeight: 700, textDecoration: "none" }}>
                   Forgot Password?
                 </Link>
               </div>
@@ -390,7 +390,7 @@ export default function LoginClient() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  style={{ width: 17, height: 17, accentColor: "#e11024" }}
+                  style={{ width: 17, height: 17, accentColor: "#d40027" }}
                 />
                 <span style={{ fontSize: 13.5, color: "#747474", fontWeight: 500 }}>Remember Me</span>
               </label>
@@ -403,20 +403,20 @@ export default function LoginClient() {
               style={{
                 width: "100%",
                 padding: "14px",
-                background: "#e11024",
+                background: "#d40027",
                 color: "#FFFFFF",
                 fontSize: 15,
                 fontWeight: 800,
                 borderRadius: 10,
                 border: "none",
                 cursor: loading ? "not-allowed" : "pointer",
-                boxShadow: "0 4px 14px rgba(225, 16, 36, 0.3)",
+                boxShadow: "0 4px 14px rgba(212, 0, 39, 0.3)",
                 transition: "all 0.2s",
                 marginTop: 6,
                 opacity: loading ? 0.7 : 1,
               }}
               onMouseEnter={(e) => !loading && (e.currentTarget.style.background = "#ac081b")}
-              onMouseLeave={(e) => !loading && (e.currentTarget.style.background = "#e11024")}
+              onMouseLeave={(e) => !loading && (e.currentTarget.style.background = "#d40027")}
             >
               {loading ? "Signing In…" : "Sign In"}
             </button>
@@ -425,7 +425,7 @@ export default function LoginClient() {
           {/* Footer Link: Don't have an account */}
           <div style={{ textAlign: "center", marginTop: 28, paddingTop: 20, borderTop: "1px solid #E5E5E5", fontSize: 14, color: "#747474" }}>
             Don&apos;t have an account?{" "}
-            <Link href="/signup" style={{ color: "#e11024", fontWeight: 800, textDecoration: "none" }}>
+            <Link href="/signup" style={{ color: "#d40027", fontWeight: 800, textDecoration: "none" }}>
               Create Account &rarr;
             </Link>
           </div>

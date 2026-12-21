@@ -112,7 +112,7 @@ export default function AboutPage() {
               display: "inline-block",
               background: "#FFF0E5",
               color: "#ac081b",
-              border: "1px solid rgba(225, 16, 36, 0.25)",
+              border: "1px solid rgba(212, 0, 39, 0.25)",
               fontSize: 12,
               fontWeight: 800,
               letterSpacing: "0.08em",
@@ -134,7 +134,7 @@ export default function AboutPage() {
               marginBottom: 12,
             }}
           >
-            Making Everyday Living <span style={{ color: "#e11024" }}>Smarter, Simpler,</span> and Better.
+            Making Everyday Living <span style={{ color: "#d40027" }}>Smarter, Simpler,</span> and Better.
           </h1>
           <p style={{ fontSize: 17, color: "#747474", lineHeight: 1.55, margin: 0 }}>
             Smart solutions for everyday living. Bringing thoughtful innovation, functional organization, and modern convenience to households worldwide.
@@ -184,7 +184,7 @@ export default function AboutPage() {
                   background: "#FFFFFF",
                   borderRadius: 16,
                   padding: "16px 24px",
-                  boxShadow: "0 8px 24px rgba(225, 16, 36, 0.15)",
+                  boxShadow: "0 8px 24px rgba(212, 0, 39, 0.15)",
                   border: "1.5px solid #FFF0E5",
                   display: "flex",
                   alignItems: "center",
@@ -196,7 +196,7 @@ export default function AboutPage() {
                     width: 40,
                     height: 40,
                     borderRadius: 10,
-                    background: "#e11024",
+                    background: "#d40027",
                     color: "#FFFFFF",
                     display: "flex",
                     alignItems: "center",
@@ -208,7 +208,7 @@ export default function AboutPage() {
                 </div>
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 800, color: "#17191C" }}>CLASPO</div>
-                  <div style={{ fontSize: 11, color: "#e11024", fontWeight: 700, letterSpacing: "0.06em" }}>
+                  <div style={{ fontSize: 11, color: "#d40027", fontWeight: 700, letterSpacing: "0.06em" }}>
                     SMART HOME SOLUTIONS
                   </div>
                 </div>
@@ -221,7 +221,7 @@ export default function AboutPage() {
                 style={{
                   fontSize: 13,
                   fontWeight: 800,
-                  color: "#e11024",
+                  color: "#d40027",
                   letterSpacing: "0.08em",
                   textTransform: "uppercase",
                   marginBottom: 12,
@@ -255,7 +255,7 @@ export default function AboutPage() {
                   padding: "16px 20px",
                   background: "#FFF8F3",
                   borderRadius: 14,
-                  borderLeft: "4px solid #e11024",
+                  borderLeft: "4px solid #d40027",
                   borderTop: "1px solid #FFE4D1",
                   borderRight: "1px solid #FFE4D1",
                   borderBottom: "1px solid #FFE4D1",
@@ -297,8 +297,8 @@ export default function AboutPage() {
                   height: 52,
                   borderRadius: 14,
                   background: "#FFF0E5",
-                  color: "#e11024",
-                  border: "1px solid rgba(225, 16, 36, 0.2)",
+                  color: "#d40027",
+                  border: "1px solid rgba(212, 0, 39, 0.2)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -333,7 +333,7 @@ export default function AboutPage() {
                   width: 52,
                   height: 52,
                   borderRadius: 14,
-                  background: "#e11024",
+                  background: "#d40027",
                   color: "#FFFFFF",
                   display: "flex",
                   alignItems: "center",
@@ -366,7 +366,7 @@ export default function AboutPage() {
                 display: "inline-block",
                 background: "#FFF0E5",
                 color: "#ac081b",
-                border: "1px solid rgba(225, 16, 36, 0.2)",
+                border: "1px solid rgba(212, 0, 39, 0.2)",
                 fontSize: 12,
                 fontWeight: 800,
                 letterSpacing: "0.08em",
@@ -421,13 +421,13 @@ export default function AboutPage() {
                     height: 44,
                     borderRadius: 12,
                     background: "#FFF0E5",
-                    color: "#e11024",
-                    border: "1px solid rgba(225, 16, 36, 0.2)",
+                    color: "#d40027",
+                    border: "1px solid rgba(212, 0, 39, 0.2)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     marginBottom: 18,
-                    boxShadow: "0 2px 6px rgba(225, 16, 36, 0.1)",
+                    boxShadow: "0 2px 6px rgba(212, 0, 39, 0.1)",
                   }}
                 >
                   {item.icon}
@@ -453,7 +453,7 @@ export default function AboutPage() {
                 display: "inline-block",
                 background: "#FFF0E5",
                 color: "#ac081b",
-                border: "1px solid rgba(225, 16, 36, 0.25)",
+                border: "1px solid rgba(212, 0, 39, 0.25)",
                 fontSize: 12,
                 fontWeight: 800,
                 letterSpacing: "0.08em",
@@ -508,7 +508,7 @@ export default function AboutPage() {
                     width: 32,
                     height: 32,
                     borderRadius: 8,
-                    background: "#e11024",
+                    background: "#d40027",
                     color: "#FFFFFF",
                     display: "flex",
                     alignItems: "center",
@@ -541,8 +541,8 @@ export default function AboutPage() {
           <div
             style={{
               display: "inline-block",
-              background: "rgba(225, 16, 36, 0.2)",
-              color: "#e11024",
+              background: "rgba(212, 0, 39, 0.2)",
+              color: "#d40027",
               fontSize: 12,
               fontWeight: 800,
               letterSpacing: "0.08em",
@@ -573,14 +573,14 @@ export default function AboutPage() {
             <Link
               href="/products"
               style={{
-                background: "#e11024",
+                background: "#d40027",
                 color: "#FFFFFF",
                 fontSize: 14,
                 fontWeight: 800,
                 padding: "14px 32px",
                 borderRadius: 9999,
                 textDecoration: "none",
-                boxShadow: "0 4px 16px rgba(225, 16, 36, 0.35)",
+                boxShadow: "0 4px 16px rgba(212, 0, 39, 0.35)",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 8,

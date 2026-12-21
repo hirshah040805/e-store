@@ -62,14 +62,14 @@ export default async function ProductsPage({
             <a
               href="/contact"
               style={{
-                background: "#e11024",
+                background: "#d40027",
                 color: "#FFFFFF",
                 fontSize: 14,
                 fontWeight: 700,
                 padding: "14px 32px",
                 borderRadius: 9999,
                 textDecoration: "none",
-                boxShadow: "0 4px 14px rgba(225, 16, 36, 0.35)",
+                boxShadow: "0 4px 14px rgba(212, 0, 39, 0.35)",
               }}
             >
               Contact Support &rarr;

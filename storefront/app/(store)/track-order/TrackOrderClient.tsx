@@ -583,7 +583,7 @@ function OrderCard({
     <div
       style={{
         background: "#FFFFFF",
-        border: `1px solid ${open ? "#e11024" : "#E5E7EB"}`,
+        border: `1px solid ${open ? "#d40027" : "#E5E7EB"}`,
         borderRadius: 14,
         overflow: "hidden",
         transition: "border-color 0.2s ease, box-shadow 0.2s ease",
@@ -604,7 +604,7 @@ function OrderCard({
       >
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-            <span style={{ fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: "#e11024" }}>
+            <span style={{ fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: "#d40027" }}>
               {order.orderId}
             </span>
           </div>
@@ -694,7 +694,7 @@ function OrderCard({
                     href={order.trackingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "#e11024", fontWeight: 700, textDecoration: "underline" }}
+                    style={{ color: "#d40027", fontWeight: 700, textDecoration: "underline" }}
                   >
                     Track Parcel on Delhivery ↗
                   </a>
@@ -815,7 +815,7 @@ function OrderCard({
               style={{
                 padding: "9px 16px",
                 borderRadius: 8,
-                border: "1.5px solid #e11024",
+                border: "1.5px solid #d40027",
                 background: "#fff8f8",
                 color: "#ac081b",
                 fontSize: 13.5,
@@ -850,7 +850,7 @@ function OrderCard({
                 style={{
                   padding: "9px 18px",
                   borderRadius: 8,
-                  border: "1.5px solid #e11024",
+                  border: "1.5px solid #d40027",
                   background: "#fff8f8",
                   color: "#ac081b",
                   fontSize: 13.5,
@@ -1016,7 +1016,7 @@ export default function TrackOrderClient() {
             style={{
               fontSize: 12,
               fontWeight: 800,
-              color: "#e11024",
+              color: "#d40027",
               textTransform: "uppercase",
               letterSpacing: "0.08em",
               marginBottom: 10,
@@ -1050,7 +1050,7 @@ export default function TrackOrderClient() {
             }}
           >
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 20 }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="#e11024" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" width="56" height="56">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#d40027" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" width="56" height="56">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
               </svg>
@@ -1069,14 +1069,14 @@ export default function TrackOrderClient() {
                 alignItems: "center",
                 gap: 12,
                 padding: "14px 28px",
-                background: "#e11024",
+                background: "#d40027",
                 color: "#FFFFFF",
                 border: "none",
                 borderRadius: 12,
                 fontSize: 15,
                 fontWeight: 700,
                 cursor: "pointer",
-                boxShadow: "0 4px 16px rgba(225, 16, 36, 0.3)",
+                boxShadow: "0 4px 16px rgba(212, 0, 39, 0.3)",
               }}
             >
               <svg width="20" height="20" viewBox="0 0 48 48">
@@ -1207,7 +1207,7 @@ export default function TrackOrderClient() {
                   <div style={{ fontSize: 13, color: "#6B7280", fontWeight: 600 }}>
                     Showing {ordersPagination.startIndex}–{ordersPagination.endIndex} of {ordersPagination.total} order{ordersPagination.total !== 1 ? "s" : ""}
                   </div>
-                  <Link href="/wallet" style={{ fontSize: 13, fontWeight: 700, color: "#e11024", textDecoration: "none" }}>
+                  <Link href="/wallet" style={{ fontSize: 13, fontWeight: 700, color: "#d40027", textDecoration: "none" }}>
                     CLASPO Wallet &amp; Credits →
                   </Link>
                 </div>
@@ -1332,7 +1332,7 @@ export default function TrackOrderClient() {
                   ))}
                   <div style={{ borderTop: "1px solid #E5E7EB", paddingTop: 8, display: "flex", justifyContent: "space-between", fontSize: 13.5, fontWeight: 800, color: "#111827" }}>
                     <span>{isCancel ? "Eligible Wallet Refund Amount" : "Eligible Full-Order Return Amount"}</span>
-                    <span style={{ color: "#e11024" }}>
+                    <span style={{ color: "#d40027" }}>
                       {isCancel && !isPaid ? "₹0 (Unpaid COD)" : formatPrice(eligibleReturnAmount)}
                     </span>
                   </div>
@@ -1368,7 +1368,7 @@ export default function TrackOrderClient() {
                         type="button"
                         disabled={submittingReturn}
                         onClick={handleSubmitReturn}
-                        style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#e11024", color: "#FFFFFF", cursor: "pointer", fontWeight: 700 }}
+                        style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#d40027", color: "#FFFFFF", cursor: "pointer", fontWeight: 700 }}
                       >
                         {submittingReturn
                           ? "Submitting…"
@@ -1473,7 +1473,7 @@ export default function TrackOrderClient() {
                         setReturnError("")
                         setReviewStep(true)
                       }}
-                      style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#e11024", color: "#FFFFFF", cursor: "pointer", fontWeight: 700 }}
+                      style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#d40027", color: "#FFFFFF", cursor: "pointer", fontWeight: 700 }}
                     >
                       Review Request
                     </button>

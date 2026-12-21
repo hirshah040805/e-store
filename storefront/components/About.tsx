@@ -20,7 +20,7 @@ export default function About() {
               textTransform: "uppercase",
               padding: "6px 14px",
               borderRadius: "4px",
-              border: "1px solid rgba(225, 16, 36, 0.25)",
+              border: "1px solid rgba(212, 0, 39, 0.25)",
               marginBottom: 16,
             }}
           >
@@ -65,7 +65,7 @@ export default function About() {
                 border: "1px solid #E5E5E5",
               }}
             >
-              <div style={{ fontSize: 24, fontWeight: 900, color: "#e11024", marginBottom: 4 }}>
+              <div style={{ fontSize: 24, fontWeight: 900, color: "#d40027", marginBottom: 4 }}>
                 Smart Design
               </div>
               <div style={{ fontSize: 14, fontWeight: 700, color: "#17191C" }}>
@@ -84,7 +84,7 @@ export default function About() {
                 border: "1px solid #E5E5E5",
               }}
             >
-              <div style={{ fontSize: 24, fontWeight: 900, color: "#e11024", marginBottom: 4 }}>
+              <div style={{ fontSize: 24, fontWeight: 900, color: "#d40027", marginBottom: 4 }}>
                 Built for Use
               </div>
               <div style={{ fontSize: 14, fontWeight: 700, color: "#17191C" }}>
@@ -103,7 +103,7 @@ export default function About() {
                 border: "1px solid #E5E5E5",
               }}
             >
-              <div style={{ fontSize: 24, fontWeight: 900, color: "#e11024", marginBottom: 4 }}>
+              <div style={{ fontSize: 24, fontWeight: 900, color: "#d40027", marginBottom: 4 }}>
                 Accessible
               </div>
               <div style={{ fontSize: 14, fontWeight: 700, color: "#17191C" }}>
@@ -121,14 +121,14 @@ export default function About() {
               display: "inline-flex",
               alignItems: "center",
               gap: 8,
-              background: "#e11024",
+              background: "#d40027",
               color: "#FFFFFF",
               fontSize: 14,
               fontWeight: 700,
               padding: "13px 30px",
               borderRadius: "6px",
               textDecoration: "none",
-              boxShadow: "0 4px 14px rgba(225, 16, 36, 0.3)",
+              boxShadow: "0 4px 14px rgba(212, 0, 39, 0.3)",
               transition: "background 0.2s, transform 0.15s",
             }}
             onMouseEnter={e => {
@@ -136,7 +136,7 @@ export default function About() {
               e.currentTarget.style.transform = "translateY(-1px)"
             }}
             onMouseLeave={e => {
-              e.currentTarget.style.background = "#e11024"
+              e.currentTarget.style.background = "#d40027"
               e.currentTarget.style.transform = "translateY(0)"
             }}
           >

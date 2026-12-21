@@ -12,14 +12,14 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* CLASPO Reference Design System (Brand Red + White + Blush + Ink) */
-  --pop: #e11024;
+  --pop: #d40027;
   --ember: #ac081b;
   --ink: #211c1d;
   --blush: #fff8f8;
   --blush2: #fff4f5;
   --stage: #f4f4f4;
 
-  --claspo-orange: #e11024;
+  --claspo-orange: #d40027;
   --claspo-orange-dark: #ac081b;
   --claspo-orange-light: #fff4f5;
   --background: #ffffff;
@@ -28,7 +28,7 @@
   --text-secondary: #51463f;
   --charcoal: #211c1d;
   --border: #eadfe0;
-  --button-primary: #e11024;
+  --button-primary: #d40027;
   --button-primary-hover: #ac081b;
   --button-text: #ffffff;
 
@@ -40,7 +40,7 @@
   --border-color: #eadfe0;
   --dark-bg: #211c1d;
   --muted-bg: #fff4f5;
-  --button-bg: #e11024;
+  --button-bg: #d40027;
   --button-text: #ffffff;
 
   --bg: #ffffff;
@@ -48,23 +48,23 @@
   --bg3: #fff4f5;
   --bgDk: #211c1d;
   --bgDk2: #191817;
-  --hBg: rgba(225, 16, 36, 0.98);
+  --hBg: rgba(212, 0, 39, 0.98);
   --text: #211c1d;
   --text2: #51463f;
   --textM: #70625a;
   --inv: #ffffff;
-  --acc: #e11024;
+  --acc: #d40027;
   --accH: #ac081b;
   --bd: #eadfe0;
   --bdM: #e9dcd4;
   --sh: 0 2px 6px rgba(96, 34, 6, 0.08);
-  --shH: 0 10px 28px rgba(225, 16, 36, 0.14);
+  --shH: 0 10px 28px rgba(212, 0, 39, 0.14);
   --cBg: #ffffff;
   --r: 8px;
   --rL: 12px;
 
   /* Backward Compatibility Aliases */
-  --claspo-purple: #e11024;
+  --claspo-purple: #d40027;
   --claspo-purple-hover: #ac081b;
   --claspo-lavender: #fff4f5;
   --claspo-lavender-subtle: #fff8f8;
@@ -251,9 +251,9 @@ button {
 
 /* Primary: CLASPO Orange Button */
 .bp {
-  background: var(--button-primary, #e11024);
+  background: var(--button-primary, #d40027);
   color: var(--button-text, #ffffff);
-  border: 1px solid var(--button-primary, #e11024);
+  border: 1px solid var(--button-primary, #d40027);
   border-radius: 8px;
   font-weight: 700;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -263,14 +263,14 @@ button {
   background: var(--button-primary-hover, #ac081b);
   color: #ffffff;
   border-color: var(--button-primary-hover, #ac081b);
-  box-shadow: 0 4px 16px rgba(225, 16, 36, 0.3);
+  box-shadow: 0 4px 16px rgba(212, 0, 39, 0.3);
   transform: translateY(-1px);
 }
 
 [data-theme="dark"] .bp {
-  background: var(--button-primary, #e11024);
+  background: var(--button-primary, #d40027);
   color: #ffffff;
-  border-color: var(--button-primary, #e11024);
+  border-color: var(--button-primary, #d40027);
 }
 
 [data-theme="dark"] .bp:hover {
@@ -377,8 +377,8 @@ button {
 
 .bod:hover {
   background: var(--claspo-orange-light, #FFF0E5);
-  color: var(--claspo-orange, #e11024);
-  border-color: var(--claspo-orange, #e11024);
+  color: var(--claspo-orange, #d40027);
+  border-color: var(--claspo-orange, #d40027);
   transform: translateY(-1px);
 }
 
@@ -1226,8 +1226,8 @@ button {
 }
 
 .form-input:focus {
-  border-color: var(--claspo-orange, #e11024);
-  box-shadow: 0 0 0 3px rgba(225, 16, 36, 0.15);
+  border-color: var(--claspo-orange, #d40027);
+  box-shadow: 0 0 0 3px rgba(212, 0, 39, 0.15);
 }
 
 .form-input::placeholder {
@@ -1791,8 +1791,8 @@ body {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2.5px solid rgba(225, 16, 36, 0.22);
-  border-top-color: var(--pop, #e11024);
+  border: 2.5px solid rgba(212, 0, 39, 0.22);
+  border-top-color: var(--pop, #d40027);
   animation: claspoSpin 0.75s linear infinite;
   flex-shrink: 0;
 }
@@ -1849,7 +1849,7 @@ body {
   width: 100%;
   z-index: 40;
   background: #FFFFFF;
-  border-top: 2px solid #e11024;
+  border-top: 2px solid #d40027;
   box-shadow: 0 -8px 30px rgba(23, 25, 28, 0.14);
   padding: 14px 0 calc(14px + env(safe-area-inset-bottom, 0px));
   overflow: hidden;

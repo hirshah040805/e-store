@@ -796,7 +796,7 @@ export default function CheckoutClient() {
             contact: details.phone || "",
           },
           theme: {
-            color: "#e11024",
+            color: "#d40027",
           },
           handler: async function (response: RazorpayResponse) {
             await finalizePaidOrder(
@@ -1057,7 +1057,7 @@ export default function CheckoutClient() {
         email: active.email,
         contact: active.contact,
       },
-      theme: { color: "#e11024" },
+      theme: { color: "#d40027" },
       config: {
         display: {
           blocks: {
@@ -1179,7 +1179,7 @@ export default function CheckoutClient() {
             style={{
               display: "inline-block",
               background: "#FFF5EE",
-              color: "#e11024",
+              color: "#d40027",
               border: "1px solid #f5c2c7",
               fontSize: 11.5,
               fontWeight: 800,
@@ -1323,7 +1323,7 @@ export default function CheckoutClient() {
               padding: "16px 20px",
               borderRadius: 12,
               background: "#fff4f5",
-              border: "1.5px solid #e11024",
+              border: "1.5px solid #d40027",
               color: "#17191C",
             }}
           >
@@ -1334,7 +1334,7 @@ export default function CheckoutClient() {
               {priceChanges.map((c) => (
                 <li key={c.id}>
                   <strong>{c.name}</strong>: updated from {formatPrice(c.previousPrice)} to{" "}
-                  <strong style={{ color: "#e11024" }}>{formatPrice(c.newPrice)}</strong>.
+                  <strong style={{ color: "#d40027" }}>{formatPrice(c.newPrice)}</strong>.
                 </li>
               ))}
             </ul>
@@ -1345,7 +1345,7 @@ export default function CheckoutClient() {
                 padding: "9px 18px",
                 borderRadius: 8,
                 border: "none",
-                background: "#e11024",
+                background: "#d40027",
                 color: "#FFFFFF",
                 fontSize: 13.5,
                 fontWeight: 700,
@@ -1580,7 +1580,7 @@ export default function CheckoutClient() {
                       onClick={handleApplyCoupon}
                       disabled={couponLoading}
                       style={{
-                        background: "#e11024",
+                        background: "#d40027",
                         color: "#FFFFFF",
                         border: "none",
                         borderRadius: 6,
@@ -1629,7 +1629,7 @@ export default function CheckoutClient() {
                             setWalletInputAmount(String(maxApplicableWallet))
                           }
                         }}
-                        style={{ accentColor: "#e11024", width: 15, height: 15 }}
+                        style={{ accentColor: "#d40027", width: 15, height: 15 }}
                       />
                       <span>Apply wallet balance to this order</span>
                     </label>
@@ -1687,7 +1687,7 @@ export default function CheckoutClient() {
                   marginTop: 20,
                   padding: "12px 14px",
                   borderRadius: 10,
-                  border: "1.5px solid #e11024",
+                  border: "1.5px solid #d40027",
                   background: "#fff8f8",
                   display: "flex",
                   alignItems: "center",
@@ -1796,7 +1796,7 @@ export default function CheckoutClient() {
                 background: "#FFFFFF",
                 borderRadius: 16,
                 border: "1px solid #E5E7EB",
-                borderTop: "4px solid #e11024",
+                borderTop: "4px solid #d40027",
                 boxShadow: "0 24px 48px rgba(0,0,0,0.22)",
                 padding: "clamp(16px, 4vw, 24px)",
                 textAlign: "center",
@@ -1842,7 +1842,7 @@ export default function CheckoutClient() {
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div style={{ color: "#6B7280", fontSize: 11 }}>Payable Amount</div>
-                  <div style={{ fontWeight: 800, color: "#e11024", fontSize: 16 }}>
+                  <div style={{ fontWeight: 800, color: "#d40027", fontSize: 16 }}>
                     {formatPrice(qrSession.amount / 100)}
                   </div>
                 </div>
@@ -1921,7 +1921,7 @@ export default function CheckoutClient() {
                         padding: "10px 16px",
                         borderRadius: 8,
                         border: "none",
-                        background: "#e11024",
+                        background: "#d40027",
                         color: "#FFFFFF",
                         fontSize: 13.5,
                         fontWeight: 700,
@@ -1937,7 +1937,7 @@ export default function CheckoutClient() {
                         width: "100%",
                         padding: "10px 16px",
                         borderRadius: 8,
-                        border: "1px solid #e11024",
+                        border: "1px solid #d40027",
                         background: "#fff8f8",
                         color: "#ac081b",
                         fontSize: 13.5,
@@ -1961,7 +1961,7 @@ export default function CheckoutClient() {
                       padding: "10px 16px",
                       borderRadius: 8,
                       border: "none",
-                      background: "#e11024",
+                      background: "#d40027",
                       color: "#FFFFFF",
                       fontSize: 13.5,
                       fontWeight: 700,

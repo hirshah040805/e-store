@@ -19,7 +19,7 @@ interface ProductCardProps {
 function HeartIcon({ filled }: { filled: boolean }) {
   if (filled) {
     return (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="#e11024" stroke="#e11024" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="#d40027" stroke="#d40027" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
       </svg>
     )
@@ -178,7 +178,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       style={{
         background: "#ffffff",
         borderRadius: 12,
-        border: isHovered ? "1px solid #e11024" : "1px solid #eadfe0",
+        border: isHovered ? "1px solid #d40027" : "1px solid #eadfe0",
         overflow: "hidden",
         display: "flex",
         flexDirection: "column",
@@ -226,7 +226,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 position: "absolute",
                 top: 12,
                 left: 12,
-                background: outOfStock ? "#211c1d" : "#e11024",
+                background: outOfStock ? "#211c1d" : "#d40027",
                 color: "#ffffff",
                 fontSize: 11,
                 fontWeight: 700,
@@ -336,7 +336,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             style={{
               padding: "10px 16px",
               borderRadius: 6,
-              background: outOfStock ? "#f4f4f4" : added ? "#211c1d" : "#e11024",
+              background: outOfStock ? "#f4f4f4" : added ? "#211c1d" : "#d40027",
               color: outOfStock ? "#70625a" : "#ffffff",
               fontSize: 13.5,
               fontWeight: 700,

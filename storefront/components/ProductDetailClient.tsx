@@ -642,7 +642,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                             href={currentMedia.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{ color: "#e11024", fontWeight: 700, textDecoration: "underline", fontSize: 13.5 }}
+                            style={{ color: "#d40027", fontWeight: 700, textDecoration: "underline", fontSize: 13.5 }}
                           >
                             Open video directly ↗
                           </a>
@@ -756,7 +756,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                             <img src={item.thumbnail} alt="Video thumbnail" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                           ) : null}
                           <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <span style={{ color: "#FFFFFF", fontSize: 12, background: "#e11024", width: 24, height: 24, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <span style={{ color: "#FFFFFF", fontSize: 12, background: "#d40027", width: 24, height: 24, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
                               ▶
                             </span>
                           </div>
@@ -822,7 +822,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     fontWeight: 700,
                   }}
                 >
-                  <span style={{ color: "#e11024", letterSpacing: 1 }}>
+                  <span style={{ color: "#d40027", letterSpacing: 1 }}>
                     {"★".repeat(Math.round(reviewCount > 0 ? averageRating : 0))}
                     <span style={{ color: "#D1D5DB" }}>{"★".repeat(5 - Math.round(reviewCount > 0 ? averageRating : 0))}</span>
                   </span>
@@ -858,7 +858,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               <div style={{ marginBottom: 22, padding: "16px 20px", background: "#FAFAFA", border: "1px solid #E5E5E5", borderRadius: 10 }}>
                 {hasDiscount ? (
                   <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-                    <span style={{ color: "#e11024", fontSize: "34px", fontWeight: 900 }}>
+                    <span style={{ color: "#d40027", fontSize: "34px", fontWeight: 900 }}>
                       {formatPrice(activeDiscountPrice!)}
                     </span>
                     <span style={{ color: "#9CA3AF", fontSize: "20px", textDecoration: "line-through", fontWeight: 600 }}>
@@ -893,7 +893,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
                     <span style={{ fontSize: 13.5, fontWeight: 800, color: "#17191C" }}>
                       Pack Quantity:{" "}
-                      <span style={{ color: "#e11024" }}>
+                      <span style={{ color: "#d40027" }}>
                         {selectedPack ? selectedPack.label : "Unavailable"}
                       </span>
                     </span>
@@ -925,11 +925,11 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                             padding: 0,
                             borderRadius: 10,
                             overflow: "hidden",
-                            border: isSelected ? "2px solid #e11024" : "1px solid #D1D5DB",
+                            border: isSelected ? "2px solid #d40027" : "1px solid #D1D5DB",
                             background: "#FFFFFF",
                             cursor: isAvail ? "pointer" : "not-allowed",
                             opacity: isAvail ? 1 : 0.55,
-                            boxShadow: isSelected ? "0 0 0 3px rgba(225, 16, 36, 0.14)" : "none",
+                            boxShadow: isSelected ? "0 0 0 3px rgba(212, 0, 39, 0.14)" : "none",
                             transition: "all 0.15s ease",
                             fontFamily: "inherit",
                           }}
@@ -994,7 +994,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                       Available Colours
                     </span>
                     {selectedColor ? (
-                      <span style={{ fontSize: 12.5, fontWeight: 700, color: "#e11024" }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: "#d40027" }}>
                         Selected: {selectedColor.name}
                       </span>
                     ) : availableColors.length > 0 ? (
@@ -1021,7 +1021,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                             gap: 8,
                             padding: "8px 14px",
                             borderRadius: 8,
-                            border: isSelected ? "2px solid #e11024" : "1px solid #D1D5DB",
+                            border: isSelected ? "2px solid #d40027" : "1px solid #D1D5DB",
                             backgroundColor: isSelected ? "#FFF7F2" : isAvail ? "#FFFFFF" : "#F3F4F6",
                             cursor: isAvail ? "pointer" : "not-allowed",
                             opacity: isAvail ? 1 : 0.55,
@@ -1042,7 +1042,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                                 setQuantity(Math.max(1, c.stock))
                               }
                             }}
-                            style={{ accentColor: "#e11024", margin: 0, cursor: isAvail ? "pointer" : "not-allowed" }}
+                            style={{ accentColor: "#d40027", margin: 0, cursor: isAvail ? "pointer" : "not-allowed" }}
                           />
                           <span
                             style={{
@@ -1123,13 +1123,13 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     height: 46,
                     padding: "0 22px",
                     borderRadius: 9,
-                    background: isInactive || isOutOfStock ? "#F3F4F6" : "#e11024",
+                    background: isInactive || isOutOfStock ? "#F3F4F6" : "#d40027",
                     color: isInactive || isOutOfStock ? "#9CA3AF" : "#FFFFFF",
                     border: "none",
                     fontWeight: 700,
                     fontSize: 14.5,
                     cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",
-                    boxShadow: isInactive || isOutOfStock ? "none" : "0 4px 14px rgba(225, 16, 36, 0.25)",
+                    boxShadow: isInactive || isOutOfStock ? "none" : "0 4px 14px rgba(212, 0, 39, 0.25)",
                     transition: "background 0.2s ease",
                   }}
                 >
@@ -1188,7 +1188,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     fontWeight: 800,
                     textTransform: "uppercase",
                     letterSpacing: "0.08em",
-                    color: "#e11024",
+                    color: "#d40027",
                     marginBottom: 10,
                   }}
                 >
@@ -1253,7 +1253,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     style={{
                       padding: "16px 28px",
                       border: "none",
-                      borderBottom: isActive ? "3px solid #e11024" : "3px solid transparent",
+                      borderBottom: isActive ? "3px solid #d40027" : "3px solid transparent",
                       background: isActive ? "#FFFFFF" : "transparent",
                       color: isActive ? "#17191C" : "#E5E7EB",
                       fontSize: 14.5,
@@ -1308,7 +1308,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                                 width: 32,
                                 height: 32,
                                 borderRadius: "50%",
-                                background: "#e11024",
+                                background: "#d40027",
                                 color: "#FFFFFF",
                                 fontSize: 14,
                                 fontWeight: 800,
@@ -1405,7 +1405,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                           {reviewCount > 0 ? averageRating.toFixed(1) : "—"}
                         </div>
                         <div>
-                          <div style={{ color: "#e11024", fontSize: 15, letterSpacing: 1.5 }}>
+                          <div style={{ color: "#d40027", fontSize: 15, letterSpacing: 1.5 }}>
                             {"★".repeat(Math.round(averageRating || 0))}
                             <span style={{ color: "#D1D5DB" }}>{"★".repeat(5 - Math.round(averageRating || 0))}</span>
                           </div>
@@ -1463,7 +1463,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                           }}
                         >
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                            <div style={{ color: "#e11024", fontSize: 15, letterSpacing: 1.5 }}>
+                            <div style={{ color: "#d40027", fontSize: 15, letterSpacing: 1.5 }}>
                               {"★".repeat(rev.rating)}
                               <span style={{ color: "#D1D5DB" }}>{"★".repeat(5 - rev.rating)}</span>
                             </div>
@@ -1595,7 +1595,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                                 fontSize: 28,
                                 lineHeight: 1,
                                 padding: "2px 4px",
-                                color: star <= reviewRating ? "#e11024" : "#D1D5DB",
+                                color: star <= reviewRating ? "#d40027" : "#D1D5DB",
                               }}
                             >
                               ★
@@ -1775,7 +1775,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "#747474" }}>
                   Subtotal
                 </div>
-                <div style={{ fontSize: 22, fontWeight: 900, color: "#e11024" }}>
+                <div style={{ fontSize: 22, fontWeight: 900, color: "#d40027" }}>
                   {totalSubtotal > 0 ? formatPrice(totalSubtotal) : "Contact for price"}
                 </div>
               </div>
@@ -1789,9 +1789,9 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 style={{
                   padding: "13px 24px",
                   borderRadius: 8,
-                  background: isInactive || isOutOfStock ? "#F5F5F5" : "#e11024",
+                  background: isInactive || isOutOfStock ? "#F5F5F5" : "#d40027",
                   color: isInactive || isOutOfStock ? "#747474" : "#FFFFFF",
-                  border: isInactive || isOutOfStock ? "1px solid #E5E5E5" : "1px solid #e11024",
+                  border: isInactive || isOutOfStock ? "1px solid #E5E5E5" : "1px solid #d40027",
                   fontWeight: 700,
                   fontSize: 14.5,
                   cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",
@@ -1969,7 +1969,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#747474" }}>
                   Subtotal
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 900, color: "#e11024" }}>
+                <div style={{ fontSize: 20, fontWeight: 900, color: "#d40027" }}>
                   {totalSubtotal > 0 ? formatPrice(totalSubtotal) : "Contact for price"}
                 </div>
               </div>
@@ -1984,9 +1984,9 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 style={{
                   padding: "12px 22px",
                   borderRadius: 8,
-                  background: isInactive || isOutOfStock ? "#F5F5F5" : "#e11024",
+                  background: isInactive || isOutOfStock ? "#F5F5F5" : "#d40027",
                   color: isInactive || isOutOfStock ? "#747474" : "#FFFFFF",
-                  border: isInactive || isOutOfStock ? "1px solid #E5E5E5" : "1px solid #e11024",
+                  border: isInactive || isOutOfStock ? "1px solid #E5E5E5" : "1px solid #d40027",
                   fontWeight: 700,
                   fontSize: 14,
                   cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",

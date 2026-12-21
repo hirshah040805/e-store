@@ -112,13 +112,13 @@ export default function ForgotPasswordClient() {
                 style={{
                   display: "inline-block",
                   padding: "12px 28px",
-                  background: "#e11024",
+                  background: "#d40027",
                   color: "#FFFFFF",
                   fontWeight: 700,
                   fontSize: 14,
                   borderRadius: 8,
                   textDecoration: "none",
-                  boxShadow: "0 4px 12px rgba(225, 16, 36, 0.25)",
+                  boxShadow: "0 4px 12px rgba(212, 0, 39, 0.25)",
                 }}
               >
                 Return to Login
@@ -144,7 +144,7 @@ export default function ForgotPasswordClient() {
 
               <div>
                 <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#17191C", marginBottom: 6 }}>
-                  Email Address <span style={{ color: "#e11024" }}>*</span>
+                  Email Address <span style={{ color: "#d40027" }}>*</span>
                 </label>
                 <input
                   type="email"
@@ -171,19 +171,19 @@ export default function ForgotPasswordClient() {
                 style={{
                   width: "100%",
                   padding: "14px",
-                  background: "#e11024",
+                  background: "#d40027",
                   color: "#FFFFFF",
                   fontSize: 15,
                   fontWeight: 800,
                   borderRadius: 10,
                   border: "none",
                   cursor: loading ? "not-allowed" : "pointer",
-                  boxShadow: "0 4px 14px rgba(225, 16, 36, 0.3)",
+                  boxShadow: "0 4px 14px rgba(212, 0, 39, 0.3)",
                   transition: "all 0.2s",
                   opacity: loading ? 0.7 : 1,
                 }}
                 onMouseEnter={(e) => !loading && (e.currentTarget.style.background = "#ac081b")}
-                onMouseLeave={(e) => !loading && (e.currentTarget.style.background = "#e11024")}
+                onMouseLeave={(e) => !loading && (e.currentTarget.style.background = "#d40027")}
               >
                 {loading ? "Sending Reset Link…" : "Send Reset Link"}
               </button>
@@ -192,7 +192,7 @@ export default function ForgotPasswordClient() {
 
           <div style={{ textAlign: "center", marginTop: 28, paddingTop: 20, borderTop: "1px solid #E5E5E5", fontSize: 14, color: "#747474" }}>
             Remembered your password?{" "}
-            <Link href="/login" style={{ color: "#e11024", fontWeight: 800, textDecoration: "none" }}>
+            <Link href="/login" style={{ color: "#d40027", fontWeight: 800, textDecoration: "none" }}>
               Back to Login &rarr;
             </Link>
           </div>
@@ -262,14 +262,14 @@ export default function ForgotPasswordClient() {
               style={{
                 width: "100%",
                 padding: "13px 24px",
-                background: "#e11024",
+                background: "#d40027",
                 color: "#FFFFFF",
                 fontWeight: 700,
                 fontSize: 14.5,
                 borderRadius: 8,
                 border: "none",
                 cursor: "pointer",
-                boxShadow: "0 4px 14px rgba(225, 16, 36, 0.3)",
+                boxShadow: "0 4px 14px rgba(212, 0, 39, 0.3)",
               }}
             >
               Try Again

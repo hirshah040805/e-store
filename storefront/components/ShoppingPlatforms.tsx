@@ -83,7 +83,7 @@ export default function ShoppingPlatforms() {
               textTransform: "uppercase",
               padding: "6px 14px",
               borderRadius: "4px",
-              border: "1px solid rgba(225, 16, 36, 0.25)",
+              border: "1px solid rgba(212, 0, 39, 0.25)",
               marginBottom: "12px",
             }}
           >
@@ -133,9 +133,9 @@ export default function ShoppingPlatforms() {
                 boxShadow: "0 2px 8px rgba(0, 0, 0, 0.03)",
               }}
               onMouseEnter={e => {
-                e.currentTarget.style.borderColor = "#e11024"
+                e.currentTarget.style.borderColor = "#d40027"
                 e.currentTarget.style.transform = "translateY(-3px)"
-                e.currentTarget.style.boxShadow = "0 8px 24px rgba(225, 16, 36, 0.12)"
+                e.currentTarget.style.boxShadow = "0 8px 24px rgba(212, 0, 39, 0.12)"
               }}
               onMouseLeave={e => {
                 e.currentTarget.style.borderColor = "#E5E5E5"
@@ -192,7 +192,7 @@ export default function ShoppingPlatforms() {
                   gap: "6px",
                   fontSize: "13px",
                   fontWeight: 700,
-                  color: "#e11024",
+                  color: "#d40027",
                 }}
               >
                 <span>Connect via {platform.name}</span>

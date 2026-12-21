@@ -58,7 +58,7 @@ export default function FaqSection() {
               style={{
                 fontSize: 14.5,
                 fontWeight: 700,
-                color: "#e11024",
+                color: "#d40027",
                 textDecoration: "underline",
                 textUnderlineOffset: "4px",
               }}

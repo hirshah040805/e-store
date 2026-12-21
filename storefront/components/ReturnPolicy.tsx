@@ -44,7 +44,7 @@ export default function ReturnPolicy({ variant = "full" }: { variant?: "full" | 
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
         <div style={{ background: "#FAFAFA", border: "1px solid #E5E5E5", borderRadius: 12, padding: 20 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "#e11024", textTransform: "uppercase", marginBottom: 6 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "#d40027", textTransform: "uppercase", marginBottom: 6 }}>
             1. Eligibility &amp; Return Period
           </div>
           <p style={{ margin: 0, fontSize: 14, color: "#374151", lineHeight: 1.6 }}>
@@ -58,7 +58,7 @@ export default function ReturnPolicy({ variant = "full" }: { variant?: "full" | 
         </div>
 
         <div style={{ background: "#FAFAFA", border: "1px solid #E5E5E5", borderRadius: 12, padding: 20 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "#e11024", textTransform: "uppercase", marginBottom: 6 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "#d40027", textTransform: "uppercase", marginBottom: 6 }}>
             2. Full Order Returns Only
           </div>
           <p style={{ margin: 0, fontSize: 14, color: "#374151", lineHeight: 1.6 }}>
@@ -67,7 +67,7 @@ export default function ReturnPolicy({ variant = "full" }: { variant?: "full" | 
         </div>
 
         <div style={{ background: "#FAFAFA", border: "1px solid #E5E5E5", borderRadius: 12, padding: 20 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "#e11024", textTransform: "uppercase", marginBottom: 6 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "#d40027", textTransform: "uppercase", marginBottom: 6 }}>
             3. Approval &amp; Verification
           </div>
           <p style={{ margin: 0, fontSize: 14, color: "#374151", lineHeight: 1.6 }}>
@@ -77,7 +77,7 @@ export default function ReturnPolicy({ variant = "full" }: { variant?: "full" | 
         </div>
 
         <div style={{ background: "#FAFAFA", border: "1px solid #E5E5E5", borderRadius: 12, padding: 20 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "#e11024", textTransform: "uppercase", marginBottom: 6 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "#d40027", textTransform: "uppercase", marginBottom: 6 }}>
             4. CLASPO Wallet Credit
           </div>
           <p style={{ margin: 0, fontSize: 14, color: "#374151", lineHeight: 1.6 }}>

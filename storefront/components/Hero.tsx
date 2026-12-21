@@ -307,7 +307,7 @@ export default function Hero({
                 <Link
                   href="/products"
                   style={{
-                    background: "#e11024",
+                    background: "#d40027",
                     color: "#ffffff",
                     padding: "13px 26px",
                     borderRadius: 6,
@@ -338,7 +338,7 @@ export default function Hero({
               <Link
                 href={currentProductHref}
                 style={{
-                  background: "#e11024",
+                  background: "#d40027",
                   color: "#ffffff",
                   padding: "13px 28px",
                   borderRadius: 6,
@@ -377,7 +377,7 @@ export default function Hero({
                 width: activeSlide === idx ? 26 : 8,
                 height: 8,
                 borderRadius: 9999,
-                background: activeSlide === idx ? "#e11024" : "rgba(33, 28, 29, 0.25)",
+                background: activeSlide === idx ? "#d40027" : "rgba(33, 28, 29, 0.25)",
                 transition: "all 0.25s ease",
               }}
             />

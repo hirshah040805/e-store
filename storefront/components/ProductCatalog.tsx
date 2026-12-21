@@ -150,15 +150,15 @@ export default function ProductCatalog({
               borderRadius: 9999,
               fontSize: 13.5,
               fontWeight: 700,
-              border: resolvedCategoryName === "all" ? "1.5px solid #e11024" : "1px solid #eadfe0",
-              background: resolvedCategoryName === "all" ? "#e11024" : "#FFFFFF",
+              border: resolvedCategoryName === "all" ? "1.5px solid #d40027" : "1px solid #eadfe0",
+              background: resolvedCategoryName === "all" ? "#d40027" : "#FFFFFF",
               color: resolvedCategoryName === "all" ? "#FFFFFF" : "#211c1d",
               cursor: "pointer",
               transition: "all 0.18s ease",
               display: "inline-flex",
               alignItems: "center",
               gap: 8,
-              boxShadow: resolvedCategoryName === "all" ? "0 4px 12px rgba(225, 16, 36, 0.22)" : "0 1px 2px rgba(0,0,0,0.03)",
+              boxShadow: resolvedCategoryName === "all" ? "0 4px 12px rgba(212, 0, 39, 0.22)" : "0 1px 2px rgba(0,0,0,0.03)",
             }}
           >
             <span>All Products</span>
@@ -190,15 +190,15 @@ export default function ProductCatalog({
                   borderRadius: 9999,
                   fontSize: 13.5,
                   fontWeight: 700,
-                  border: active ? "1.5px solid #e11024" : "1px solid #eadfe0",
-                  background: active ? "#e11024" : "#FFFFFF",
+                  border: active ? "1.5px solid #d40027" : "1px solid #eadfe0",
+                  background: active ? "#d40027" : "#FFFFFF",
                   color: active ? "#FFFFFF" : "#211c1d",
                   cursor: "pointer",
                   transition: "all 0.18s ease",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 8,
-                  boxShadow: active ? "0 4px 12px rgba(225, 16, 36, 0.22)" : "0 1px 2px rgba(0,0,0,0.03)",
+                  boxShadow: active ? "0 4px 12px rgba(212, 0, 39, 0.22)" : "0 1px 2px rgba(0,0,0,0.03)",
                 }}
               >
                 <span>{cat.name}</span>
@@ -255,8 +255,8 @@ export default function ProductCatalog({
               transition: "border-color 0.2s, box-shadow 0.2s",
             }}
             onFocus={(e) => {
-              e.target.style.borderColor = "#e11024"
-              e.target.style.boxShadow = "0 0 0 3px rgba(225, 16, 36, 0.12)"
+              e.target.style.borderColor = "#d40027"
+              e.target.style.boxShadow = "0 0 0 3px rgba(212, 0, 39, 0.12)"
               e.target.style.background = "#FFFFFF"
             }}
             onBlur={(e) => {
@@ -315,7 +315,7 @@ export default function ProductCatalog({
               style={{
                 fontSize: 12.5,
                 fontWeight: 700,
-                color: "#e11024",
+                color: "#d40027",
                 background: "#fff4f5",
                 border: "1px solid #eadfe0",
                 borderRadius: 6,
@@ -391,7 +391,7 @@ export default function ProductCatalog({
               height: 60,
               borderRadius: "50%",
               background: "#fff4f5",
-              color: "#e11024",
+              color: "#d40027",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -418,7 +418,7 @@ export default function ProductCatalog({
             onClick={handleResetFilters}
             type="button"
             style={{
-              background: "#e11024",
+              background: "#d40027",
               color: "#FFFFFF",
               border: "none",
               borderRadius: 8,

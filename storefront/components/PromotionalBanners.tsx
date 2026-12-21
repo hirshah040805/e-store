@@ -37,7 +37,7 @@ export default function PromotionalBanners() {
         {/* ── Main Orange Feature Promotional Banner ── */}
         <div
           style={{
-            background: "linear-gradient(135deg, #e11024 0%, #ac081b 100%)",
+            background: "linear-gradient(135deg, #d40027 0%, #ac081b 100%)",
             borderRadius: 16,
             padding: "54px 48px",
             color: "#FFFFFF",
@@ -45,7 +45,7 @@ export default function PromotionalBanners() {
             gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))",
             gap: 40,
             alignItems: "center",
-            boxShadow: "0 10px 30px rgba(225, 16, 36, 0.25)",
+            boxShadow: "0 10px 30px rgba(212, 0, 39, 0.25)",
             marginBottom: 40,
             position: "relative",
             overflow: "hidden",
@@ -227,9 +227,9 @@ export default function PromotionalBanners() {
                 transition: "transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease",
               }}
               onMouseEnter={e => {
-                e.currentTarget.style.borderColor = "#e11024"
+                e.currentTarget.style.borderColor = "#d40027"
                 e.currentTarget.style.transform = "translateY(-3px)"
-                e.currentTarget.style.boxShadow = "0 8px 24px rgba(225, 16, 36, 0.1)"
+                e.currentTarget.style.boxShadow = "0 8px 24px rgba(212, 0, 39, 0.1)"
               }}
               onMouseLeave={e => {
                 e.currentTarget.style.borderColor = promo.borderColor
@@ -241,7 +241,7 @@ export default function PromotionalBanners() {
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
                   <span
                     style={{
-                      background: "#e11024",
+                      background: "#d40027",
                       color: "#FFFFFF",
                       fontSize: 11,
                       fontWeight: 800,
@@ -249,7 +249,7 @@ export default function PromotionalBanners() {
                       textTransform: "uppercase",
                       padding: "4px 10px",
                       borderRadius: 4,
-                      boxShadow: "0 2px 6px rgba(225, 16, 36, 0.3)",
+                      boxShadow: "0 2px 6px rgba(212, 0, 39, 0.3)",
                     }}
                   >
                     {promo.tag}
@@ -258,7 +258,7 @@ export default function PromotionalBanners() {
                     style={{
                       background: "#FFF0E5",
                       color: "#ac081b",
-                      border: "1px solid rgba(225, 16, 36, 0.25)",
+                      border: "1px solid rgba(212, 0, 39, 0.25)",
                       fontSize: 12,
                       fontWeight: 700,
                       padding: "4px 10px",
@@ -312,7 +312,7 @@ export default function PromotionalBanners() {
                       transition: "background 0.2s, transform 0.15s",
                     }}
                     onMouseEnter={e => {
-                      e.currentTarget.style.background = "#e11024"
+                      e.currentTarget.style.background = "#d40027"
                     }}
                     onMouseLeave={e => {
                       e.currentTarget.style.background = "#17191C"
@@ -373,9 +373,9 @@ export default function PromotionalBanners() {
                 width: 48,
                 height: 48,
                 borderRadius: 8,
-                background: "rgba(225, 16, 36, 0.15)",
-                border: "1px solid rgba(225, 16, 36, 0.3)",
-                color: "#e11024",
+                background: "rgba(212, 0, 39, 0.15)",
+                border: "1px solid rgba(212, 0, 39, 0.3)",
+                color: "#d40027",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -390,7 +390,7 @@ export default function PromotionalBanners() {
               </svg>
             </div>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "#e11024" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "#d40027" }}>
                 Free Shipping Available
               </div>
               <div style={{ fontSize: 18, fontWeight: 800, marginTop: 2 }}>
@@ -403,7 +403,7 @@ export default function PromotionalBanners() {
             <Link
               href="/products"
               style={{
-                background: "#e11024",
+                background: "#d40027",
                 color: "#FFFFFF",
                 fontWeight: 700,
                 fontSize: 14,
@@ -413,14 +413,14 @@ export default function PromotionalBanners() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 8,
-                boxShadow: "0 2px 10px rgba(225, 16, 36, 0.35)",
+                boxShadow: "0 2px 10px rgba(212, 0, 39, 0.35)",
                 transition: "background 0.2s, transform 0.15s",
               }}
               onMouseEnter={e => {
                 e.currentTarget.style.background = "#ac081b"
               }}
               onMouseLeave={e => {
-                e.currentTarget.style.background = "#e11024"
+                e.currentTarget.style.background = "#d40027"
               }}
             >
               Browse All Products

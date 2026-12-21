@@ -236,7 +236,7 @@ export default function AccountClient() {
                 height: 64,
                 borderRadius: "50%",
                 background: "#FFF0E5",
-                color: "#e11024",
+                color: "#d40027",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -260,7 +260,7 @@ export default function AccountClient() {
                     padding: "3px 10px",
                     borderRadius: 9999,
                     background: "#FFF0E5",
-                    color: "#e11024",
+                    color: "#d40027",
                   }}
                 >
                   Verified Customer
@@ -321,7 +321,7 @@ export default function AccountClient() {
           >
             <div style={{ fontSize: 12, fontWeight: 700, color: "#747474", textTransform: "uppercase" }}>My Orders</div>
             <div style={{ fontSize: 26, fontWeight: 900, color: "#17191C", marginTop: 6 }}>{ordersPagination.total}</div>
-            <div style={{ fontSize: 12, color: "#e11024", fontWeight: 700, marginTop: 4 }}>View history &rarr;</div>
+            <div style={{ fontSize: 12, color: "#d40027", fontWeight: 700, marginTop: 4 }}>View history &rarr;</div>
           </div>
 
           <Link
@@ -337,7 +337,7 @@ export default function AccountClient() {
           >
             <div style={{ fontSize: 12, fontWeight: 700, color: "#747474", textTransform: "uppercase" }}>Shopping Cart</div>
             <div style={{ fontSize: 26, fontWeight: 900, color: "#17191C", marginTop: 6 }}>{totalItems} items</div>
-            <div style={{ fontSize: 12, color: "#e11024", fontWeight: 700, marginTop: 4 }}>Subtotal: {formatPrice(subtotal)} &rarr;</div>
+            <div style={{ fontSize: 12, color: "#d40027", fontWeight: 700, marginTop: 4 }}>Subtotal: {formatPrice(subtotal)} &rarr;</div>
           </Link>
 
           <Link
@@ -353,7 +353,7 @@ export default function AccountClient() {
           >
             <div style={{ fontSize: 12, fontWeight: 700, color: "#747474", textTransform: "uppercase" }}>Wishlist Saved</div>
             <div style={{ fontSize: 26, fontWeight: 900, color: "#17191C", marginTop: 6 }}>{wishlistCount} items</div>
-            <div style={{ fontSize: 12, color: "#e11024", fontWeight: 700, marginTop: 4 }}>Browse products &rarr;</div>
+            <div style={{ fontSize: 12, color: "#d40027", fontWeight: 700, marginTop: 4 }}>Browse products &rarr;</div>
           </Link>
 
           <Link
@@ -369,7 +369,7 @@ export default function AccountClient() {
           >
             <div style={{ fontSize: 12, fontWeight: 700, color: "#747474", textTransform: "uppercase" }}>Live Shipment</div>
             <div style={{ fontSize: 18, fontWeight: 900, color: "#17191C", marginTop: 10 }}>Track Orders</div>
-            <div style={{ fontSize: 12, color: "#e11024", fontWeight: 700, marginTop: 8 }}>Real-time updates &rarr;</div>
+            <div style={{ fontSize: 12, color: "#d40027", fontWeight: 700, marginTop: 8 }}>Real-time updates &rarr;</div>
           </Link>
         </div>
 
@@ -396,7 +396,7 @@ export default function AccountClient() {
                 borderRadius: 10,
                 border: "none",
                 background: activeTab === "profile" ? "#FFF0E5" : "transparent",
-                color: activeTab === "profile" ? "#e11024" : "#17191C",
+                color: activeTab === "profile" ? "#d40027" : "#17191C",
                 fontWeight: activeTab === "profile" ? 800 : 600,
                 fontSize: 14,
                 cursor: "pointer",
@@ -417,7 +417,7 @@ export default function AccountClient() {
                 borderRadius: 10,
                 border: "none",
                 background: activeTab === "orders" ? "#FFF0E5" : "transparent",
-                color: activeTab === "orders" ? "#e11024" : "#17191C",
+                color: activeTab === "orders" ? "#d40027" : "#17191C",
                 fontWeight: activeTab === "orders" ? 800 : 600,
                 fontSize: 14,
                 cursor: "pointer",
@@ -439,7 +439,7 @@ export default function AccountClient() {
                   borderRadius: 10,
                   border: "none",
                   background: activeTab === "password" ? "#FFF0E5" : "transparent",
-                  color: activeTab === "password" ? "#e11024" : "#17191C",
+                  color: activeTab === "password" ? "#d40027" : "#17191C",
                   fontWeight: activeTab === "password" ? 800 : 600,
                   fontSize: 14,
                   cursor: "pointer",
@@ -589,14 +589,14 @@ export default function AccountClient() {
                     style={{
                       alignSelf: "flex-start",
                       padding: "12px 28px",
-                      background: "#e11024",
+                      background: "#d40027",
                       color: "#FFFFFF",
                       borderRadius: 10,
                       fontWeight: 800,
                       fontSize: 14,
                       border: "none",
                       cursor: profileSaving ? "not-allowed" : "pointer",
-                      boxShadow: "0 4px 12px rgba(225, 16, 36, 0.25)",
+                      boxShadow: "0 4px 12px rgba(212, 0, 39, 0.25)",
                     }}
                   >
                     {profileSaving ? "Saving…" : "Save Changes"}
@@ -631,7 +631,7 @@ export default function AccountClient() {
                       style={{
                         display: "inline-block",
                         padding: "12px 24px",
-                        background: "#e11024",
+                        background: "#d40027",
                         color: "#FFFFFF",
                         borderRadius: 8,
                         fontWeight: 700,
@@ -694,7 +694,7 @@ export default function AccountClient() {
                                     ? "#6D28D9"
                                     : o.status === "Accepted"
                                     ? "#047857"
-                                    : "#e11024",
+                                    : "#d40027",
                               }}
                             >
                               {o.status}
@@ -840,14 +840,14 @@ export default function AccountClient() {
                     style={{
                       alignSelf: "flex-start",
                       padding: "12px 28px",
-                      background: "#e11024",
+                      background: "#d40027",
                       color: "#FFFFFF",
                       borderRadius: 10,
                       fontWeight: 800,
                       fontSize: 14,
                       border: "none",
                       cursor: passSaving ? "not-allowed" : "pointer",
-                      boxShadow: "0 4px 12px rgba(225, 16, 36, 0.25)",
+                      boxShadow: "0 4px 12px rgba(212, 0, 39, 0.25)",
                     }}
                   >
                     {passSaving ? "Updating…" : "Update Password"}

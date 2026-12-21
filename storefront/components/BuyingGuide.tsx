@@ -95,7 +95,7 @@ export default function BuyingGuide() {
                 borderRadius: 6,
                 fontSize: 13.5,
                 fontWeight: 700,
-                background: tab === "cleaning" ? "#e11024" : "#fff4f5",
+                background: tab === "cleaning" ? "#d40027" : "#fff4f5",
                 color: tab === "cleaning" ? "#ffffff" : "#211c1d",
               }}
             >
@@ -109,7 +109,7 @@ export default function BuyingGuide() {
                 borderRadius: 6,
                 fontSize: 13.5,
                 fontWeight: 700,
-                background: tab === "storage" ? "#e11024" : "#fff4f5",
+                background: tab === "storage" ? "#d40027" : "#fff4f5",
                 color: tab === "storage" ? "#ffffff" : "#211c1d",
               }}
             >
@@ -163,7 +163,7 @@ export default function BuyingGuide() {
               <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 8, margin: 0, padding: 0 }}>
                 {card.points.map((pt) => (
                   <li key={pt} style={{ fontSize: 14, color: "#51463f", display: "flex", gap: 8, alignItems: "flex-start" }}>
-                    <span style={{ color: "#e11024", fontWeight: 800 }}>•</span>
+                    <span style={{ color: "#d40027", fontWeight: 800 }}>•</span>
                     <span>{pt}</span>
                   </li>
                 ))}

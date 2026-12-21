@@ -14,7 +14,7 @@ interface ClaspoLoaderProps {
 }
 
 const ORBIT_DOTS = [
-  { cx: 250, cy: 85, color: "#e11024", delay: "0.0s" },
+  { cx: 250, cy: 85, color: "#d40027", delay: "0.0s" },
   { cx: 349.92, cy: 117.47, color: "#eb2438", delay: "0.3s" },
   { cx: 411.68, cy: 202.47, color: "#f23b4d", delay: "0.6s" },
   { cx: 411.68, cy: 307.53, color: "#f75262", delay: "0.9s" },
@@ -61,7 +61,7 @@ export default function ClaspoLoader({
           {/* Bag Body Brand Red Gradient */}
           <linearGradient id="claspoBagGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#ff4d5e" />
-            <stop offset="55%" stopColor="#e11024" />
+            <stop offset="55%" stopColor="#d40027" />
             <stop offset="100%" stopColor="#ac081b" />
           </linearGradient>
 
@@ -74,7 +74,7 @@ export default function ClaspoLoader({
           {/* Falling Heart Crimson Radial Gradient */}
           <radialGradient id="claspoHeartGrad" cx="35%" cy="35%" r="65%">
             <stop offset="0%" stopColor="#ff8593" />
-            <stop offset="100%" stopColor="#e11024" />
+            <stop offset="100%" stopColor="#d40027" />
           </radialGradient>
 
           {/* Falling Star Warm Gold Radial Gradient */}

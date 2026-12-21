@@ -462,7 +462,7 @@ export default function SignupClient() {
             {/* Full Name */}
             <div>
               <label htmlFor="signup-fullname" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#17191C", marginBottom: 6 }}>
-                Full Name <span style={{ color: "#e11024" }}>*</span>
+                Full Name <span style={{ color: "#d40027" }}>*</span>
               </label>
               <input
                 id="signup-fullname"
@@ -490,7 +490,7 @@ export default function SignupClient() {
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 8, flexWrap: "wrap" }}>
                 <label htmlFor="signup-email" style={{ fontSize: 13, fontWeight: 700, color: "#17191C" }}>
-                  Email Address <span style={{ color: "#e11024" }}>*</span>
+                  Email Address <span style={{ color: "#d40027" }}>*</span>
                 </label>
                 {(() => {
                   const statusMeta =
@@ -578,7 +578,7 @@ export default function SignupClient() {
                       padding: "0 16px",
                       borderRadius: 10,
                       border: "none",
-                      background: "#e11024",
+                      background: "#d40027",
                       color: "#FFFFFF",
                       fontSize: 13,
                       fontWeight: 700,
@@ -680,7 +680,7 @@ export default function SignupClient() {
             {/* Password */}
             <div>
               <label htmlFor="signup-password" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#17191C", marginBottom: 6 }}>
-                Password <span style={{ color: "#e11024" }}>*</span>
+                Password <span style={{ color: "#d40027" }}>*</span>
               </label>
               <div style={{ position: "relative" }}>
                 <input
@@ -756,7 +756,7 @@ export default function SignupClient() {
                         padding: "4px 10px",
                         borderRadius: 6,
                         border: "none",
-                        background: "#e11024",
+                        background: "#d40027",
                         color: "#FFFFFF",
                         fontSize: 11.5,
                         fontWeight: 700,
@@ -810,7 +810,7 @@ export default function SignupClient() {
             {/* Confirm Password */}
             <div>
               <label htmlFor="signup-confirm-password" style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#17191C", marginBottom: 6 }}>
-                Confirm Password <span style={{ color: "#e11024" }}>*</span>
+                Confirm Password <span style={{ color: "#d40027" }}>*</span>
               </label>
               <div style={{ position: "relative" }}>
                 <input
@@ -864,15 +864,15 @@ export default function SignupClient() {
                 checked={form.terms}
                 onChange={handleChange}
                 required
-                style={{ width: 18, height: 18, accentColor: "#e11024", marginTop: 2, flexShrink: 0 }}
+                style={{ width: 18, height: 18, accentColor: "#d40027", marginTop: 2, flexShrink: 0 }}
               />
               <span style={{ fontSize: 13, color: "#747474", lineHeight: 1.5 }}>
                 I agree to the{" "}
-                <Link href="/terms" style={{ color: "#e11024", fontWeight: 700, textDecoration: "none" }}>
+                <Link href="/terms" style={{ color: "#d40027", fontWeight: 700, textDecoration: "none" }}>
                   Terms &amp; Conditions
                 </Link>{" "}
                 and{" "}
-                <Link href="/privacy" style={{ color: "#e11024", fontWeight: 700, textDecoration: "none" }}>
+                <Link href="/privacy" style={{ color: "#d40027", fontWeight: 700, textDecoration: "none" }}>
                   Privacy Policy
                 </Link>
                 .
@@ -886,20 +886,20 @@ export default function SignupClient() {
               style={{
                 width: "100%",
                 padding: "14px",
-                background: "#e11024",
+                background: "#d40027",
                 color: "#FFFFFF",
                 fontSize: 15,
                 fontWeight: 800,
                 borderRadius: 10,
                 border: "none",
                 cursor: loading || !isEmailVerified ? "not-allowed" : "pointer",
-                boxShadow: "0 4px 14px rgba(225, 16, 36, 0.3)",
+                boxShadow: "0 4px 14px rgba(212, 0, 39, 0.3)",
                 transition: "all 0.2s",
                 marginTop: 6,
                 opacity: loading || !isEmailVerified ? 0.55 : 1,
               }}
               onMouseEnter={(e) => !loading && isEmailVerified && (e.currentTarget.style.background = "#ac081b")}
-              onMouseLeave={(e) => !loading && isEmailVerified && (e.currentTarget.style.background = "#e11024")}
+              onMouseLeave={(e) => !loading && isEmailVerified && (e.currentTarget.style.background = "#d40027")}
             >
               {loading ? "Registering…" : isEmailVerified ? "Register" : "Verify Email to Register"}
             </button>
@@ -908,7 +908,7 @@ export default function SignupClient() {
           {/* Footer Link: Existing account */}
           <div style={{ textAlign: "center", marginTop: 28, paddingTop: 20, borderTop: "1px solid #E5E5E5", fontSize: 14, color: "#747474" }}>
             Already have an account?{" "}
-            <Link href="/login" style={{ color: "#e11024", fontWeight: 800, textDecoration: "none" }}>
+            <Link href="/login" style={{ color: "#d40027", fontWeight: 800, textDecoration: "none" }}>
               Sign In &rarr;
             </Link>
           </div>

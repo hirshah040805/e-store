@@ -60,7 +60,7 @@ export default function VideoShowcase({ products = [] }: VideoShowcaseProps) {
             type="button"
             onClick={toggleAllVideos}
             style={{
-              background: "#e11024",
+              background: "#d40027",
               color: "#ffffff",
               padding: "9px 18px",
               borderRadius: 6,
@@ -211,7 +211,7 @@ export default function VideoShowcase({ products = [] }: VideoShowcaseProps) {
                 href={`/products/${activeProduct.handle || activeProduct.slug || activeProduct.id}`}
                 onClick={() => setActiveProduct(null)}
                 style={{
-                  background: "#e11024",
+                  background: "#d40027",
                   color: "#ffffff",
                   padding: "9px 16px",
                   borderRadius: 6,

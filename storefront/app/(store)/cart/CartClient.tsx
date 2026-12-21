@@ -202,7 +202,7 @@ export default function CartClient() {
               padding: "16px 20px",
               borderRadius: 12,
               background: "#fff4f5",
-              border: "1.5px solid #e11024",
+              border: "1.5px solid #d40027",
               color: "#17191C",
             }}
           >
@@ -216,7 +216,7 @@ export default function CartClient() {
                   <span style={{ textDecoration: "line-through", color: "#747474" }}>
                     {formatPrice(c.previousPrice)}
                   </span>{" "}
-                  to <strong style={{ color: "#e11024" }}>{formatPrice(c.newPrice)}</strong>.
+                  to <strong style={{ color: "#d40027" }}>{formatPrice(c.newPrice)}</strong>.
                 </li>
               ))}
             </ul>
@@ -231,7 +231,7 @@ export default function CartClient() {
                   padding: "9px 18px",
                   borderRadius: 8,
                   border: "none",
-                  background: "#e11024",
+                  background: "#d40027",
                   color: "#FFFFFF",
                   fontSize: 13.5,
                   fontWeight: 700,
@@ -316,7 +316,7 @@ export default function CartClient() {
                       border: isUnavailable
                         ? "1.5px solid #FCA5A5"
                         : isPriceUpdated
-                        ? "1.5px solid #e11024"
+                        ? "1.5px solid #d40027"
                         : undefined,
                       background: isUnavailable
                         ? "#FEF2F2"
@@ -370,7 +370,7 @@ export default function CartClient() {
                         </div>
                       )}
                       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 14.5, color: "#e11024", fontWeight: 800 }}>
+                        <span style={{ fontSize: 14.5, color: "#d40027", fontWeight: 800 }}>
                           {formatPrice(item.price)}
                         </span>
                         {hasRegularStrike && (
