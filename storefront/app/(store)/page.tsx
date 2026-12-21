@@ -10,6 +10,7 @@ import About from "@/components/About"
 import LatestBlogs from "@/components/LatestBlogs"
 import Cta from "@/components/Cta"
 import FreeShippingBanner from "@/components/FreeShippingBanner"
+import MaintenanceNotice from "@/components/MaintenanceNotice"
 
 export const metadata: Metadata = {
   title: "CLASPO – Smart Home Solutions & Everyday Essentials",
@@ -56,6 +57,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <MaintenanceNotice />
       <FreeShippingBanner variant="floating" />
 
       {/* 1. Hero Section */}
