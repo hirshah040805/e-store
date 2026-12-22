@@ -3,26 +3,23 @@ import GoogleProvider from "next-auth/providers/google"
 import CredentialsProvider from "next-auth/providers/credentials"
 import bcrypt from "bcryptjs"
 import {
-  getAllUsers,
   getUserByEmail,
+  getUserByUsername,
   appendUser,
   updateUser,
   logUserActivity,
   type User,
 } from "@/lib/sheets"
 
-function generateUniqueUsernameFromList(base: string, existingUsers: User[]): string {
-  const taken = new Set(existingUsers.map((u) => u.username.trim().toLowerCase()).filter(Boolean))
-  const cleanBase = base.replace(/[^a-zA-Z0-9_]/g, "").toLowerCase() || "user"
+async function generateUniqueUsername(base: string): Promise<string> {
+  const cleanBase = base.replace(/[^a-zA-Z0-9_]/g, "").toLowerCase().slice(0, 24) || "user"
   let candidate = cleanBase
-  let counter = 1
-
-  while (taken.has(candidate)) {
-    candidate = `${cleanBase}_${Math.random().toString(36).substring(2, 6)}`
-    counter++
-    if (counter > 20) break
+  for (let i = 0; i < 10; i++) {
+    const existing = await getUserByUsername(candidate)
+    if (!existing) return candidate
+    candidate = `${cleanBase}_${Math.random().toString(36).substring(2, 7)}`
   }
-  return candidate
+  return `${cleanBase}_${Date.now().toString(36)}`
 }
 
 let googleSignInLock: Promise<void> = Promise.resolve()
@@ -138,55 +135,93 @@ export const authOptions: AuthOptions = {
   callbacks: {
     async signIn({ user, account, profile }) {
       if (account?.provider === "google") {
-        const googleProfile = profile as { email?: string; email_verified?: boolean } | undefined
+        const googleProfile = profile as
+          | { email?: string; email_verified?: boolean | string }
+          | undefined
         const email = (user.email || googleProfile?.email || "").trim().toLowerCase()
 
         if (!email) {
           console.error("[Auth][Google] Rejected sign-in: missing email from Google profile.")
-          return false
+          return "/login?error=OAuthCallback"
         }
 
-        if (googleProfile && googleProfile.email_verified !== true) {
-          console.warn("[Auth][Google] Rejected sign-in: Google email is not verified.")
-          return false
+        const isExplicitlyUnverified =
+          googleProfile?.email_verified === false ||
+          String(googleProfile?.email_verified).toLowerCase() === "false"
+
+        if (isExplicitlyUnverified) {
+          console.warn("[Auth][Google] Rejected sign-in: Google email is explicitly unverified.")
+          return "/login?error=EmailNotVerified"
         }
 
         try {
           return await withGoogleSignInLock(async () => {
-            const allUsers = await getAllUsers()
-            const existing = allUsers.find((u) => u.email.toLowerCase() === email)
+            let existing = await getUserByEmail(email)
 
             if (!existing) {
               const rawBase = user.name ?? email.split("@")[0]
-              const uniqueUsername = generateUniqueUsernameFromList(rawBase, allUsers)
+              const uniqueUsername = await generateUniqueUsername(rawBase)
               const userId = `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
               const now = new Date().toISOString()
 
-              await appendUser({
-                userId,
-                fullName: user.name || "Customer",
-                username: uniqueUsername,
-                phoneNumber: "",
-                email,
-                passwordHash: "",
-                provider: "google",
-                profileImage: user.image || "",
-                emailVerified: now,
-                createdAt: now,
-                updatedAt: now,
-              })
+              try {
+                await appendUser({
+                  userId,
+                  fullName: user.name || "Customer",
+                  username: uniqueUsername,
+                  phoneNumber: "",
+                  email,
+                  passwordHash: "",
+                  provider: "google",
+                  profileImage: user.image || "",
+                  emailVerified: now,
+                  createdAt: now,
+                  updatedAt: now,
+                })
 
-              user.id = userId
-              user.email = email
-              ;(user as any).username = uniqueUsername
+                user.id = userId
+                user.email = email
+                ;(user as any).username = uniqueUsername
 
-              console.info(`[Auth][Google] Created customer account (${userId}).`)
-              await logUserActivity(
-                userId,
-                "USER_REGISTER_GOOGLE",
-                `Created account via Google OAuth (${email})`
-              ).catch(() => {})
-            } else {
+                console.info(`[Auth][Google] Created customer account (${userId}).`)
+                await logUserActivity(
+                  userId,
+                  "USER_REGISTER_GOOGLE",
+                  `Created account via Google OAuth (${email})`
+                ).catch(() => {})
+                return true
+              } catch (createErr: any) {
+                // Handle concurrent sign-in race where account was created between lookup and insert
+                if (createErr?.code === "P2002") {
+                  existing = await getUserByEmail(email)
+                  if (!existing) {
+                    // Username collision: retry once with a guaranteed-unique username
+                    const fallbackUsername = `usr_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 6)}`
+                    await appendUser({
+                      userId,
+                      fullName: user.name || "Customer",
+                      username: fallbackUsername,
+                      phoneNumber: "",
+                      email,
+                      passwordHash: "",
+                      provider: "google",
+                      profileImage: user.image || "",
+                      emailVerified: now,
+                      createdAt: now,
+                      updatedAt: now,
+                    })
+                    user.id = userId
+                    user.email = email
+                    ;(user as any).username = fallbackUsername
+                    return true
+                  }
+                } else {
+                  throw createErr
+                }
+              }
+            }
+
+            if (existing) {
               user.id = existing.userId
               user.email = existing.email
               if (existing.fullName) user.name = existing.fullName
@@ -196,7 +231,7 @@ export const authOptions: AuthOptions = {
               if (user.image && !existing.profileImage) {
                 updates.profileImage = user.image
               }
-              if (!existing.emailVerified) {
+              if (!existing.emailVerified || existing.emailVerified === "false") {
                 updates.emailVerified = new Date().toISOString()
               }
               if (Object.keys(updates).length > 0) {
@@ -221,11 +256,11 @@ export const authOptions: AuthOptions = {
             return true
           })
         } catch (err: any) {
-          console.error(
-            "[Auth][Google] Rejected sign-in due to database error:",
-            err?.message || "Unknown error"
-          )
-          return false
+          console.error("[Auth][Google] Sign-in database error:", {
+            code: err?.code,
+            message: err?.message || "Unknown error",
+          })
+          return "/login?error=OAuthCreateAccount"
         }
       }
       return true
@@ -246,8 +281,8 @@ export const authOptions: AuthOptions = {
         if (user.image) token.picture = user.image
       }
 
-      // If username or valid userId is missing (e.g. initial Google login token), lookup from Users sheet
-      if ((!token.username || !token.id || !String(token.id).startsWith("usr_")) && token.email) {
+      // If username or userId is missing on initial token, lookup from PostgreSQL
+      if ((!token.username || !token.id) && token.email) {
         try {
           const found = await getUserByEmail(token.email)
           if (found) {
