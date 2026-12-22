@@ -201,7 +201,7 @@ export default function NotificationsClient() {
               style={{
                 padding: 16,
                 background: n.isRead ? "#FFFFFF" : "#FFF8F3",
-                borderColor: n.isRead ? "#E5E7EB" : "#FED7AA",
+                borderColor: n.isRead ? "#E5E7EB" : "#f5c2c7",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
@@ -220,7 +220,7 @@ export default function NotificationsClient() {
                       fontWeight: 800,
                       padding: "2px 8px",
                       borderRadius: 9999,
-                      background: n.isRead ? "#F3F4F6" : "#F36B12",
+                      background: n.isRead ? "#F3F4F6" : "#d40027",
                       color: n.isRead ? "#6B7280" : "#FFFFFF",
                     }}
                   >
@@ -229,7 +229,7 @@ export default function NotificationsClient() {
                   <span style={{ fontSize: 15, fontWeight: 800, color: "#17191C" }}>
                     {n.title}
                   </span>
-                  <span style={{ fontFamily: "monospace", fontSize: 12.5, color: "#F36B12", fontWeight: 700 }}>
+                  <span style={{ fontFamily: "monospace", fontSize: 12.5, color: "#d40027", fontWeight: 700 }}>
                     {n.orderId}
                   </span>
                 </div>

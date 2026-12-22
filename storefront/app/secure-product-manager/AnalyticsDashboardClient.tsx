@@ -112,7 +112,7 @@ function getBadgeStyle(val: string): { bg: string; color: string; border: string
   if (lower === "cancelled" || lower === "rejected" || lower === "removed") {
     return { bg: "#FEF2F2", color: "#B91C1C", border: "#FECACA" }
   }
-  return { bg: "#FFF7ED", color: "#C2410C", border: "#FED7AA" }
+  return { bg: "#fff8f8", color: "#ac081b", border: "#f5c2c7" }
 }
 
 function renderCellValue(col: ColumnDef, raw: string | number | undefined) {
@@ -342,8 +342,8 @@ export default function AnalyticsDashboardClient({
       label: "Cart Activity",
       sublabel: `+${cards.cartAdditions} added / -${cards.cartRemovals} removed`,
       value: cards.cartActivity.toLocaleString("en-IN"),
-      accent: "#F36B12",
-      bg: "#FFF4ED",
+      accent: "#d40027",
+      bg: "#fff4f5",
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="9" cy="21" r="1" />
@@ -378,9 +378,9 @@ export default function AnalyticsDashboardClient({
               style={{
                 fontSize: 11.5,
                 fontWeight: 700,
-                color: "#F36B12",
-                background: "#FFF4ED",
-                border: "1px solid #FFE4D1",
+                color: "#d40027",
+                background: "#fff4f5",
+                border: "1px solid #f5c2c7",
                 padding: "3px 10px",
                 borderRadius: 999,
               }}
@@ -483,7 +483,7 @@ export default function AnalyticsDashboardClient({
               style={{
                 textAlign: "left",
                 background: isActive ? "#FFFBF7" : "#FFFFFF",
-                border: isActive ? "2px solid #F36B12" : "1px solid #E5E7EB",
+                border: isActive ? "2px solid #d40027" : "1px solid #E5E7EB",
                 borderRadius: 12,
                 padding: "18px 18px 14px",
                 display: "flex",
@@ -491,14 +491,14 @@ export default function AnalyticsDashboardClient({
                 justifyContent: "space-between",
                 gap: 12,
                 boxShadow: isActive
-                  ? "0 6px 18px rgba(243, 107, 18, 0.14)"
+                  ? "0 6px 18px rgba(212, 0, 39, 0.14)"
                   : "0 1px 2px rgba(0, 0, 0, 0.03)",
                 cursor: "pointer",
                 transition: "border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease",
               }}
               onMouseEnter={(e) => {
                 if (!isActive) {
-                  e.currentTarget.style.borderColor = "#FDBA74"
+                  e.currentTarget.style.borderColor = "#f5c2c7"
                   e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.06)"
                 }
               }}
@@ -553,7 +553,7 @@ export default function AnalyticsDashboardClient({
                     style={{
                       fontSize: 11.5,
                       fontWeight: 700,
-                      color: isActive ? "#F36B12" : "#9CA3AF",
+                      color: isActive ? "#d40027" : "#9CA3AF",
                       whiteSpace: "nowrap",
                     }}
                   >

@@ -12,7 +12,7 @@ const REFUND_STATUS_BADGE: Record<
   AdminRefundStatus,
   { bg: string; color: string; border: string }
 > = {
-  "Refund Pending": { bg: "#FFF7ED", color: "#C2410C", border: "#FED7AA" },
+  "Refund Pending": { bg: "#fff8f8", color: "#ac081b", border: "#f5c2c7" },
   "UPI Transfer Initiated": { bg: "#EFF6FF", color: "#1D4ED8", border: "#BFDBFE" },
   "Refund Initiated": { bg: "#EFF6FF", color: "#1D4ED8", border: "#BFDBFE" },
   "Refund Processing": { bg: "#F5F3FF", color: "#6D28D9", border: "#DDD6FE" },
@@ -467,7 +467,7 @@ export default function CancelOrdersClient({
                           fontFamily: "monospace",
                           fontWeight: 800,
                           fontSize: 15,
-                          color: "#F36B12",
+                          color: "#d40027",
                           textDecoration: "none",
                         }}
                       >
@@ -804,7 +804,7 @@ export default function CancelOrdersClient({
                   padding: "10px 16px",
                   borderRadius: 8,
                   border: "none",
-                  background: upiIdInput.trim() && !upiBusy ? "#F36B12" : "#D1D5DB",
+                  background: upiIdInput.trim() && !upiBusy ? "#d40027" : "#D1D5DB",
                   color: "#FFFFFF",
                   fontSize: 13.5,
                   fontWeight: 700,

@@ -183,7 +183,7 @@ export default function PmNotificationBell({ variant = "desktop" }: { variant?: 
               height: 18,
               padding: "0 5px",
               borderRadius: 9999,
-              background: "#F36B12",
+              background: "#d40027",
               color: "#FFFFFF",
               fontSize: 11,
               fontWeight: 800,
@@ -238,7 +238,7 @@ export default function PmNotificationBell({ variant = "desktop" }: { variant?: 
                 style={{
                   background: "transparent",
                   border: "none",
-                  color: "#F36B12",
+                  color: "#d40027",
                   fontSize: 12,
                   fontWeight: 700,
                   cursor: "pointer",
@@ -278,7 +278,7 @@ export default function PmNotificationBell({ variant = "desktop" }: { variant?: 
                       width: 8,
                       height: 8,
                       borderRadius: "50%",
-                      background: n.isRead ? "transparent" : "#F36B12",
+                      background: n.isRead ? "transparent" : "#d40027",
                       marginTop: 6,
                       flexShrink: 0,
                     }}
@@ -331,7 +331,7 @@ export default function PmNotificationBell({ variant = "desktop" }: { variant?: 
               style={{
                 fontSize: 13,
                 fontWeight: 700,
-                color: "#F36B12",
+                color: "#d40027",
                 textDecoration: "none",
               }}
             >
