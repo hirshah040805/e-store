@@ -56,7 +56,7 @@ export async function PUT(
     }
 
     const blog = await findBlog(blogId)
-    if (!blog || blog.rowIndex === undefined) {
+    if (!blog) {
       return NextResponse.json({ error: "Blog not found" }, { status: 404 })
     }
 
@@ -80,7 +80,7 @@ export async function PUT(
         .slice(0, 100)
     }
 
-    await updateBlog(blog.rowIndex, updates)
+    await updateBlog(blog.blogId, updates)
 
     revalidatePath("/")
     revalidatePath("/blog")
@@ -115,11 +115,11 @@ export async function PATCH(
     }
 
     const blog = await findBlog(blogId)
-    if (!blog || blog.rowIndex === undefined) {
+    if (!blog) {
       return NextResponse.json({ error: "Blog not found" }, { status: 404 })
     }
 
-    await updateBlogPublished(blog.rowIndex, body.published)
+    await updateBlogPublished(blog.blogId, body.published)
 
     revalidatePath("/")
     revalidatePath("/blog")
@@ -145,12 +145,12 @@ export async function DELETE(
 
   try {
     const blog = await findBlog(blogId)
-    if (!blog || blog.rowIndex === undefined) {
+    if (!blog) {
       return NextResponse.json({ error: "Blog not found" }, { status: 404 })
     }
 
-    // Delete from Sheets first
-    await deleteBlog(blog.rowIndex)
+    // Delete from PostgreSQL first
+    await deleteBlog(blog.blogId)
 
     // Delete Cloudinary image only after successful database deletion
     if (blog.imagePublicId) {

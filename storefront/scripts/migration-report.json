@@ -1,0 +1,196 @@
+{
+  "timestamp": "2026-12-22T06:50:18.723Z",
+  "report": {
+    "Categories": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Users": {
+      "sheetRows": 8,
+      "imported": 8,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "ProductManagers": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Products": {
+      "sheetRows": 9,
+      "imported": 9,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Coupons": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "CouponRecipients": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "CouponRedemptions": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "OrderSequence": {
+      "sheetRows": 6,
+      "imported": 6,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Orders": {
+      "sheetRows": 5,
+      "imported": 5,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "OrderStatusHistory": {
+      "sheetRows": 13,
+      "imported": 13,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "ShipmentEvents": {
+      "sheetRows": 2,
+      "imported": 2,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "ReturnRequests": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "CustomerWallet": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "WalletTransactions": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Stock Transactions": {
+      "sheetRows": 5,
+      "imported": 5,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "User Activity": {
+      "sheetRows": 80,
+      "imported": 80,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Password Reset": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "EmailVerifications": {
+      "sheetRows": 2,
+      "imported": 2,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Notifications": {
+      "sheetRows": 5,
+      "imported": 5,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Blogs": {
+      "sheetRows": 3,
+      "imported": 3,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Inquiries": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Quotes": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Subscribers": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "VisitorEvents": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "DailyAnalytics": {
+      "sheetRows": 0,
+      "imported": 0,
+      "skipped": 0,
+      "failed": 0,
+      "errors": []
+    }
+  },
+  "reconciliation": {
+    "orders": {
+      "sheetTotalAmount": 483.45,
+      "dbTotalAmount": 483.45,
+      "sheetSubtotal": 403,
+      "dbSubtotal": 403,
+      "sheetDiscount": 0,
+      "dbDiscount": 0,
+      "sheetRefundAmount": 0,
+      "dbRefundAmount": 0
+    },
+    "wallets": {
+      "sheetBalanceTotal": 0,
+      "dbBalanceTotal": 0
+    }
+  }
+}
