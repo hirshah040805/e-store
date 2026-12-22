@@ -107,14 +107,6 @@ export default function Footer() {
               <a href="mailto:info@claspo.store" className="ref-footer-link">
                 info@claspo.store
               </a>
-              <button
-                type="button"
-                onClick={scrollToTop}
-                className="ref-footer-link"
-                style={{ textAlign: "left", padding: 0 }}
-              >
-                Back to top ↑
-              </button>
             </div>
           </div>
         </div>

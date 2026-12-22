@@ -159,9 +159,6 @@ export default function Header() {
             <Link href="/track-order" className="claspo-ref-tool-link">
               Track order
             </Link>
-            <Link href="/#faq" className="claspo-ref-tool-link">
-              Help
-            </Link>
 
             {/* Account */}
             <div ref={userMenuRef} style={{ position: "relative" }}>
