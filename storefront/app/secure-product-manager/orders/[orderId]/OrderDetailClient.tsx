@@ -300,9 +300,9 @@ export default function OrderDetailClient({
               style={{
                 padding: "10px 16px",
                 borderRadius: 8,
-                border: "1px solid #F36B12",
-                background: "#FFF7ED",
-                color: "#D9570A",
+                border: "1px solid #d40027",
+                background: "#fff8f8",
+                color: "#ac081b",
                 fontSize: 13.5,
                 fontWeight: 700,
                 textDecoration: "none",

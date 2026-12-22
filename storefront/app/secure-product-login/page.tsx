@@ -165,9 +165,9 @@ function LoginFormContent() {
         <div
           style={{
             display: "inline-block",
-            background: "#FFF4ED",
-            color: "#F36B12",
-            border: "1px solid #FFE4D1",
+            background: "#fff4f5",
+            color: "#d40027",
+            border: "1px solid #f5c2c7",
             fontSize: 11,
             fontWeight: 800,
             textTransform: "uppercase",
@@ -284,7 +284,7 @@ function LoginFormContent() {
             style={{
               width: "100%",
               padding: "13px 20px",
-              background: "#F36B12",
+              background: "#d40027",
               color: "#FFFFFF",
               border: "none",
               borderRadius: 8,
@@ -334,7 +334,7 @@ function LoginFormContent() {
                   background: "none",
                   border: "none",
                   fontSize: 12,
-                  color: "#F36B12",
+                  color: "#d40027",
                   fontWeight: 600,
                   cursor: "pointer",
                   padding: 0,
@@ -391,7 +391,7 @@ function LoginFormContent() {
             style={{
               width: "100%",
               padding: "13px 20px",
-              background: "#F36B12",
+              background: "#d40027",
               color: "#FFFFFF",
               border: "none",
               borderRadius: 8,
@@ -468,7 +468,7 @@ function LoginFormContent() {
               outline: "none",
               transition: "border-color 0.15s",
             }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = "#F36B12")}
+            onFocus={(e) => (e.currentTarget.style.borderColor = "#d40027")}
             onBlur={(e) => (e.currentTarget.style.borderColor = "#E5E7EB")}
           />
         </div>
@@ -492,7 +492,7 @@ function LoginFormContent() {
                 background: "none",
                 border: "none",
                 fontSize: 12,
-                color: "#F36B12",
+                color: "#d40027",
                 fontWeight: 600,
                 cursor: "pointer",
                 padding: 0,
@@ -520,7 +520,7 @@ function LoginFormContent() {
               outline: "none",
               transition: "border-color 0.15s",
             }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = "#F36B12")}
+            onFocus={(e) => (e.currentTarget.style.borderColor = "#d40027")}
             onBlur={(e) => (e.currentTarget.style.borderColor = "#E5E7EB")}
           />
         </div>
@@ -531,7 +531,7 @@ function LoginFormContent() {
           style={{
             width: "100%",
             padding: "13px 20px",
-            background: "#F36B12",
+            background: "#d40027",
             color: "#FFFFFF",
             border: "none",
             borderRadius: 8,
@@ -539,14 +539,14 @@ function LoginFormContent() {
             fontWeight: 700,
             cursor: loading ? "not-allowed" : "pointer",
             opacity: loading ? 0.7 : 1,
-            boxShadow: "0 4px 12px rgba(243, 107, 18, 0.3)",
+            boxShadow: "0 4px 12px rgba(212, 0, 39, 0.3)",
             transition: "background 0.15s",
           }}
           onMouseEnter={(e) => {
-            if (!loading) e.currentTarget.style.background = "#D9570A"
+            if (!loading) e.currentTarget.style.background = "#ac081b"
           }}
           onMouseLeave={(e) => {
-            if (!loading) e.currentTarget.style.background = "#F36B12"
+            if (!loading) e.currentTarget.style.background = "#d40027"
           }}
         >
           {loading ? "Signing In…" : "Sign In to Portal"}
@@ -564,7 +564,7 @@ function LoginFormContent() {
               background: "none",
               border: "none",
               fontSize: 13,
-              color: "#F36B12",
+              color: "#d40027",
               fontWeight: 600,
               cursor: "pointer",
               padding: 0,

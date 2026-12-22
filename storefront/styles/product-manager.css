@@ -1,8 +1,8 @@
 /* ==========================================================================
    CLASPO – Private Product Management Portal Stylesheet
    Color Palette:
-     - Primary Orange:  #F36B12
-     - Deep Orange:     #D9570A
+     - Primary Orange:  #d40027
+     - Deep Orange:     #ac081b
      - Charcoal/Dark:   #303638 / #17191C
      - Muted Text:      #747474 / #8C8C8C
      - Background:      #F5F5F5 / #FAFAFA
@@ -11,15 +11,15 @@
    ========================================================================== */
 
 :root {
-  --pm-orange: #F36B12;
-  --pm-orange-dark: #D9570A;
-  --pm-orange-soft: #FFF4ED;
+  --pm-orange: #d40027;
+  --pm-orange-dark: #ac081b;
+  --pm-orange-soft: #fff4f5;
   --pm-charcoal: #303638;
   --pm-dark: #17191C;
   --pm-gray-bg: #F5F7FA;
   --pm-white: #FFFFFF;
   --pm-border: #E5E7EB;
-  --pm-border-focus: #F36B12;
+  --pm-border-focus: #d40027;
   --pm-text: #1F2937;
   --pm-text-muted: #6B7280;
   --pm-radius: 12px;
@@ -131,9 +131,9 @@
   height: 20px;
   padding: 0 7px;
   border-radius: 999px;
-  background: rgba(243, 107, 18, 0.2);
-  color: #FDBA74;
-  border: 1px solid rgba(243, 107, 18, 0.35);
+  background: rgba(212, 0, 39, 0.2);
+  color: #f5c2c7;
+  border: 1px solid rgba(212, 0, 39, 0.35);
   font-size: 11.5px;
   font-weight: 700;
   line-height: 1;
@@ -155,7 +155,7 @@
 .pm-nav-link.active {
   background: var(--pm-orange);
   color: #FFFFFF;
-  box-shadow: 0 4px 12px rgba(243, 107, 18, 0.3);
+  box-shadow: 0 4px 12px rgba(212, 0, 39, 0.3);
 }
 
 .pm-sidebar-footer {
@@ -217,7 +217,7 @@
   align-items: center;
   gap: 10px;
   background: var(--pm-orange-soft);
-  border: 1px solid #FFE4D1;
+  border: 1px solid #f5c2c7;
   padding: 6px 14px;
   border-radius: 9999px;
   font-size: 13px;
@@ -297,7 +297,7 @@
 
 .pm-btn-primary:hover {
   background: var(--pm-orange-dark);
-  box-shadow: 0 4px 12px rgba(243, 107, 18, 0.25);
+  box-shadow: 0 4px 12px rgba(212, 0, 39, 0.25);
 }
 
 .pm-btn-secondary {
@@ -405,7 +405,7 @@
 .pm-badge-media {
   background: var(--pm-orange-soft);
   color: var(--pm-orange-dark);
-  border: 1px solid #FFE4D1;
+  border: 1px solid #f5c2c7;
   font-size: 11px;
 }
 
@@ -448,7 +448,7 @@
 .pm-textarea:focus {
   outline: none;
   border-color: var(--pm-orange);
-  box-shadow: 0 0 0 3px rgba(243, 107, 18, 0.15);
+  box-shadow: 0 0 0 3px rgba(212, 0, 39, 0.15);
 }
 
 /* ── Drag & Drop Uploader ───────────────────────────────────────────────── */

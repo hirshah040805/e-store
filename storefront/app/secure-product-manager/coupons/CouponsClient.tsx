@@ -607,8 +607,8 @@ export default function CouponsClient() {
                       gap: 10,
                       padding: 12,
                       borderRadius: 8,
-                      border: selected ? "2px solid #F36B12" : "1px solid #D1D5DB",
-                      background: selected ? "#FFF7ED" : "#FFFFFF",
+                      border: selected ? "2px solid #d40027" : "1px solid #D1D5DB",
+                      background: selected ? "#fff8f8" : "#FFFFFF",
                       cursor: "pointer",
                     }}
                   >
@@ -618,7 +618,7 @@ export default function CouponsClient() {
                       value={opt.value}
                       checked={selected}
                       onChange={() => setDistributionType(opt.value)}
-                      style={{ marginTop: 3, accentColor: "#F36B12" }}
+                      style={{ marginTop: 3, accentColor: "#d40027" }}
                     />
                     <div>
                       <div style={{ fontSize: 13.5, fontWeight: 800, color: "#17191C" }}>{opt.title}</div>
@@ -846,14 +846,14 @@ export default function CouponsClient() {
 
       {/* Personal Coupon Recipient Management Panel */}
       {activeRecipientCoupon && (
-        <div className="pm-card" style={{ padding: 24, marginBottom: 24, border: "2px solid #F36B12" }}>
+        <div className="pm-card" style={{ padding: 24, marginBottom: 24, border: "2px solid #d40027" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#17191C" }}>
                   Recipients for {activeRecipientCoupon.couponCode}
                 </h2>
-                <span style={{ fontSize: 12.5, fontWeight: 700, padding: "3px 10px", borderRadius: 9999, background: "#FFF7ED", color: "#D9570A", border: "1px solid #FED7AA" }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, padding: "3px 10px", borderRadius: 9999, background: "#fff8f8", color: "#ac081b", border: "1px solid #f5c2c7" }}>
                   {recipients.length} / {activeRecipientCoupon.maxRecipients} Invited (Max {PROVIDER_MAX_COUPON_RECIPIENTS})
                 </span>
               </div>
@@ -1197,15 +1197,15 @@ export default function CouponsClient() {
                           fontWeight: 800,
                           letterSpacing: "0.08em",
                           color: "#17191C",
-                          background: "#FFF7ED",
-                          border: "1px dashed #F36B12",
+                          background: "#fff8f8",
+                          border: "1px dashed #d40027",
                           padding: "3px 10px",
                           borderRadius: 6,
                         }}
                       >
                         {coupon.couponCode}
                       </span>
-                      <span style={{ fontSize: 14, fontWeight: 800, color: "#F36B12" }}>
+                      <span style={{ fontSize: 14, fontWeight: 800, color: "#d40027" }}>
                         {coupon.discountPercentage}% OFF
                       </span>
                       <span
@@ -1215,7 +1215,7 @@ export default function CouponsClient() {
                           padding: "3px 9px",
                           borderRadius: 9999,
                           background: isPersonal ? "#F5F3FF" : "#FFF0E5",
-                          color: isPersonal ? "#6D28D9" : "#D9570A",
+                          color: isPersonal ? "#6D28D9" : "#ac081b",
                         }}
                       >
                         {isPersonal ? "Personal" : "Public"}

@@ -63,7 +63,7 @@ export function countOrderProducts(order: Order): number {
 }
 
 export const ORDER_STATUS_STYLES: Record<string, { bg: string; color: string; border: string }> = {
-  Pending: { bg: "#FFF7ED", color: "#C2410C", border: "#FED7AA" },
+  Pending: { bg: "#fff8f8", color: "#ac081b", border: "#f5c2c7" },
   Accepted: { bg: "#ECFDF5", color: "#047857", border: "#A7F3D0" },
   Packing: { bg: "#F5F3FF", color: "#6D28D9", border: "#DDD6FE" },
   "Ready to Ship": { bg: "#EFF6FF", color: "#1D4ED8", border: "#BFDBFE" },

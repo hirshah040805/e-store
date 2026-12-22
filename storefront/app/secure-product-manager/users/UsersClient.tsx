@@ -276,8 +276,8 @@ export default function UsersClient({ currentManagerId }: { currentManagerId: st
                     gap: 10,
                     padding: "12px 14px",
                     borderRadius: 10,
-                    border: checked ? "1.5px solid #F36B12" : "1px solid #E5E7EB",
-                    background: checked ? "#FFF7ED" : "#FFFFFF",
+                    border: checked ? "1.5px solid #d40027" : "1px solid #E5E7EB",
+                    background: checked ? "#fff8f8" : "#FFFFFF",
                     cursor: "pointer",
                   }}
                 >
@@ -285,7 +285,7 @@ export default function UsersClient({ currentManagerId }: { currentManagerId: st
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleRoleInList(roleDef.id, selectedRoles, setSelectedRoles)}
-                    style={{ marginTop: 3, accentColor: "#F36B12" }}
+                    style={{ marginTop: 3, accentColor: "#d40027" }}
                   />
                   <div>
                     <div style={{ fontSize: 13.5, fontWeight: 700, color: "#17191C" }}>
@@ -307,7 +307,7 @@ export default function UsersClient({ currentManagerId }: { currentManagerId: st
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              style={{ accentColor: "#F36B12" }}
+              style={{ accentColor: "#d40027" }}
             />
             Account Active immediately
           </label>
@@ -372,9 +372,9 @@ export default function UsersClient({ currentManagerId }: { currentManagerId: st
                                 fontWeight: 700,
                                 padding: "3px 9px",
                                 borderRadius: 999,
-                                background: r === "super_admin" ? "#FFF7ED" : "#EFF6FF",
-                                color: r === "super_admin" ? "#C2410C" : "#1D4ED8",
-                                border: r === "super_admin" ? "1px solid #FED7AA" : "1px solid #BFDBFE",
+                                background: r === "super_admin" ? "#fff8f8" : "#EFF6FF",
+                                color: r === "super_admin" ? "#ac081b" : "#1D4ED8",
+                                border: r === "super_admin" ? "1px solid #f5c2c7" : "1px solid #BFDBFE",
                               }}
                             >
                               {getPMRoleLabel(r)}
@@ -470,8 +470,8 @@ export default function UsersClient({ currentManagerId }: { currentManagerId: st
                       gap: 10,
                       padding: "10px 12px",
                       borderRadius: 8,
-                      border: checked ? "1.5px solid #F36B12" : "1px solid #E5E7EB",
-                      background: checked ? "#FFF7ED" : "#FFFFFF",
+                      border: checked ? "1.5px solid #d40027" : "1px solid #E5E7EB",
+                      background: checked ? "#fff8f8" : "#FFFFFF",
                       cursor: isSelfSuper ? "not-allowed" : "pointer",
                       opacity: isSelfSuper ? 0.75 : 1,
                     }}
@@ -481,7 +481,7 @@ export default function UsersClient({ currentManagerId }: { currentManagerId: st
                       checked={checked}
                       disabled={isSelfSuper}
                       onChange={() => toggleRoleInList(roleDef.id, editRoles, setEditRoles)}
-                      style={{ marginTop: 3, accentColor: "#F36B12" }}
+                      style={{ marginTop: 3, accentColor: "#d40027" }}
                     />
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 700, color: "#17191C" }}>
@@ -522,7 +522,7 @@ export default function UsersClient({ currentManagerId }: { currentManagerId: st
                 checked={editActive}
                 disabled={editingUser.managerId === currentManagerId}
                 onChange={(e) => setEditActive(e.target.checked)}
-                style={{ accentColor: "#F36B12" }}
+                style={{ accentColor: "#d40027" }}
               />
               Account Active
             </label>

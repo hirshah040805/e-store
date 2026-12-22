@@ -218,7 +218,7 @@ export default function ReviewsClient({
           <div className="pm-stat-header">
             <span className="pm-stat-label">Average Rating</span>
           </div>
-          <div className="pm-stat-value" style={{ color: "#F36B12" }}>
+          <div className="pm-stat-value" style={{ color: "#d40027" }}>
             {payload.stats.totalReviews > 0 ? `${payload.stats.averageRating.toFixed(1)} ★` : "—"}
           </div>
         </div>
@@ -379,9 +379,9 @@ export default function ReviewsClient({
                       style={{
                         fontSize: 13,
                         fontWeight: 800,
-                        color: "#D9570A",
-                        background: "#FFF4ED",
-                        border: "1px solid #FED7AA",
+                        color: "#ac081b",
+                        background: "#fff4f5",
+                        border: "1px solid #f5c2c7",
                         padding: "3px 10px",
                         borderRadius: 6,
                         textDecoration: "none",
@@ -429,7 +429,7 @@ export default function ReviewsClient({
                   </div>
 
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                    <span style={{ color: "#F36B12", fontSize: 16, letterSpacing: 1 }}>
+                    <span style={{ color: "#d40027", fontSize: 16, letterSpacing: 1 }}>
                       {"★".repeat(rev.rating)}
                       <span style={{ color: "#D1D5DB" }}>{"★".repeat(5 - rev.rating)}</span>
                     </span>

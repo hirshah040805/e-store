@@ -1246,7 +1246,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14, marginBottom: 28 }}>
         <div>
           <div style={{ fontSize: 13, color: "#6B7280", marginBottom: 6 }}>
-            <Link href="/secure-product-manager/products" style={{ color: "#F36B12", textDecoration: "none" }}>
+            <Link href="/secure-product-manager/products" style={{ color: "#d40027", textDecoration: "none" }}>
               Products
             </Link>{" "}
             / {isEdit ? `Edit: ${initialData?.name || productId}` : "Add New Product"}
@@ -1448,7 +1448,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                 }}
                 onClick={() => imageInputRef.current?.click()}
               >
-                <div style={{ color: "#F36B12", marginBottom: 8 }}>
+                <div style={{ color: "#d40027", marginBottom: 8 }}>
                   <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <rect x="3" y="3" width="18" height="18" rx="2" />
                     <circle cx="8.5" cy="8.5" r="1.5" />
@@ -1476,7 +1476,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                               position: "absolute",
                               top: 6,
                               left: 6,
-                              background: "#F36B12",
+                              background: "#d40027",
                               color: "#FFFFFF",
                               fontSize: 10,
                               fontWeight: 800,
@@ -1499,7 +1499,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                             border: "none",
                             cursor: "pointer",
                             fontSize: 12,
-                            color: img.isPrimary ? "#F36B12" : "#9CA3AF",
+                            color: img.isPrimary ? "#d40027" : "#9CA3AF",
                           }}
                         >
                           ★
@@ -1616,7 +1616,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                       style={{
                         width: `${videoUploadProgress}%`,
                         height: "100%",
-                        background: "#F36B12",
+                        background: "#d40027",
                         transition: "width 150ms ease",
                       }}
                     />
@@ -1652,7 +1652,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                         </div>
                         <div style={{ fontSize: 12, color: "#6B7280", marginTop: 4 }}>
                           {vid.duration ? `${Math.round(vid.duration)}s duration • ` : ""}
-                          <a href={vid.url} target="_blank" rel="noreferrer" style={{ color: "#F36B12", textDecoration: "none" }}>
+                          <a href={vid.url} target="_blank" rel="noreferrer" style={{ color: "#d40027", textDecoration: "none" }}>
                             Open direct link ↗
                           </a>
                         </div>
@@ -2312,7 +2312,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                             </span>
                           </div>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4, flexWrap: "wrap" }}>
-                            <span style={{ fontSize: 13, fontWeight: 800, color: "#F36B12" }}>
+                            <span style={{ fontSize: 13, fontWeight: 800, color: "#d40027" }}>
                               ₹{effective.toLocaleString("en-IN")}
                             </span>
                             {hasDisc && (
@@ -2500,7 +2500,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                           width: 28,
                           height: 28,
                           borderRadius: "50%",
-                          background: "#F36B12",
+                          background: "#d40027",
                           color: "#FFFFFF",
                           fontSize: 13,
                           fontWeight: 800,
@@ -2583,7 +2583,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                   </p>
                 </div>
                 {reviews.length > 0 && (
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#17191C", background: "#FFF4ED", border: "1px solid #FED7AA", padding: "5px 12px", borderRadius: 20 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "#17191C", background: "#fff4f5", border: "1px solid #f5c2c7", padding: "5px 12px", borderRadius: 20 }}>
                     ★ {(reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)} avg ({reviews.length})
                   </div>
                 )}
@@ -2621,7 +2621,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                             fontSize: 22,
                             lineHeight: 1,
                             padding: "2px 4px",
-                            color: star <= reviewRating ? "#F36B12" : "#D1D5DB",
+                            color: star <= reviewRating ? "#d40027" : "#D1D5DB",
                           }}
                           title={`${star} Star${star > 1 ? "s" : ""}`}
                         >
@@ -2704,7 +2704,7 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 6 }}>
                         <div>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
-                            <span style={{ color: "#F36B12", fontSize: 14, letterSpacing: 1 }}>
+                            <span style={{ color: "#d40027", fontSize: 14, letterSpacing: 1 }}>
                               {"★".repeat(rev.rating)}
                               <span style={{ color: "#D1D5DB" }}>{"★".repeat(5 - rev.rating)}</span>
                             </span>

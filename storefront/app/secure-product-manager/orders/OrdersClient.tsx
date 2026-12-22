@@ -310,7 +310,7 @@ export default function OrdersClient({
           <div className="pm-stat-header">
             <span className="pm-stat-label">Pending Review</span>
           </div>
-          <div className="pm-stat-value" style={{ color: "#C2410C" }}>
+          <div className="pm-stat-value" style={{ color: "#ac081b" }}>
             {metrics.pending}
           </div>
         </div>
@@ -442,7 +442,7 @@ export default function OrdersClient({
                             href={`/secure-product-manager/orders/${encodeURIComponent(order.orderId)}`}
                             style={{
                               fontWeight: 700,
-                              color: "#F36B12",
+                              color: "#d40027",
                               textDecoration: "none",
                               fontSize: 13.5,
                             }}
@@ -628,7 +628,7 @@ export default function OrdersClient({
                       <div>
                         <Link
                           href={`/secure-product-manager/orders/${encodeURIComponent(order.orderId)}`}
-                          style={{ fontWeight: 800, color: "#F36B12", textDecoration: "none", fontSize: 14 }}
+                          style={{ fontWeight: 800, color: "#d40027", textDecoration: "none", fontSize: 14 }}
                         >
                           {order.orderId}
                         </Link>

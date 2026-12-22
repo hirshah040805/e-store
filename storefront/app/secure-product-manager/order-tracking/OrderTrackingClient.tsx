@@ -509,7 +509,7 @@ export default function OrderTrackingClient({
                               border: "none",
                               padding: 0,
                               fontWeight: 700,
-                              color: "#F36B12",
+                              color: "#d40027",
                               cursor: "pointer",
                               fontSize: 13.5,
                               textAlign: "left",
@@ -686,7 +686,7 @@ export default function OrderTrackingClient({
                             border: "none",
                             padding: 0,
                             fontWeight: 800,
-                            color: "#F36B12",
+                            color: "#d40027",
                             cursor: "pointer",
                             fontSize: 14,
                             textAlign: "left",
@@ -1279,7 +1279,7 @@ export default function OrderTrackingClient({
                   style={{
                     fontSize: 13,
                     fontWeight: 700,
-                    color: "#F36B12",
+                    color: "#d40027",
                     textDecoration: "none",
                   }}
                 >

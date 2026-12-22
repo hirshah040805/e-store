@@ -181,7 +181,7 @@ export default function BlogForm({ mode, initial }: BlogFormProps) {
           {/* Title */}
           <div className="pm-form-group">
             <label className="pm-label">
-              Blog Title <span style={{ color: "#F36B12" }}>*</span>
+              Blog Title <span style={{ color: "#d40027" }}>*</span>
             </label>
             <input
               type="text"
@@ -211,7 +211,7 @@ export default function BlogForm({ mode, initial }: BlogFormProps) {
           {/* Content */}
           <div className="pm-form-group">
             <label className="pm-label">
-              Blog Content <span style={{ color: "#F36B12" }}>*</span>
+              Blog Content <span style={{ color: "#d40027" }}>*</span>
             </label>
             <textarea
               className="pm-input"
@@ -369,7 +369,7 @@ export default function BlogForm({ mode, initial }: BlogFormProps) {
                   cursor: "pointer",
                   padding: "12px 14px",
                   borderRadius: 10,
-                  border: `2px solid ${!published ? "#F36B12" : "#E5E7EB"}`,
+                  border: `2px solid ${!published ? "#d40027" : "#E5E7EB"}`,
                   background: !published ? "#FFF7F2" : "#FFFFFF",
                   transition: "all 0.15s ease",
                 }}
@@ -379,7 +379,7 @@ export default function BlogForm({ mode, initial }: BlogFormProps) {
                   name="published"
                   checked={!published}
                   onChange={() => setPublished(false)}
-                  style={{ accentColor: "#F36B12" }}
+                  style={{ accentColor: "#d40027" }}
                 />
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "#17191C" }}>Draft</div>

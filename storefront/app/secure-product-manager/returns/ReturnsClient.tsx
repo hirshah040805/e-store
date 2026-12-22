@@ -18,7 +18,7 @@ interface EnrichedManagerReturn extends ReturnRequestRecord {
 }
 
 const STATUS_BADGE: Record<ReturnStatus, { bg: string; color: string; border: string }> = {
-  Requested: { bg: "#FFF7ED", color: "#C2410C", border: "#FED7AA" },
+  Requested: { bg: "#fff8f8", color: "#ac081b", border: "#f5c2c7" },
   Approved: { bg: "#EFF6FF", color: "#1D4ED8", border: "#BFDBFE" },
   "Return Received": { bg: "#F5F3FF", color: "#6D28D9", border: "#DDD6FE" },
   "Wallet Credited": { bg: "#ECFDF5", color: "#059669", border: "#A7F3D0" },
@@ -175,15 +175,15 @@ export default function ReturnsClient({ userRoles = ["super_admin"] }: { userRol
                   )}
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      <span style={{ fontFamily: "monospace", fontWeight: 700, color: "#F36B12" }}>{r.returnId}</span>
+                      <span style={{ fontFamily: "monospace", fontWeight: 700, color: "#d40027" }}>{r.returnId}</span>
                       <span
                         style={{
                           fontSize: 11,
                           fontWeight: 800,
                           padding: "2px 8px",
                           borderRadius: 999,
-                          background: r.requestType === "Cancellation" ? "#FEF2F2" : "#FFF7ED",
-                          color: r.requestType === "Cancellation" ? "#B91C1C" : "#C2410C",
+                          background: r.requestType === "Cancellation" ? "#FEF2F2" : "#fff8f8",
+                          color: r.requestType === "Cancellation" ? "#B91C1C" : "#ac081b",
                         }}
                       >
                         {r.requestType === "Cancellation" ? "Cancellation" : "Return"}

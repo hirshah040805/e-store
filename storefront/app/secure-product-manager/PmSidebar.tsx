@@ -319,9 +319,9 @@ export default function PmSidebar({
                     fontWeight: 700,
                     padding: "2px 7px",
                     borderRadius: 999,
-                    background: "rgba(243, 107, 18, 0.2)",
-                    color: "#FDBA74",
-                    border: "1px solid rgba(243, 107, 18, 0.4)",
+                    background: "rgba(212, 0, 39, 0.2)",
+                    color: "#f5c2c7",
+                    border: "1px solid rgba(212, 0, 39, 0.4)",
                   }}
                 >
                   {getPMRoleLabel(role)}
