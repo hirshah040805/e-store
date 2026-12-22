@@ -122,6 +122,11 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  async rewrites() {
+    return [
+      { source: "/cubeofclarity", destination: "/warranty-form.html" },
+    ]
+  },
 
   serverExternalPackages: ["pdfkit"],
 }
