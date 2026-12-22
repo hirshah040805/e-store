@@ -16,7 +16,7 @@ import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { getCouponByCode, getCouponRecipients, getCouponRedemptions, getProducts } from "@/lib/sheets"
 import { getEffectivePricing } from "@/lib/pricing"
-import { isEligibleForFreeShipping } from "@/lib/shipping"
+import { isEligibleForFreeShipping, isPulseOnlyOrder } from "@/lib/shipping"
 import {
   calculateCouponDiscount,
   normalizeCouponCode,
@@ -175,7 +175,9 @@ export async function POST(request: Request) {
       }
     }
 
-    const freeShipping = isEligibleForFreeShipping(effectiveSubtotalForShipping)
+    const freeShipping =
+      isEligibleForFreeShipping(effectiveSubtotalForShipping) ||
+      isPulseOnlyOrder(resolvedItems)
 
     // Calculate shipping rate using Delhivery shipping service
     const rateResult = await calculateDelhiveryShippingRate({
