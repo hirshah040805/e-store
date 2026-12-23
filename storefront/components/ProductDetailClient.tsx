@@ -439,8 +439,8 @@ export default function ProductDetailClient({ product }: { product: Product }) {
     }
     setColorError("")
     setAdding(true)
-    for (let i = 0; i < quantity; i++) {
-      addItem({
+    addItem(
+      {
         id: productHandle,
         productId: product.productId || product.id,
         name: product.name,
@@ -463,8 +463,9 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               discountPrice: selectedPack.discountPrice ?? null,
             }
           : null,
-      })
-    }
+      },
+      quantity
+    )
     setAdding(false)
     setAdded(true)
     setTimeout(() => setAdded(false), 2500)
