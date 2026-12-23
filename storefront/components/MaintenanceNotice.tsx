@@ -7,7 +7,7 @@ import { useEffect, useState } from "react"
  * To remove at final launch: set SHOW_MAINTENANCE_NOTICE = false (or set
  * NEXT_PUBLIC_MAINTENANCE_NOTICE=false in Vercel), or remove <MaintenanceNotice /> from app/(store)/page.tsx.
  */
-const SHOW_MAINTENANCE_NOTICE = true
+const SHOW_MAINTENANCE_NOTICE = false
 const DISMISS_KEY = "claspo_maintenance_notice_ack_v1"
 
 export default function MaintenanceNotice() {

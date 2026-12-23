@@ -510,6 +510,15 @@ export default function Header() {
           opacity: 0.78;
         }
         .claspo-ref-logo {
+          font-family: Arial, Helvetica, sans-serif;
+          font-weight: 900;
+          font-size: 29px;
+          letter-spacing: 0.1em;
+          color: #ffffff;
+          text-transform: uppercase;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+          white-space: nowrap;
           display: inline-flex;
           align-items: center;
           justify-content: center;
