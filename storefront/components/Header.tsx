@@ -512,7 +512,8 @@ export default function Header() {
           letter-spacing: 0.1em;
           color: #ffffff;
           text-transform: uppercase;
-          -webkit-text-stroke: 0.6px #ffffff;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
           white-space: nowrap;
           justify-self: center;
         }
