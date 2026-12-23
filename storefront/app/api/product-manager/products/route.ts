@@ -69,9 +69,8 @@ const packOptionSchema = z.object({
   discountAmount: z.number().min(0).optional().nullable(),
   discountPercent: z.number().min(0).max(100).optional().nullable(),
   taxableValue: z.number().min(0).optional().nullable(),
-  igstRate: z.number().min(0).optional().nullable(),
-  igstAmount: z.number().min(0).optional().nullable(),
-  cgstAmount: z.number().min(0).optional().nullable(),
+  gstRate: z.number().min(0).optional().nullable(),
+  gstAmount: z.number().min(0).optional().nullable(),
   cess: z.number().min(0).optional().nullable(),
   available: z.boolean().default(true),
   activeStock: z.number().int().min(0, "Pack active stock cannot be negative").optional().nullable(),
@@ -102,13 +101,12 @@ const createProductSchema = z
     actualWeight: z.number().positive("Actual weight must be a positive number").optional().nullable(),
     weightUnit: z.enum(["g", "kg"]).default("g"),
     hsn: z.string().trim().min(1, "HSN code is required").max(20),
-    igstRate: z.number().min(0, "IGST rate cannot be negative"),
+    gstRate: z.number().min(0, "GST rate cannot be negative"),
     cess: z.number().min(0, "CESS cannot be negative").optional().default(0),
     grossAmount: z.number().min(0, "Gross Amount cannot be negative").optional(),
     discountAmount: z.number().min(0, "Discount Amount cannot be negative").optional().default(0),
     taxableValue: z.number().min(0, "Taxable Value cannot be negative").optional(),
-    igstAmount: z.number().min(0, "IGST Amount cannot be negative").optional(),
-    cgstAmount: z.number().min(0, "CGST Amount cannot be negative").optional().default(0),
+    gstAmount: z.number().min(0, "GST Amount cannot be negative").optional(),
     status: z.enum(["Active", "Inactive"]).default("Active"),
     primaryImage: z.string().optional(),
     additionalImages: z.array(mediaItemSchema).default([]),
@@ -300,10 +298,10 @@ export async function POST(request: Request) {
         if (selling > mrp) {
           throw new Error(`Pack "${p.label}": Selling Price cannot be greater than MRP.`)
         }
-        const packIgstRate = p.igstRate ?? data.igstRate
-        const calc = calculatePackPricing({ mrp, sellingPrice: selling, igstRate: packIgstRate })
+        const packGstRate = p.gstRate ?? data.gstRate
+        const calc = calculatePackPricing({ mrp, sellingPrice: selling, gstRate: packGstRate })
         if (calc.grossAmount < 0) {
-          throw new Error(`Pack "${p.label}": Gross Amount (MRP - Selling Price - IGST) cannot be negative.`)
+          throw new Error(`Pack "${p.label}": Gross Amount cannot be negative.`)
         }
         return {
           ...p,
@@ -311,8 +309,8 @@ export async function POST(request: Request) {
           available: packStatus === "Active",
           price: calc.mrp,
           discountPrice: calc.sellingPrice < calc.mrp ? calc.sellingPrice : null,
-          igstRate: calc.igstRate,
-          igstAmount: calc.igstAmount,
+          gstRate: calc.gstRate,
+          gstAmount: calc.gstAmount,
           grossAmount: calc.grossAmount,
           activeStock: packActive,
           stock: packActive,
@@ -323,18 +321,18 @@ export async function POST(request: Request) {
       normalizedPackOptions.find((p) => p.status !== "Inactive") || normalizedPackOptions[0]
     const productCalc = primaryPack
       ? {
-          igstRate: primaryPack.igstRate ?? data.igstRate,
-          igstAmount: primaryPack.igstAmount ?? 0,
+          gstRate: primaryPack.gstRate ?? data.gstRate,
+          gstAmount: primaryPack.gstAmount ?? 0,
           grossAmount: primaryPack.grossAmount ?? 0,
         }
       : calculatePackPricing({
           mrp: data.price,
           sellingPrice: data.discountPrice != null && data.discountPrice > 0 ? data.discountPrice : data.price,
-          igstRate: data.igstRate,
+          gstRate: data.gstRate,
         })
     if (productCalc.grossAmount < 0) {
       return NextResponse.json(
-        { error: "Gross Amount (MRP - Selling Price - IGST) cannot be negative." },
+        { error: "Gross Amount cannot be negative." },
         { status: 400 }
       )
     }
@@ -366,13 +364,12 @@ export async function POST(request: Request) {
       actualWeight: data.actualWeight ?? undefined,
       weightUnit: data.weightUnit,
       hsn: data.hsn,
-      igstRate: productCalc.igstRate,
+      gstRate: productCalc.gstRate,
       cess: data.cess ?? 0,
       grossAmount: productCalc.grossAmount,
       discountAmount: data.discountAmount ?? 0,
       taxableValue: data.taxableValue ?? 0,
-      igstAmount: productCalc.igstAmount,
-      cgstAmount: data.cgstAmount ?? 0,
+      gstAmount: productCalc.gstAmount,
     })
 
     revalidatePath("/")

@@ -69,9 +69,8 @@ const packOptionSchema = z.object({
   discountAmount: z.number().min(0).optional().nullable(),
   discountPercent: z.number().min(0).max(100).optional().nullable(),
   taxableValue: z.number().min(0).optional().nullable(),
-  igstRate: z.number().min(0).optional().nullable(),
-  igstAmount: z.number().min(0).optional().nullable(),
-  cgstAmount: z.number().min(0).optional().nullable(),
+  gstRate: z.number().min(0).optional().nullable(),
+  gstAmount: z.number().min(0).optional().nullable(),
   cess: z.number().min(0).optional().nullable(),
   available: z.boolean().default(true),
   activeStock: z.number().int().min(0, "Pack active stock cannot be negative").optional().nullable(),
@@ -95,19 +94,18 @@ const updateProductSchema = z
     discountPrice: z.number().min(0).optional().nullable(),
     activeStock: z.number().int().min(0).optional(),
     stock: z.number().int().min(0).optional(),
-    length: z.number().positive("Length must be a positive number (cm)").optional(),
-    width: z.number().positive("Width must be a positive number (cm)").optional(),
-    height: z.number().positive("Height must be a positive number (cm)").optional(),
-    actualWeight: z.number().positive("Actual weight must be a positive number").optional(),
+    length: z.number().positive("Length must be a positive number (cm)").optional().nullable(),
+    width: z.number().positive("Width must be a positive number (cm)").optional().nullable(),
+    height: z.number().positive("Height must be a positive number (cm)").optional().nullable(),
+    actualWeight: z.number().positive("Actual weight must be a positive number").optional().nullable(),
     weightUnit: z.enum(["g", "kg"]).optional(),
     hsn: z.string().trim().min(1, "HSN code is required").max(20).optional(),
-    igstRate: z.number().min(0, "IGST rate cannot be negative").optional(),
+    gstRate: z.number().min(0, "GST rate cannot be negative").optional(),
     cess: z.number().min(0, "CESS cannot be negative").optional(),
     grossAmount: z.number().min(0, "Gross Amount cannot be negative").optional(),
     discountAmount: z.number().min(0, "Discount Amount cannot be negative").optional(),
     taxableValue: z.number().min(0, "Taxable Value cannot be negative").optional(),
-    igstAmount: z.number().min(0, "IGST Amount cannot be negative").optional(),
-    cgstAmount: z.number().min(0, "CGST Amount cannot be negative").optional(),
+    gstAmount: z.number().min(0, "GST Amount cannot be negative").optional(),
     status: z.enum(["Active", "Inactive"]).optional(),
     primaryImage: z.string().optional(),
     additionalImages: z.array(mediaItemSchema).optional(),
@@ -326,10 +324,10 @@ export async function PUT(
             if (selling > mrp) {
               throw new Error(`Pack "${p.label}": Selling Price cannot be greater than MRP.`)
             }
-            const packIgstRate = p.igstRate ?? data.igstRate ?? existing.igstRate ?? 0
-            const calc = calculatePackPricing({ mrp, sellingPrice: selling, igstRate: packIgstRate })
+            const packGstRate = p.gstRate ?? data.gstRate ?? existing.gstRate ?? 0
+            const calc = calculatePackPricing({ mrp, sellingPrice: selling, gstRate: packGstRate })
             if (calc.grossAmount < 0) {
-              throw new Error(`Pack "${p.label}": Gross Amount (MRP - Selling Price - IGST) cannot be negative.`)
+              throw new Error(`Pack "${p.label}": Gross Amount cannot be negative.`)
             }
 
             const packActiveInput = p.activeStock !== undefined ? p.activeStock : p.stock
@@ -340,8 +338,8 @@ export async function PUT(
                 available: packStatus === "Active",
                 price: calc.mrp,
                 discountPrice: calc.sellingPrice < calc.mrp ? calc.sellingPrice : null,
-                igstRate: calc.igstRate,
-                igstAmount: calc.igstAmount,
+                gstRate: calc.gstRate,
+                gstAmount: calc.gstAmount,
                 grossAmount: calc.grossAmount,
                 activeStock: null,
                 stock: null,
@@ -358,8 +356,8 @@ export async function PUT(
               available: packStatus === "Active",
               price: calc.mrp,
               discountPrice: calc.sellingPrice < calc.mrp ? calc.sellingPrice : null,
-              igstRate: calc.igstRate,
-              igstAmount: calc.igstAmount,
+              gstRate: calc.gstRate,
+              gstAmount: calc.gstAmount,
               grossAmount: calc.grossAmount,
               activeStock: packActiveInput,
               stock: newPackPassive,
@@ -370,26 +368,30 @@ export async function PUT(
     const primaryUpdatedPack = nextPackOptions
       ? nextPackOptions.find((p) => p.status !== "Inactive") || nextPackOptions[0]
       : undefined
-    const resolvedIgstRate = primaryUpdatedPack?.igstRate ?? data.igstRate ?? existing.igstRate ?? 0
+    const resolvedGstRate = primaryUpdatedPack?.gstRate ?? data.gstRate ?? existing.gstRate ?? 0
     const resolvedProductCalc = primaryUpdatedPack
       ? {
-          igstAmount: primaryUpdatedPack.igstAmount ?? 0,
+          gstAmount: primaryUpdatedPack.gstAmount ?? 0,
           grossAmount: primaryUpdatedPack.grossAmount ?? 0,
         }
       : calculatePackPricing({
           mrp: resolvedPrice,
           sellingPrice: resolvedDiscount != null && resolvedDiscount > 0 ? resolvedDiscount : resolvedPrice,
-          igstRate: resolvedIgstRate,
+          gstRate: resolvedGstRate,
         })
     if (resolvedProductCalc.grossAmount < 0) {
       return NextResponse.json(
-        { error: "Gross Amount (MRP - Selling Price - IGST) cannot be negative." },
+        { error: "Gross Amount cannot be negative." },
         { status: 400 }
       )
     }
 
     const updated = await updateProductById(productId, {
       ...data,
+      length: data.length ?? undefined,
+      width: data.width ?? undefined,
+      height: data.height ?? undefined,
+      actualWeight: data.actualWeight ?? undefined,
       activeStock: nextActiveStock,
       stock: nextPassiveStock,
       discountPrice: data.discountPrice === null ? null : (data.discountPrice ?? undefined),
@@ -398,15 +400,15 @@ export async function PUT(
       colors: nextColors,
       reviews: nextReviews,
       packOptions: nextPackOptions,
-      igstRate: resolvedIgstRate,
-      igstAmount: resolvedProductCalc.igstAmount,
+      gstRate: resolvedGstRate,
+      gstAmount: resolvedProductCalc.gstAmount,
       grossAmount: resolvedProductCalc.grossAmount,
     })
 
     if (!updated) {
       return NextResponse.json(
-        { error: "Failed to update product in database" },
-        { status: 500 }
+        { error: "Product not found in database" },
+        { status: 404 }
       )
     }
 
@@ -424,9 +426,25 @@ export async function PUT(
       product: updated,
     })
   } catch (err: any) {
-    console.error("Update product error:", err)
+    const code = err?.code as string | undefined
+    console.error("Update product error:", { productId, code, message: err?.message })
+    if (code === "P2002") {
+      return NextResponse.json(
+        { error: "A product with this slug or unique identifier already exists." },
+        { status: 409 }
+      )
+    }
+    if (code === "P2025") {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 })
+    }
+    if (code === "P2028") {
+      return NextResponse.json(
+        { error: "Database transaction timed out. Please try again." },
+        { status: 504 }
+      )
+    }
     return NextResponse.json(
-      { error: err.message || "Failed to update product" },
+      { error: "Failed to update product in database. Please try again." },
       { status: 500 }
     )
   }

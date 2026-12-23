@@ -32,6 +32,7 @@ export interface CartItem {
   price: number      // effective selling price in INR
   regularPrice?: number
   discountPrice?: number | null
+  gstRate?: number
   quantity: number
   imageUrl: string
   category: string
@@ -209,6 +210,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           regularPrice: match.regularPrice,
           discountPrice: match.discountPrice,
           price: match.price,
+          gstRate: match.gstRate ?? existing.gstRate,
           stock: match.stock,
           inStock: match.available,
           selectedColor: match.selectedColor !== undefined ? match.selectedColor : existing.selectedColor,

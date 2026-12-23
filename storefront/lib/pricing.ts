@@ -34,9 +34,18 @@ export function getEffectivePricing(product: Pick<Product, "price" | "discountPr
 export interface PackPricingCalculation {
   mrp: number
   sellingPrice: number
-  igstRate: number
-  igstAmount: number
+  gstRate: number
+  gstAmount: number
   grossAmount: number
+}
+
+export interface OrderLineGstCalculation {
+  unitSellingPrice: number
+  quantity: number
+  taxableAmount: number
+  gstRate: number
+  gstAmount: number
+  finalProductAmount: number
 }
 
 function round2(n: number): number {
@@ -44,28 +53,56 @@ function round2(n: number): number {
 }
 
 /**
- * Computes tax-inclusive IGST Amount and Gross Amount from MRP, Selling Price, and IGST Rate.
+ * Computes forward GST Amount and Gross Amount from MRP, Selling Price, and GST Rate (%).
  * Formula:
- *   IGST Amount = Selling Price * IGST Rate / (100 + IGST Rate)
- *   Gross Amount = Selling Price - IGST Amount
+ *   GST Amount = Selling Price * GST Rate / 100
+ *   Gross Amount = Selling Price
  */
 export function calculatePackPricing(params: {
   mrp: number
   sellingPrice: number
-  igstRate: number
+  gstRate: number
 }): PackPricingCalculation {
   const mrp = round2(Math.max(0, params.mrp))
   const sellingPrice = round2(Math.max(0, params.sellingPrice))
-  const igstRate = round2(Math.max(0, params.igstRate))
-  const igstAmount = igstRate > 0 ? round2((sellingPrice * igstRate) / (100 + igstRate)) : 0
+  const gstRate = round2(Math.max(0, params.gstRate))
+  const gstAmount = gstRate > 0 ? round2((sellingPrice * gstRate) / 100) : 0
   const grossAmount = round2(sellingPrice)
 
   return {
     mrp,
     sellingPrice,
-    igstRate,
-    igstAmount,
+    gstRate,
+    gstAmount,
     grossAmount,
+  }
+}
+
+/**
+ * Computes order-line GST at checkout/payment time:
+ *   Taxable Amount = Product Selling Price * Quantity
+ *   GST Amount = Taxable Amount * GST Rate / 100
+ *   Final Product Amount = Taxable Amount + GST Amount
+ */
+export function calculateOrderLineGst(params: {
+  unitSellingPrice: number
+  quantity: number
+  gstRate: number
+}): OrderLineGstCalculation {
+  const unitSellingPrice = round2(Math.max(0, params.unitSellingPrice))
+  const quantity = Math.max(1, Math.floor(Number(params.quantity) || 1))
+  const taxableAmount = round2(unitSellingPrice * quantity)
+  const gstRate = round2(Math.max(0, params.gstRate))
+  const gstAmount = gstRate > 0 ? round2((taxableAmount * gstRate) / 100) : 0
+  const finalProductAmount = round2(taxableAmount + gstAmount)
+
+  return {
+    unitSellingPrice,
+    quantity,
+    taxableAmount,
+    gstRate,
+    gstAmount,
+    finalProductAmount,
   }
 }
 

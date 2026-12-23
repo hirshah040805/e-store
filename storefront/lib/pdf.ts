@@ -77,7 +77,7 @@ export async function generateGstInvoicePdf(invoice: GstInvoiceData): Promise<Bu
       const metaTop = 86;
       doc.fillColor(PRIMARY).font("Helvetica-Bold").fontSize(18).text("TAX INVOICE", 36, metaTop);
       doc.fillColor(MUTED).font("Helvetica").fontSize(8.5)
-        .text("Tax Regime: IGST", 36, metaTop + 21);
+        .text("Tax Regime: GST", 36, metaTop + 21);
 
       doc.rect(310, metaTop - 4, 249, 44).fillAndStroke(BG_LIGHT, BORDER);
       doc.fillColor(MUTED).font("Helvetica-Bold").fontSize(8)
@@ -121,8 +121,8 @@ export async function generateGstInvoicePdf(invoice: GstInvoiceData): Promise<Bu
         { label: "Gross Amount", x: 238, w: 54, align: "right" as const },
         { label: "Discount Amt", x: 294, w: 50, align: "right" as const },
         { label: "Taxable Amount", x: 346, w: 56, align: "right" as const },
-        { label: "IGST (%)", x: 404, w: 34, align: "center" as const },
-        { label: "IGST Amount", x: 440, w: 54, align: "right" as const },
+        { label: "GST (%)", x: 404, w: 34, align: "center" as const },
+        { label: "GST Amount", x: 440, w: 54, align: "right" as const },
         { label: "Net Amount", x: 496, w: 61, align: "right" as const },
       ];
 
@@ -165,8 +165,8 @@ export async function generateGstInvoicePdf(invoice: GstInvoiceData): Promise<Bu
           .text(fmt(item.grossAmount), cols[3].x, y, { width: cols[3].w, align: "right" })
           .text(fmt(item.discountAmount), cols[4].x, y, { width: cols[4].w, align: "right" })
           .text(fmt(item.taxableValue), cols[5].x, y, { width: cols[5].w, align: "right" })
-          .text(formatInvoicePercent(item.igstRate), cols[6].x, y, { width: cols[6].w, align: "center" })
-          .text(fmt(item.igst), cols[7].x, y, { width: cols[7].w, align: "right" });
+          .text(formatInvoicePercent(item.gstRate), cols[6].x, y, { width: cols[6].w, align: "center" })
+          .text(fmt(item.gstAmount), cols[7].x, y, { width: cols[7].w, align: "right" });
 
         doc.font("Helvetica-Bold").fontSize(7)
           .text(fmt(item.total), cols[8].x, y, { width: cols[8].w, align: "right" });
@@ -254,10 +254,8 @@ export async function generateInvoicePdf(input: LegacyInvoiceInput): Promise<Buf
       grossAmount: lineGross,
       discountAmount: 0,
       taxableValue: lineGross,
-      igstRate: 0,
-      igst: 0,
-      cgst: 0,
-      sgst: 0,
+      gstRate: 0,
+      gstAmount: 0,
       cessRate: 0,
       cess: 0,
       total: lineGross,
@@ -283,9 +281,7 @@ export async function generateInvoicePdf(input: LegacyInvoiceInput): Promise<Buf
       grossAmount: subtotal,
       totalDiscountAmount: 0,
       totalTaxableValue: subtotal,
-      totalIgst: 0,
-      totalCgst: 0,
-      totalSgst: 0,
+      totalGst: 0,
       totalCess: 0,
       handlingCharges: 0,
       walletDiscount: 0,
