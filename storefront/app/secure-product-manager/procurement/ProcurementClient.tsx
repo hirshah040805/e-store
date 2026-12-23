@@ -59,8 +59,9 @@ export default function ProcurementClient() {
     setLoading(true)
     try {
       const res = await fetch("/api/product-manager/procurement", { cache: "no-store" })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Failed to load procurement data")
+      const text = await res.text()
+      const data = text ? JSON.parse(text) : {}
+      if (!res.ok) throw new Error(data.error || `Failed to load procurement data (HTTP ${res.status})`)
       setLowStock(data.lowStockProducts ?? [])
       setAllProducts(data.allProducts ?? [])
       setVendors(data.vendors ?? [])

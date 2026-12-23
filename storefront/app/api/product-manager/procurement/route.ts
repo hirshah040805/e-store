@@ -13,43 +13,56 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const [products, vendors, purchaseOrders] = await Promise.all([
-    prisma.product.findMany({
-      where: { status: "Active" },
-      orderBy: [{ stock: "asc" }, { productName: "asc" }],
-      select: {
-        productId: true,
-        productName: true,
-        sku: true,
-        shortDescription: true,
-        primaryImage: true,
-        stock: true,
-        reorderPoint: true,
-        lowStockAlertedAt: true,
+  try {
+    const [products, vendors, purchaseOrders] = await Promise.all([
+      prisma.product.findMany({
+        where: { status: "Active" },
+        orderBy: [{ stock: "asc" }, { productName: "asc" }],
+        select: {
+          productId: true,
+          productName: true,
+          sku: true,
+          shortDescription: true,
+          primaryImage: true,
+          stock: true,
+          reorderPoint: true,
+          lowStockAlertedAt: true,
+        },
+      }),
+      prisma.vendor.findMany({ orderBy: { createdAt: "desc" } }),
+      prisma.purchaseOrder.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        include: { vendor: { select: { name: true, email: true } } },
+      }),
+    ])
+
+    const lowStockProducts = products.filter((p) => p.stock <= p.reorderPoint)
+
+    return NextResponse.json({
+      success: true,
+      lowStockProducts,
+      allProducts: products,
+      vendors,
+      purchaseOrders: purchaseOrders.map((po) => ({
+        ...po,
+        unitPrice: po.unitPrice != null ? Number(po.unitPrice) : null,
+        createdAt: po.createdAt.toISOString(),
+        emailSentAt: po.emailSentAt?.toISOString() ?? null,
+      })),
+    })
+  } catch (err) {
+    console.error("[Procurement GET Error]", err)
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Failed to load procurement data (run npx prisma generate and restart dev server)",
       },
-    }),
-    prisma.vendor.findMany({ orderBy: { createdAt: "desc" } }),
-    prisma.purchaseOrder.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      include: { vendor: { select: { name: true, email: true } } },
-    }),
-  ])
-
-  const lowStockProducts = products.filter((p) => p.stock <= p.reorderPoint)
-
-  return NextResponse.json({
-    success: true,
-    lowStockProducts,
-    allProducts: products,
-    vendors,
-    purchaseOrders: purchaseOrders.map((po) => ({
-      ...po,
-      unitPrice: po.unitPrice != null ? Number(po.unitPrice) : null,
-      createdAt: po.createdAt.toISOString(),
-      emailSentAt: po.emailSentAt?.toISOString() ?? null,
-    })),
-  })
+      { status: 500 }
+    )
+  }
 }
 
 const createVendorSchema = z.object({
