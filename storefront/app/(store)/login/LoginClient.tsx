@@ -79,6 +79,7 @@ export default function LoginClient() {
         OAuthCallback: "Google authentication failed during callback. Please try again.",
         OAuthCreateAccount: "Could not create your account from Google Sign-In. Please try again.",
         OAuthAccountNotLinked: "This email is already registered with another sign-in method.",
+        EmailNotVerified: "Your Google email address is not verified. Please verify it with Google or sign in with your email and password.",
         AccessDenied: "Google Sign-In was cancelled or access was denied.",
         Configuration: "Google Sign-In is currently unavailable due to a server configuration issue. Please sign in with your email and password.",
       }

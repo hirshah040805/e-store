@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claspo | Warranty Registration</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAANDklEQVR42tVae2xUZRb/Xvc5bafTF48CbVeDLK0FajG2Qkp4GJEYVzaUCFq0C0EWYxa7iSb+4R8mGoU1BIS66h+CCylBUXaBUF5Ct+HVrRSWQqQdin1SClJL59G532P/+MrtMJ2ZdkoV9/x17525557zne+c75zfOZBzDv6fifwSTDnnQgghhP0EQggG7iGEAN6l+/wWHC0LCCEkK4zx8MVijHHOEUIIIgAfkAKMMQAAIQPGbGtru3r1alNTU1tb261bt+7cuWNRi2ASFxfncrnGjh07adKkzMzMiRMnmqZp608pwxjFapP7UoAxZq/3jRs3qqqqjh07VlNT43a7b9++Hf1dw9DHj0+fmj119qzZc+fOzcvLk3wopQjFoMYIFWCMYYQhgkKIQ4cOffnll0eOHOns7Ox3LIIJURBCEZ1EcEaZZVnyFhM8Y/qM4uLiZcuWpaenx6YGj5EYY5ZlyR2/c+fOJ554QvJBGBmGYZqmbuiapqmaGoU0VdU0Tdd1+YqmaZJJampK2V/LWlpaJH9K6ZDyxKYApVSGl++++27WrFnyq7qhm4ahaZotXETptXC3mqpqqqHrpsMkBAMA0lJTN2zYIJfJsqxRU0By7O3tff311+X2MExD1/VhSWnfaaEXwX/TNM00TYwxAKCgoOD777+XOshgFZaG6wOUUkVRLly4sGLFirq6Ol3XIYQy/ow0gAMg7r2++wRCiAn2erymaX700UerV6+WQoZ1iWEpIKXft2/fiy+++PPPPzscDotaA5+PVdzBt0HP+38RABPMKA0ErNfWvrZp8yYIIed8sA5DKyCl37FjR0lJCYRQVdVhLjwMopAQJPg953SoYrYpEMQIeb2+4iXF5Z+UJyYmhrFDlE0vuAgEAkKInTt3AgBUVQ2z48PtdV3XTdNUVTWSbhhjwzCMINcPw++uiyckxAMAPv74YyGEFQjE4AOMMULI4cOHn3nmGYQQQmhIc2GMhAB+v1+ezZmZmQ8//PDEiRNdLhdRFE9vb2dnZ1NTU0NDw08//QQAUBSFEBLRpBAQTLxe75o1azZu3IgxDpNxRI+YV640JCcnE0J0Q4++6pqmGYYhec6cOfPDDz88d+6c1+sV4aitrW337t3FxcUyldB1Paxt5a+rVq2Sx0LYWAQinVaUUr/f//jjj8twqUYlw9BlLjR79ux9+/YxxmxZKaWBILIsi/OBX/978eLy5csBAAghwzAGS7/yTyslk0iRFEQJ+W+99RYAwOEwh5DeNAAACQkJW7ZskWJxzgOBQJSvyuNcfkUIsXfv3nHjxgEApOeoqmo6TABAaWlpdOnDK0AtKoSora1VFEXTo7jZwDpNmTKlrq5OCCEznJiOdqmG2+3OzZ0GADBNQ/J8+eWXh5Q+ggKUCiHmz18g2UXdOQYAYMaMGdevXxdCBPoCnPERkIx1nZ2dOTk58owvKSkZjvRhFJDrcbCyUvpWFOl1Q0cIPfTQQx0dHUIIK2CJkQjPRZAOjY2NpsNRXFwsOKeUMspiTubuLv98AECIV90bpDVNUw3DqK2tFUIEBoXnEZD8dE1NTW9vr9yNw3kLDGZRW1tLCBkq7BgAgPfff3+0pA/JdofcOTahkDMBAPCPHTsopcElYgghhPr6+qZOnbpu3TpZlI0WGoAQkqIPvyJDwVU5IaSvr+/A/v0QQs5ZlCSHc15WVqZpWkwfG6YOMTEcSCU4Y5iQs2fPFhQUKAoRIqL0lmWNHTv28qXL8QnxQojRVSBmhYOSRAEAqK6u5pxjTKJkO5zzp59+OsGZwBh7sNLfo4AUpabmPwAAETnZlz/Mnz8/BLp60AoIgDEWQjQ2NgAABI8oGaOMEJLz6KMQwii4w6+tgAACQtjT09PR0QEhjGQBCCGj1Ol0pqWmRqrxHtgWAgB0d3f39PRgjPvLorAW4NxOV34LhOwYCgDo7e31+/0IoYheAKUd0G9h7cNYwO/3y8AS0TkFwBh5PB6PxzPg0aMDDo+GAiErHSGMku7ubokiilHUAI6GAoqi9O+fyBg6xpgxdvHiRRtPH8XlHLkCEEC7IOJcwMgLInf/sWPHIIQR/wZ/fR+AAADgdDodDkd02IdzhhA6fPjwnTu9mOAYzjLxi1oAQgBAYmJiUnJS9PyMc6HrWnNz856vv44NXYS/cBRijCmKkjEpY8gTinOBEFq/YX2gL4AQerBGQCHFQHZ2dogCCEKMMSYYY4wwkrm0rmv19fUb/rYBY0wpvX8jyJDAWT/4E8OiDFTDAUsIUVFRYXuzpmlhixUJguu6rmladXV1fzk/MmI8GF8JJhubic5goB4QXCCMfvyxOScnW57HjDGXy5WRkZGRkZGYmOj3+9vb291ud0tLCwBAVRUIUVJS0rFjR6dM+X0gEFCIEtNGZ4wRTOQrlNL29vaumzcDfX2GYaSlpY0fPz64iRgxcbxnOSgTQsydO1cCVYWFhX9Zt27r1q2VlZVXr1611+bEiROrV6+WWDFCaNKkSadOnZKFrBWwhlPOUotK9I4xduDAgZUrV2ZnZzudTowxQlBVlZSU5Pz8/DfeeOP06dPyo5HgJjAYn9m6dSsAIC4uzuFw2M4AIczMyFixYsXRo0clx4YrV0pLS2XpnJCQsGnTJrsktywrkvUZpRI4k6B3fn6+zV/XdV3XZJcpeLsWFxdfvnw5kg4gBPETQnRe70xOScYYq6qq6ZrEwVVtACt/8sknDxw4IIWoPHRo9uzZNqZbUVEhQZHgrTwAwgWsuzasmjNnjnwrLj5OgpOyU5iampqVlZWVlTVmzBi7+ZeQEL992/awOoQHttauXRuMVMo+nK7rpmnoui6ZvvLKKzdu3JCwSkXFroULF0pruFyuRYsWvfvuu0eOHPH7/VJu203dbndpaSnCCAAQHx8vRdQ07amnFmzcuPHMmTPd3d02KuxudG/fvn3p0qUOhwMA8MEHH8jn0foDsvHvdrunT59uWRaEcHBEwxgDIHw+/yOPTP77J58WzSmSz1tbWxvd7saGBo/HM358+ozp07N+l2XHsWvXrpWXl3/22We3b992OEzOhc/ni4+PX758+cqVKx977DH5t66urlOnTp07d665udnn8zmdTqfTeevWrcrKypaWli1btqx5dQ0XfMCnI0HT69atu8cIg8jhMGX+t3nzZumO0hoh0bCjo+Pbb/eWlJS4XC47BMsXS0tL6+vrbbfZs2fPH55/PikpaXCkUVU1MTFRURSHw+zs7AxGvkA4P2OMsa6urvT0dEJweIRU628LaJoqcXCPxyOE+HdV1bJly+bNm7ekeMnixYsLCwvHjBljp7qKokgDLl78Rzu8cM537dolGxF298k0TdM0DdOQ1Z9sWwEA3nvvvRBPiNYf+Oqr3UN2N+wVzc/Plwh7a2trWVmZxPtDaMKECatWrTp58qRtn6qqqnnz5t2dnujvmmn3dI4HQPxFixb1rz0bRo9MNshWr37100//7nA47LmGsH1SQojX642Li3v77bfffPPNfoTmbM25urq2tlbOeUpKytSpU/Py8pKTk+UrP/zww/r167/44gvGmGEYAAjGwksimU+ePPnkyZNJriSJPwzdI5NdJp/PV1hYeNcZlCgteMMw5A6ZNm1aeXm53KmDKRAInD59+s9r1zqdTukSUTBw2f6BEKalpV26dGlwCBqiS8k5xxi3t7cXFRU1Njaaphk9b4MQIoR9Pi8AIDU1NS8vb9q0aZmZWQkJ8Zzzrq6uhoaGM2fPXDh/QZpXVVXGaJS0jRDi8/lcLtfBgwdnzpxJKR2cmw3R6OaMY4IbGxsXLFhw7dq1MHspLDqLYJ+/LxJnVVMJJjJqwcgptqIoHo9n3Nhxe//1z5n5+ZZlhQXMh+7Uy9Vqamp69tln6+vrHQ6HTBmGbNPbOLP8s7yWPZnohQGEEGPs9Xpzc3N37949efJkalFMcCyoxL3HFqU0KyvrxPETCxculIDKkD0BGS4opbLPZV9zPoT0hBDGqNfrXbp0aVVVVXTph6WAnMBijCWnJO/fv/+dd95hjPl8PkLIKGKjEEJCMITQ6/U6nYnl5eUVFRVOp5NRFkX62Ca2GOvPgaurqwsKCkKCtzpSkoMV9hn30ksvydR9OC3KmCe2OOsv3Bhjn3/+uaw/pcOZpmkYhizTokssh83kWWsPhJgO84UXXpB1xXAGtWIeeAoJTbI49vv933zzzbZt26qrq/vBRgCIQggmYYda7448UEqZrXlubu5zzz23ZMmSKVOmyNIsJuB+5GOXMjrJ64aGhqNHjx4/fvz8+fMtLS22MmHJ6XROmDAhJyensLCwqKgoNzfXHrgcQc/hvuZG5YrKqCefBAKB1tbW5ubmtra2mzdv9vT0WFYAQmQYhsvlSk5JmZCenp6ePm7cOFt5ud3lOM9IvH9URo/7tyOEUZqzgwfBhBD3M3Q8mgoE28SmSLhq9LFvGCP8NcoK/Pr0P9r860hUoyWTAAAAAElFTkSuQmCC">
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f6fa;
+      color: #172033;
+    }
+
+    header {
+      background: #101c32;
+      color: white;
+      text-align: center;
+      padding: 25px 15px;
+    }
+
+    .logo {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 4px;
+    }
+
+    header p {
+      color: #cbd5e1;
+      font-size: 12px;
+      letter-spacing: 2px;
+    }
+
+    .logo-img {
+      display: block;
+      width: 280px;
+      max-width: 72%;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    header p { margin: 16px 0 0; }
+
+    .container {
+      max-width: 720px;
+      margin: 35px auto;
+      padding: 0 16px;
+    }
+
+    .form-card {
+      background: white;
+      padding: 32px;
+      border-radius: 16px;
+      box-shadow: 0 8px 35px rgba(0,0,0,.07);
+    }
+
+    h1 { font-size: 27px; margin-top: 0; }
+
+    .intro {
+      color: #64748b;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 25px 0 15px;
+      color: #172b4d;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .field { margin-bottom: 16px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 7px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #dbe2eb;
+      border-radius: 8px;
+      font-size: 14px;
+      background: white;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #1677d2;
+    }
+
+    .upload {
+      border: 2px dashed #cbd5e1;
+      padding: 22px;
+      text-align: center;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+
+    .upload input { border: 0; }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      border: 0;
+      border-radius: 9px;
+      background: #101c32;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    button:hover { background: #24436d; }
+
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .note {
+      text-align: center;
+      color: #64748b;
+      font-size: 12px;
+      margin-top: 20px;
+    }
+
+    #message {
+      display: none;
+      padding: 13px;
+      margin-top: 15px;
+      border-radius: 8px;
+      background: #e8f7ed;
+      color: #176b36;
+      line-height: 1.5;
+    }
+
+    #message.error {
+      background: #fdecec;
+      color: #a12626;
+    }
+
+    .field-error {
+      display: none;
+      color: #a12626;
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin-top: 6px;
+    }
+
+    .field-error.show { display: block; }
+
+    input.invalid, select.invalid {
+      border-color: #d64545;
+      background: #fff8f8;
+    }
+
+    /* Hidden spam-trap field: real people never see or fill it */
+    .hp {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+
+    @media(max-width: 550px) {
+      .form-card { padding: 22px 17px; }
+      .grid { grid-template-columns: 1fr; gap: 0; }
+      h1 { font-size: 23px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a href="/" aria-label="Claspo Home" style="display:inline-block;">
+      <img class="logo-img" src="/images/claspo-latest-logo-white.png" alt="Claspo - Smart Home Solutions" width="320" height="90">
+    </a>
+    <p>CARE • QUALITY • TRUST</p>
+  </header>
+
+  <main class="container">
+    <section class="form-card">
+      <h1>Product Warranty Registration</h1>
+      <p class="intro">
+        Thank you for choosing Claspo! Register your product
+        to access warranty support and customer assistance.
+      </p>
+
+      <form id="warrantyForm">
+        <h3>Customer Details</h3>
+
+        <div class="field">
+          <label for="name">Full Name *</label>
+          <input id="name" name="name" required
+                 placeholder="Enter your full name">
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label for="email">Email Address *</label>
+            <input id="email" name="email" type="email"
+                   required placeholder="Enter your email">
+          </div>
+
+          <div class="field">
+            <label for="mobile">Mobile Number *</label>
+            <input id="mobile" name="mobile" type="tel"
+                   required pattern="[0-9]{10}"
+                   inputmode="numeric" maxlength="10" autocomplete="tel-national"
+                   placeholder="10-digit mobile number">
+            <div class="field-error" id="mobileError" role="alert"></div>
+          </div>
+        </div>
+
+        <h3>Product Details</h3>
+
+        <div class="field">
+          <label for="product">Product Name *</label>
+          <select id="product" name="product" required>
+            <option value="">Select your product</option>
+            <option>Claspo Water Purifier</option>
+            <option>Claspo Vacuum Storage Bags</option>
+          </select>
+        </div>
+
+        <h3>Purchase Details</h3>
+
+        <div class="field">
+          <label for="platform">Purchase Platform *</label>
+          <select id="platform" name="platform" required>
+            <option value="">Select platform</option>
+            <option>Amazon</option>
+            <option>Flipkart</option>
+            <option>Claspo Website</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="order">Order / Invoice Number *</label>
+          <input id="order" name="order_number" required autocomplete="off"
+                 placeholder="Enter order or invoice number">
+          <div class="field-error" id="orderError" role="alert"></div>
+        </div>
+
+        <div class="field">
+          <label for="date">Purchase Date *</label>
+          <input id="date" name="purchase_date"
+                 type="date" required>
+        </div>
+
+        <h3>Upload Purchase Invoice</h3>
+
+        <div class="upload">
+          <label for="invoice">Select your invoice (PDF, JPG or PNG, max 5 MB) *</label>
+          <input id="invoice" name="invoice"
+                 type="file"
+                 accept=".pdf,.jpg,.jpeg,.png"
+                 required>
+        </div>
+
+        <!-- Spam trap (must stay empty) -->
+        <div class="hp" aria-hidden="true">
+          <label for="website">Website</label>
+          <input id="website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <button type="submit" id="submitBtn">REGISTER MY WARRANTY</button>
+
+        <div id="message" role="status"></div>
+
+        <p class="note">
+          Your information is collected for warranty
+          registration and customer support.
+        </p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    // ============================================================
+    // STEP: paste your Google Apps Script Web app URL between the quotes.
+    // It looks like: https://script.google.com/macros/s/AKfy.../exec
+    // ============================================================
+    var APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxROj6ZJ4yvWLjH2c5BeqYLHvHGrfHq5aJFv4KPtjsFxT7sgXJ5RLyLAygVL-_G-jMUzg/exec";
+
+    var MAX_BYTES = 5 * 1024 * 1024;           // same 5 MB limit as the Apps Script
+    var pageLoadedAt = Date.now();             // the script rejects forms filled in under 3 seconds (bot protection)
+
+    // Form wording -> value the Apps Script understands
+    var SOURCE_MAP = {
+      "Amazon": "amazon",
+      "Flipkart": "flipkart",
+      "Claspo Website": "shopify"
+    };
+
+    var form = document.getElementById("warrantyForm");
+    var messageBox = document.getElementById("message");
+    var submitBtn = document.getElementById("submitBtn");
+
+    function showMessage(text, ok) {
+      messageBox.textContent = text;
+      messageBox.className = ok ? "" : "error";
+      messageBox.style.display = "block";
+      messageBox.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function fileToBase64(file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () { resolve(String(reader.result).split(",")[1]); };
+        reader.onerror = function () { reject(new Error("Could not read file")); };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function fileMimeType(file) {
+      if (file.type) return file.type;
+      var ext = file.name.split(".").pop().toLowerCase();
+      return { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" }[ext] || "";
+    }
+
+
+    // ============================================================
+    // VALIDATION: mobile number + purchase platform / Order ID
+    // ============================================================
+    var mobileInput = document.getElementById("mobile");
+    var mobileError = document.getElementById("mobileError");
+    var orderInput = document.getElementById("order");
+    var orderError = document.getElementById("orderError");
+    var platformSelect = document.getElementById("platform");
+
+    function showFieldError(input, box, text) {
+      box.textContent = text;
+      box.classList.add("show");
+      input.classList.add("invalid");
+    }
+
+    function clearFieldError(input, box) {
+      box.textContent = "";
+      box.classList.remove("show");
+      input.classList.remove("invalid");
+    }
+
+    // ---------- 1) Mobile number: exactly 10 digits, numbers only ----------
+    var MOBILE_MESSAGE = "Please enter a valid 10-digit mobile number. Use numbers only (no letters, spaces or symbols).";
+
+    function cleanMobile(raw) {
+      return String(raw).replace(/\D/g, "").slice(0, 10);
+    }
+
+    function validateMobile(showError) {
+      var v = mobileInput.value;
+      var ok = /^[0-9]{10}$/.test(v);
+      mobileInput.setCustomValidity(ok || v === "" ? "" : MOBILE_MESSAGE);
+      if (v === "") {
+        if (showError) showFieldError(mobileInput, mobileError, "Please enter your 10-digit mobile number.");
+        return false;
+      }
+      if (ok) clearFieldError(mobileInput, mobileError);
+      else if (showError) showFieldError(mobileInput, mobileError, MOBILE_MESSAGE);
+      return ok;
+    }
+
+    // Only digits can be typed; letters, spaces and symbols are removed instantly
+    mobileInput.addEventListener("input", function () {
+      var cleaned = cleanMobile(mobileInput.value);
+      if (cleaned !== mobileInput.value) mobileInput.value = cleaned;
+      if (cleaned.length === 10) validateMobile(false);
+      else { mobileInput.setCustomValidity(cleaned ? MOBILE_MESSAGE : ""); clearFieldError(mobileInput, mobileError); }
+    });
+
+    // Pasting "+91 98765 43210" or "098765 43210" is cleaned to the 10-digit number
+    mobileInput.addEventListener("paste", function (event) {
+      event.preventDefault();
+      var text = (event.clipboardData || window.clipboardData).getData("text");
+      var digits = String(text).replace(/\D/g, "");
+      if (digits.length === 12 && digits.indexOf("91") === 0) digits = digits.slice(2);
+      else if (digits.length === 11 && digits.charAt(0) === "0") digits = digits.slice(1);
+      mobileInput.value = digits.slice(0, 10);
+      mobileInput.dispatchEvent(new Event("input"));
+      validateMobile(true);
+    });
+
+    mobileInput.addEventListener("blur", function () {
+      if (mobileInput.value !== "") validateMobile(true);
+    });
+
+    // When the browser blocks the submit because of the mobile number, show our message too
+    mobileInput.addEventListener("invalid", function () {
+      showFieldError(mobileInput, mobileError, mobileInput.value === "" ? "Please enter your 10-digit mobile number." : MOBILE_MESSAGE);
+    });
+
+    // ---------- 2) Purchase platform must match the Order ID ----------
+    // Amazon India:  3 digits - 7 digits - 7 digits   e.g. 403-9373698-5920355
+    // Flipkart:      OD followed by digits            e.g. OD123456789012345678
+    // Claspo Website: order number like #1001 or 1001 (change this line if your numbers look different)
+    var PLATFORM_RULES = {
+      "Amazon": /^(\d{3}|D\d{2})-\d{7}-\d{7}$/i,
+      "Flipkart": /^OD\d{15,20}$/i,
+      "Claspo Website": /^CLS-\d{5,}$/i
+    };
+
+    var PLATFORM_EXAMPLES = {
+      "Amazon": "Amazon Order IDs look like 403-1234567-1234567.",
+      "Flipkart": "Flipkart Order IDs start with OD followed by digits, for example OD123456789012345678.",
+      "Claspo Website": "Claspo Order IDs must start with CLS- followed by at least 5 digits, for example CLS-00005 or CLS-813790."
+    };
+
+    function detectPlatform(orderId) {
+      var v = String(orderId).replace(/\s+/g, "");
+      var names = ["Amazon", "Flipkart", "Claspo Website"];
+      for (var i = 0; i < names.length; i++) {
+        if (PLATFORM_RULES[names[i]].test(v)) return names[i];
+      }
+      return "";
+    }
+
+    function validateOrderPlatform(showError) {
+      var selected = platformSelect.value;
+      var orderId = orderInput.value.trim();
+      if (!selected || !orderId) return false;   // the normal "required" checks handle empty fields
+
+      var detected = detectPlatform(orderId);
+      var message = "";
+
+      if (!detected) {
+        message = "This Order ID does not look like a valid " + selected + " order ID. " +
+                  PLATFORM_EXAMPLES[selected] + " Please check it and try again.";
+      } else if (detected !== selected) {
+        message = "Your Purchase Order ID does not appear to match the selected purchase platform. " +
+                  "You selected " + selected + ", but the Order ID appears to belong to " + detected + ". " +
+                  "Please check your purchase platform selection and Order ID, then try again.";
+      }
+
+      if (message) {
+        if (showError) {
+          showFieldError(orderInput, orderError, message);
+          platformSelect.classList.add("invalid");
+        }
+        return false;
+      }
+      clearFieldError(orderInput, orderError);
+      platformSelect.classList.remove("invalid");
+      return true;
+    }
+
+    orderInput.addEventListener("input", function () {
+      clearFieldError(orderInput, orderError);
+      platformSelect.classList.remove("invalid");
+    });
+    orderInput.addEventListener("blur", function () { validateOrderPlatform(true); });
+    platformSelect.addEventListener("change", function () {
+      clearFieldError(orderInput, orderError);
+      platformSelect.classList.remove("invalid");
+      if (orderInput.value.trim()) validateOrderPlatform(true);
+    });
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      messageBox.style.display = "none";
+
+      if (APPS_SCRIPT_URL.indexOf("PASTE_") === 0) {
+        showMessage("Setup is not finished: the Apps Script URL is missing in the form code.", false);
+        return;
+      }
+
+      // New checks: nothing is sent until the mobile number and platform / Order ID are correct
+      var mobileOk = validateMobile(true);
+      var orderOk = validateOrderPlatform(true);
+      if (!mobileOk) { mobileInput.focus(); return; }
+      if (!orderOk) { orderInput.focus(); return; }
+
+      var file = document.getElementById("invoice").files[0];
+      if (!file) {
+        showMessage("Please upload your purchase invoice.", false);
+        return;
+      }
+      if (file.size > MAX_BYTES) {
+        showMessage("The invoice file is too large. Maximum size is 5 MB.", false);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "VERIFYING YOUR ORDER...";
+
+      try {
+        var invoiceB64 = await fileToBase64(file);
+
+        // Field names on the left are exactly what the Apps Script reads
+        var body = new URLSearchParams({
+          full_name: document.getElementById("name").value,
+          email: document.getElementById("email").value,
+          phone: document.getElementById("mobile").value,
+          product: document.getElementById("product").value,
+          source: SOURCE_MAP[document.getElementById("platform").value] || "",
+          order_id: document.getElementById("order").value,
+          purchase_date: document.getElementById("date").value,
+          fill_ms: String(Date.now() - pageLoadedAt),
+          website: document.getElementById("website").value,
+          invoice_b64: invoiceB64,
+          invoice_type: fileMimeType(file)
+        });
+
+        // URLSearchParams is sent as a "simple" request, which Google Apps Script accepts from any website
+        var response = await fetch(APPS_SCRIPT_URL, { method: "POST", body: body });
+        var result = await response.json();
+
+        showMessage(result.message || "Something went wrong. Please try again.", !!result.ok);
+        if (result.ok) {
+          form.reset();
+          pageLoadedAt = Date.now();
+        }
+      } catch (error) {
+        console.error(error);
+        showMessage("We could not reach the registration server. Please check your internet connection and try again.", false);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "REGISTER MY WARRANTY";
+      }
+    });
+  </script>
+</body>
+</html>
