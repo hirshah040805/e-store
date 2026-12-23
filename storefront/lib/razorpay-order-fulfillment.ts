@@ -224,6 +224,15 @@ export async function finalizeVerifiedRazorpayOrder(params: FinalizeOrderParams)
     }
   }
 
+  const deductedProductIds = deductionResult.updatedProducts
+    .map((u) => u.productId)
+    .filter(Boolean)
+  if (deductedProductIds.length > 0) {
+    void import("@/lib/stock-alerts")
+      .then(({ checkAndSendLowStockAlerts }) => checkAndSendLowStockAlerts(deductedProductIds))
+      .catch(() => {})
+  }
+
   try {
     const { sendOrderConfirmationEmail } = await import("@/lib/email")
     await sendOrderConfirmationEmail({

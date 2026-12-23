@@ -11,6 +11,7 @@ import ClaspoLoader from "@/components/ClaspoLoader"
 import PaginationControls from "@/components/PaginationControls"
 import { buildPaginationMeta, type PaginationMeta } from "@/lib/pagination"
 import GstInvoiceModal from "@/components/GstInvoiceModal"
+import PublicTrackLookup from "@/components/PublicTrackLookup"
 
 // Types for Customer Order display
 interface EnrichedCustomerOrder extends Order {
@@ -1031,6 +1032,8 @@ export default function TrackOrderClient() {
             Real-time fulfillment tracking from order acceptance through packaging, shipping, and collection.
           </p>
         </div>
+
+        <PublicTrackLookup />
 
         {status === "loading" && (
           <div style={{ padding: "40px 0", textAlign: "center" }}>

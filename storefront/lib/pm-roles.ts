@@ -125,7 +125,8 @@ export function canAccessPMPath(userRoles: readonly PMRole[] | undefined, pathna
   }
   if (
     pathname.startsWith("/secure-product-manager/products") ||
-    pathname.startsWith("/secure-product-manager/reviews")
+    pathname.startsWith("/secure-product-manager/reviews") ||
+    pathname.startsWith("/secure-product-manager/procurement")
   ) {
     return hasPMRole(userRoles, ["product_inventory_manager"])
   }
@@ -163,7 +164,8 @@ export function canAccessPMApiPath(userRoles: readonly PMRole[] | undefined, pat
   }
   if (
     pathname.startsWith("/api/product-manager/products") ||
-    pathname.startsWith("/api/product-manager/reviews")
+    pathname.startsWith("/api/product-manager/reviews") ||
+    pathname.startsWith("/api/product-manager/procurement")
   ) {
     return hasPMRole(userRoles, ["product_inventory_manager"])
   }

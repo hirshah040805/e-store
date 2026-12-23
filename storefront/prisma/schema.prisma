@@ -157,6 +157,8 @@ model Product {
   discountPrice    Decimal? @db.Decimal(12, 2)
   stock            Int      @default(0)
   activeStock      Int      @default(0)
+  reorderPoint     Int      @default(30)
+  lowStockAlertedAt DateTime?
   inStock          Boolean  @default(true)
   primaryImage     String   @default("")
   primaryVideo     String   @default("")
@@ -724,4 +726,41 @@ model DailyAnalytics {
   uniqueVisitors   Int      @default(0)
   hourlyVisitsJson String   @default("{}")
   updatedAt        DateTime @updatedAt
+}
+
+model Vendor {
+  vendorId  String   @id
+  name      String
+  email     String
+  phone     String   @default("")
+  warehouse String   @default("Ahmedabad warehouse")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  poId        String    @id
+  vendorId    String
+  productId   String    @default("")
+  sku         String    @default("")
+  productName String
+  productMeta String    @default("")
+  imageUrl    String    @default("")
+  quantity    Int
+  unitPrice   Decimal?  @db.Decimal(12, 2)
+  warehouse   String    @default("Ahmedabad warehouse")
+  replyBy     String    @default("")
+  status      String    @default("Sent")
+  notes       String    @default("")
+  emailSentAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  vendor Vendor @relation(fields: [vendorId], references: [vendorId], onDelete: Cascade)
+
+  @@index([vendorId])
+  @@index([status])
+  @@index([createdAt])
 }

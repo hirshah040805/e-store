@@ -11,6 +11,76 @@
 
 import nodemailer from "nodemailer"
 import { generateInvoicePdf } from "./pdf"
+import {
+  buildCustomerShipmentEmailHtml,
+  buildOwnerLowStockEmailHtml,
+  buildVendorPurchaseOrderEmailHtml,
+} from "./email-templates"
+
+export async function sendClaspoEmail({
+  to,
+  subject,
+  html,
+  replyTo,
+}: {
+  to: string
+  subject: string
+  html: string
+  replyTo?: string
+}): Promise<{ success: boolean; provider?: string; mocked?: boolean; error?: string }> {
+  const fromName = process.env.EMAIL_FROM_NAME ?? "CLASPO"
+  const resendKey = process.env.RESEND_API_KEY?.trim()
+
+  if (resendKey) {
+    try {
+      const fromAddress =
+        process.env.RESEND_FROM_EMAIL?.trim() || `${fromName} <orders@claspo.store>`
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [to],
+          subject,
+          html,
+          ...(replyTo ? { reply_to: replyTo } : {}),
+        }),
+      })
+      if (!res.ok) {
+        const errText = await res.text()
+        throw new Error(`Resend HTTP ${res.status}: ${errText}`)
+      }
+      return { success: true, provider: "resend" }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error("[Email Resend Error]", msg)
+      return { success: false, provider: "resend", error: msg }
+    }
+  }
+
+  if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+    try {
+      await transporter.sendMail({
+        from: `"${fromName}" <${process.env.GMAIL_USER}>`,
+        to,
+        subject,
+        html,
+        ...(replyTo ? { replyTo } : {}),
+      })
+      return { success: true, provider: "nodemailer" }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error("[Email Nodemailer Error]", msg)
+      return { success: false, provider: "nodemailer", error: msg }
+    }
+  }
+
+  console.log(`[Email Mock] To: ${to} | Subject: ${subject}`)
+  return { success: true, provider: "mock", mocked: true }
+}
 
 // Escapes HTML special characters to prevent XSS in email templates.
 // Must be applied to every user-supplied or database-sourced string
@@ -76,6 +146,10 @@ export async function sendOrderStatusEmail({
   product,
   status,
   comments,
+  courierName,
+  awbNumber,
+  expectedDelivery,
+  imageUrl,
 }: {
   to: string
   customerName: string
@@ -83,131 +157,58 @@ export async function sendOrderStatusEmail({
   product: string
   status: string
   comments?: string
+  courierName?: string
+  awbNumber?: string
+  expectedDelivery?: string
+  imageUrl?: string
 }) {
-  const icon = STATUS_ICONS[status] ?? "📋"
-  const color = STATUS_COLORS[status] ?? "#2563eb"
-  const fromName = process.env.EMAIL_FROM_NAME ?? "CLASPO"
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL ?? "https://claspo.store"
+  const trackUrl = `${storeUrl}/track-order?orderId=${encodeURIComponent(orderId)}&email=${encodeURIComponent(to)}`
 
-  // Escaped aliases — applied to every user-sourced or admin-sourced string
-  // before interpolation into HTML to prevent XSS in email clients.
-  const eName     = escapeHtml(customerName)
-  const eOrderId  = escapeHtml(orderId)
-  const eProduct  = escapeHtml(product)
-  const eStatus   = escapeHtml(status)
-  const eComments = comments != null ? escapeHtml(comments) : undefined
-  const eTo       = escapeHtml(to)
-  const eFromName = escapeHtml(fromName)
+  const html = buildCustomerShipmentEmailHtml({
+    customerName,
+    orderId,
+    status,
+    productName: product,
+    imageUrl,
+    courierName,
+    awbNumber,
+    expectedDelivery,
+    comments,
+    trackUrl,
+    storeUrl,
+  })
 
-  const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Order Update</title></head>
-<body style="margin:0;padding:0;background:#131310;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#131310;padding:40px 20px;">
-    <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#1c1c18;border-radius:16px;overflow:hidden;border:1px solid #2a2a24;">
-
-        <!-- Header -->
-        <tr><td style="background:#1c1c18;padding:36px 40px;text-align:center;border-bottom:1px solid #2a2a24;">
-          <div style="font-size:40px;margin-bottom:12px;">${icon}</div>
-          <h1 style="margin:0;color:#fcf9f2;font-size:22px;font-weight:800;letter-spacing:-0.02em;">Order Status Update</h1>
-          <p style="margin:8px 0 0;color:#737874;font-size:14px;">${eFromName}</p>
-        </td></tr>
-
-        <!-- Body -->
-        <tr><td style="padding:36px 40px;">
-          <p style="color:#e5e2db;font-size:16px;margin:0 0 24px;">Hi <strong style="color:#fcf9f2;">${eName}</strong>,</p>
-          <p style="color:#737874;font-size:14px;margin:0 0 28px;line-height:1.6;">
-            Your order has been updated. Here are the latest details:
-          </p>
-
-          <!-- Status Badge -->
-          <div style="text-align:center;margin-bottom:32px;">
-            <span style="display:inline-block;padding:10px 24px;border-radius:999px;font-size:16px;font-weight:800;background:${color}18;color:${color};border:1px solid ${color}33;">
-              ${icon} ${eStatus}
-            </span>
-          </div>
-
-          <!-- Order Details -->
-          <table width="100%" cellpadding="0" cellspacing="0" style="background:#252520;border-radius:12px;overflow:hidden;margin-bottom:24px;">
-            <tr style="border-bottom:1px solid #2a2a24;">
-              <td style="padding:14px 18px;color:#737874;font-size:13px;width:120px;">Order ID</td>
-              <td style="padding:14px 18px;color:#4ae183;font-size:13px;font-family:monospace;font-weight:700;">${eOrderId}</td>
-            </tr>
-            <tr style="border-bottom:1px solid #2a2a24;">
-              <td style="padding:14px 18px;color:#737874;font-size:13px;">Product</td>
-              <td style="padding:14px 18px;color:#fcf9f2;font-size:13px;">${eProduct}</td>
-            </tr>
-            <tr>
-              <td style="padding:14px 18px;color:#737874;font-size:13px;">Status</td>
-              <td style="padding:14px 18px;color:${color};font-size:13px;font-weight:700;">${eStatus}</td>
-            </tr>
-          </table>
-
-          ${eComments ? `
-          <!-- Comment -->
-          <div style="background:${color}10;border:1px solid ${color}20;border-radius:10px;padding:16px 20px;margin-bottom:24px;">
-            <p style="margin:0 0 6px;color:${color};font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Update from our team</p>
-            <p style="margin:0;color:#e5e2db;font-size:14px;line-height:1.6;">${eComments}</p>
-          </div>
-          ` : ""}
-
-          <!-- CTA -->
-          <div style="text-align:center;margin-top:32px;">
-            <a href="${storeUrl}/track-order" style="display:inline-block;padding:14px 28px;background:#4ae183;color:#131310;text-decoration:none;border-radius:10px;font-size:15px;font-weight:700;">
-              Track Your Order →
-            </a>
-          </div>
-        </td></tr>
-
-        <!-- Footer -->
-        <tr><td style="padding:24px 40px;border-top:1px solid #2a2a24;text-align:center;">
-          <p style="margin:0;color:#737874;font-size:12px;">
-            You received this email because you placed an order at ${eFromName}.<br>
-            Questions? Reply to this email.
-          </p>
-        </td></tr>
-
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>
-`
-
-  // Send rich email to customer
-  await transporter.sendMail({
-    from: `"${fromName}" <${process.env.GMAIL_USER}>`,
+  await sendClaspoEmail({
     to,
-    subject: `${icon} Your order ${orderId} is now: ${status}`,
+    subject: `Order ${orderId} — ${status} | CLASPO`,
     html,
   })
 
-  // Send short text alert to admin
-  const adminHtml = `
-  <div style="font-family:sans-serif;padding:24px;background:#131310;color:#e5e2db;border:1px solid #2a2a24;border-radius:12px;max-width:500px;margin:0 auto;">
-    <h3 style="color:#4ae183;margin:0 0 16px;font-size:16px;letter-spacing:0.05em;text-transform:uppercase;">Order Status Updated</h3>
-    <table style="width:100%;border-collapse:collapse;font-size:14px;">
-      <tr><td style="padding:6px 0;color:#737874;width:80px;">Order ID</td><td style="padding:6px 0;font-weight:700;font-family:monospace;color:#fcf9f2;">${eOrderId}</td></tr>
-      <tr><td style="padding:6px 0;color:#737874;">Customer</td><td style="padding:6px 0;">${eName} (<a href="mailto:${to}" style="color:#4ae183;text-decoration:none;">${eTo}</a>)</td></tr>
-      <tr><td style="padding:6px 0;color:#737874;">Status</td><td style="padding:6px 0;font-weight:700;color:${color};">${eStatus}</td></tr>
-    </table>
-    ${eComments ? `
-    <div style="margin-top:16px;padding:12px;background:#1c1c18;border-radius:8px;border:1px solid #2a2a24;">
-      <div style="color:#737874;font-size:11px;margin-bottom:4px;text-transform:uppercase;">Admin Comment</div>
-      <div style="font-size:13px;line-height:1.5;">${eComments}</div>
-    </div>
-    ` : ""}
-  </div>
-  `
-
-  await transporter.sendMail({
-    from: `"System Alert" <${process.env.GMAIL_USER}>`,
-    to: process.env.GMAIL_USER,
-    subject: `[Alert] Order ${orderId} updated to ${status}`,
-    html: adminHtml,
-  })
+  const adminEmail = process.env.OWNER_ALERT_EMAIL || process.env.GMAIL_USER
+  if (adminEmail) {
+    const eName = escapeHtml(customerName)
+    const eOrderId = escapeHtml(orderId)
+    const eStatus = escapeHtml(status)
+    const eComments = comments != null ? escapeHtml(comments) : undefined
+    const eTo = escapeHtml(to)
+    const color = STATUS_COLORS[status] ?? "#d40027"
+    const adminHtml = `
+    <div style="font-family:sans-serif;padding:20px;background:#ffffff;color:#17191c;border:1px solid #e5e7eb;border-radius:12px;max-width:500px;margin:0 auto;">
+      <h3 style="color:#d40027;margin:0 0 14px;font-size:15px;letter-spacing:0.05em;text-transform:uppercase;">Order Status Updated</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <tr><td style="padding:5px 0;color:#64748b;width:90px;">Order ID</td><td style="padding:5px 0;font-weight:700;font-family:monospace;">${eOrderId}</td></tr>
+        <tr><td style="padding:5px 0;color:#64748b;">Customer</td><td style="padding:5px 0;">${eName} (${eTo})</td></tr>
+        <tr><td style="padding:5px 0;color:#64748b;">Status</td><td style="padding:5px 0;font-weight:700;color:${color};">${eStatus}</td></tr>
+      </table>
+      ${eComments ? `<div style="margin-top:12px;padding:10px 12px;background:#f8f9fa;border-radius:8px;font-size:13px;">${eComments}</div>` : ""}
+    </div>`
+    await sendClaspoEmail({
+      to: adminEmail,
+      subject: `[Alert] Order ${orderId} updated to ${status}`,
+      html: adminHtml,
+    }).catch(() => {})
+  }
 }
 
 export async function sendOrderConfirmationEmail({
@@ -1010,4 +1011,66 @@ export async function sendUpiRefundCompletedEmail(params: {
     console.error(`Failed to send UPI refund email to ${params.to}:`, err)
     return { success: false, error: err?.message || "Failed to send UPI refund email" }
   }
+}
+
+export async function sendVendorPurchaseOrderEmail(params: {
+  to: string
+  poId: string
+  vendorName: string
+  sku: string
+  productName: string
+  productMeta?: string
+  imageUrl?: string
+  quantity: number
+  warehouse: string
+  replyBy: string
+  notes?: string
+}) {
+  const procurementEmail =
+    process.env.PROCUREMENT_EMAIL || process.env.OWNER_ALERT_EMAIL || process.env.GMAIL_USER || "support@claspo.store"
+  const html = buildVendorPurchaseOrderEmailHtml({
+    ...params,
+    procurementEmail,
+  })
+  return sendClaspoEmail({
+    to: params.to,
+    subject: `Please confirm CLASPO purchase order ${params.poId}`,
+    html,
+    replyTo: procurementEmail,
+  })
+}
+
+export async function sendOwnerLowStockEmail(params: {
+  to?: string
+  ownerName?: string
+  sku: string
+  productName: string
+  productMeta?: string
+  imageUrl?: string
+  unitsLeft: number
+  reorderPoint: number
+  warehouse?: string
+}) {
+  const recipient =
+    params.to || process.env.OWNER_ALERT_EMAIL || process.env.GMAIL_USER || ""
+  if (!recipient) {
+    return { success: false, error: "No OWNER_ALERT_EMAIL or GMAIL_USER configured" }
+  }
+  const storeUrl = process.env.NEXT_PUBLIC_STORE_URL ?? "https://claspo.store"
+  const html = buildOwnerLowStockEmailHtml({
+    ownerName: params.ownerName || "Team",
+    sku: params.sku,
+    productName: params.productName,
+    productMeta: params.productMeta,
+    imageUrl: params.imageUrl,
+    unitsLeft: params.unitsLeft,
+    reorderPoint: params.reorderPoint,
+    warehouse: params.warehouse || "Ahmedabad warehouse",
+    procurementUrl: `${storeUrl}/secure-product-manager/procurement`,
+  })
+  return sendClaspoEmail({
+    to: recipient,
+    subject: `Restock review | ${params.sku || params.productName}`,
+    html,
+  })
 }
