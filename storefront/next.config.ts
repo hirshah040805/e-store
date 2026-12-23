@@ -124,6 +124,7 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      { source: "/warranty", destination: "/warranty-form.html" },
       { source: "/cubeofclarity", destination: "/warranty-form.html" },
     ]
   },

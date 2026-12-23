@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
+import { DEFAULT_CLASPO_CATEGORIES } from "@/lib/categories"
 
 function IcoPin() {
   return (
@@ -65,7 +66,7 @@ const QUICK_LINKS = [
 const CUSTOMER_SUPPORT = [
   { label: "Contact Us", href: "/contact" },
   { label: "Track Order", href: "/track-order" },
-  { label: "Warranty", href: "https://claspo-warranty-registration-sfvg.vercel.app/" },
+  { label: "Warranty", href: "/warranty" },
   { label: "Shipping Information", href: "/terms" },
   { label: "Return & Refund Policy", href: "/return-policy" },
   { label: "Privacy Policy", href: "/privacy" },
@@ -171,7 +172,7 @@ export default function Footer() {
                 Return &amp; Refund Policy
               </Link>
               <a
-                href="https://claspo.store/cubeofclarity"
+                href="/warranty"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="ref-footer-link"
