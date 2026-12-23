@@ -13,7 +13,7 @@ import {
   withCouponLock,
   type StockOrderLineInput,
 } from "@/lib/sheets"
-import { getEffectivePricing } from "@/lib/pricing"
+import { calculateOrderLineGst, getEffectivePricing } from "@/lib/pricing"
 import { generateInvoiceToken } from "@/lib/invoice-token"
 import { sanitizeGstin } from "@/lib/gst-invoice"
 
@@ -125,6 +125,14 @@ export async function finalizeVerifiedRazorpayOrder(params: FinalizeOrderParams)
           matched.packOptions.find((p) => p.quantity === line.packQuantity)
         : undefined
     const pricing = matched ? getEffectivePricing(matchedPack ?? matched) : null
+    const itemGstRate = matchedPack?.gstRate ?? matched?.gstRate ?? 0
+    const itemGst = pricing
+      ? calculateOrderLineGst({
+          unitSellingPrice: pricing.sellingPrice,
+          quantity: line.quantity,
+          gstRate: itemGstRate,
+        })
+      : null
 
     return {
       productId: matched?.productId || matched?.id || line.productId || "",
@@ -141,13 +149,12 @@ export async function finalizeVerifiedRazorpayOrder(params: FinalizeOrderParams)
       regularPrice: pricing ? pricing.regularPrice : undefined,
       discountPrice: pricing && pricing.hasDiscount ? pricing.sellingPrice : null,
       effectivePrice: pricing ? pricing.sellingPrice : undefined,
-      igstRate: matchedPack?.igstRate ?? matched?.igstRate ?? 0,
+      gstRate: itemGstRate,
       cess: matchedPack?.cess ?? matched?.cess ?? 0,
       grossAmount: matchedPack?.grossAmount ?? matched?.grossAmount,
       discountAmount: matchedPack?.discountAmount ?? matched?.discountAmount,
-      taxableValue: matchedPack?.taxableValue ?? matched?.taxableValue,
-      igstAmount: matchedPack?.igstAmount ?? matched?.igstAmount,
-      cgstAmount: matchedPack?.cgstAmount ?? matched?.cgstAmount,
+      taxableValue: itemGst ? itemGst.taxableAmount : (matchedPack?.taxableValue ?? matched?.taxableValue),
+      gstAmount: itemGst ? itemGst.gstAmount : (matchedPack?.gstAmount ?? matched?.gstAmount),
     }
   })
 

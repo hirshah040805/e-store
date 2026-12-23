@@ -208,7 +208,7 @@ export default function GstInvoiceModal({ orderId, onClose }: GstInvoiceModalPro
                     TAX INVOICE
                   </div>
                   <div style={{ fontSize: 12, color: "#6B7280", marginTop: 4 }}>
-                    Tax Regime: IGST
+                    Tax Regime: GST
                   </div>
                 </div>
                 <div style={{ textAlign: "right", maxWidth: 340 }}>
@@ -328,8 +328,8 @@ export default function GstInvoiceModal({ orderId, onClose }: GstInvoiceModalPro
                       <th style={{ padding: "10px 8px", textAlign: "right" }}>Gross Amount</th>
                       <th style={{ padding: "10px 8px", textAlign: "right" }}>Discount Amt</th>
                       <th style={{ padding: "10px 8px", textAlign: "right" }}>Taxable Amount</th>
-                      <th style={{ padding: "10px 8px", textAlign: "center" }}>IGST (%)</th>
-                      <th style={{ padding: "10px 8px", textAlign: "right" }}>IGST Amount</th>
+                      <th style={{ padding: "10px 8px", textAlign: "center" }}>GST (%)</th>
+                      <th style={{ padding: "10px 8px", textAlign: "right" }}>GST Amount</th>
                       <th style={{ padding: "10px 10px", textAlign: "right" }}>Net Amount</th>
                     </tr>
                   </thead>
@@ -350,8 +350,8 @@ export default function GstInvoiceModal({ orderId, onClose }: GstInvoiceModalPro
                         <td style={{ padding: "10px 8px", textAlign: "right", whiteSpace: "nowrap" }}>{formatInvoiceCurrency(item.grossAmount)}</td>
                         <td style={{ padding: "10px 8px", textAlign: "right", whiteSpace: "nowrap" }}>{formatInvoiceCurrency(item.discountAmount)}</td>
                         <td style={{ padding: "10px 8px", textAlign: "right", whiteSpace: "nowrap" }}>{formatInvoiceCurrency(item.taxableValue)}</td>
-                        <td style={{ padding: "10px 8px", textAlign: "center", whiteSpace: "nowrap" }}>{formatInvoicePercent(item.igstRate)}</td>
-                        <td style={{ padding: "10px 8px", textAlign: "right", whiteSpace: "nowrap" }}>{formatInvoiceCurrency(item.igst)}</td>
+                        <td style={{ padding: "10px 8px", textAlign: "center", whiteSpace: "nowrap" }}>{formatInvoicePercent(item.gstRate)}</td>
+                        <td style={{ padding: "10px 8px", textAlign: "right", whiteSpace: "nowrap" }}>{formatInvoiceCurrency(item.gstAmount)}</td>
                         <td style={{ padding: "10px 10px", textAlign: "right", fontWeight: 800, whiteSpace: "nowrap" }}>
                           {formatInvoiceCurrency(item.total)}
                         </td>

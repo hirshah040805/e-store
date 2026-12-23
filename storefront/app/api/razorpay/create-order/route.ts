@@ -3,7 +3,7 @@ import { z } from "zod"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { createRazorpayClient, getRazorpayConfig } from "@/lib/razorpay"
-import { getEffectivePricing } from "@/lib/pricing"
+import { calculateOrderLineGst, getEffectivePricing } from "@/lib/pricing"
 import { CHECKOUT_PHONE_REGEX, stripEmoji } from "@/lib/sanitize"
 import {
   calculateDelhiveryShippingRate,
@@ -149,6 +149,8 @@ export async function POST(request: Request) {
     invalidateProductsCache()
     const allProducts = await getProducts(true)
 
+    let serverTaxableAmount = 0
+    let serverGstAmount = 0
     let serverAmount = 0
     const productSummaryParts: string[] = []
     const resolvedOrderItems: Array<{ pid: string; name: string; qty: number; cid?: string; cname?: string; packId?: string; packQty?: number }> = []
@@ -226,6 +228,7 @@ export async function POST(request: Request) {
       let resolvedPackId = ""
       let resolvedPackQty = 0
       let pricingSource: { price: number; discountPrice?: number | null } = product
+      let lineGstRate = product.gstRate ?? 0
       let productForShipping = product
 
       if (productPacks.length > 0) {
@@ -252,6 +255,7 @@ export async function POST(request: Request) {
         resolvedPackId = matchedPack.id
         resolvedPackQty = matchedPack.quantity
         pricingSource = matchedPack
+        lineGstRate = matchedPack.gstRate ?? product.gstRate ?? 0
         productForShipping = {
           ...product,
           price: matchedPack.price,
@@ -293,7 +297,14 @@ export async function POST(request: Request) {
         )
       }
 
-      serverAmount += sellingPrice * item.quantity
+      const lineGst = calculateOrderLineGst({
+        unitSellingPrice: sellingPrice,
+        quantity: item.quantity,
+        gstRate: lineGstRate,
+      })
+      serverTaxableAmount = Math.round((serverTaxableAmount + lineGst.taxableAmount) * 100) / 100
+      serverGstAmount = Math.round((serverGstAmount + lineGst.gstAmount) * 100) / 100
+      serverAmount = Math.round((serverAmount + lineGst.finalProductAmount) * 100) / 100
       const variantDetails = [resolvedPackLabel, resolvedColorName].filter(Boolean).join(", ")
       productSummaryParts.push(
         `${product.name}${variantDetails ? ` (${variantDetails})` : ""} x${item.quantity}`
@@ -473,6 +484,14 @@ export async function POST(request: Request) {
             ? matched.packOptions.find((p) => p.id === line.packId)
             : undefined
         const pricing = matched ? getEffectivePricing(matchedPack ?? matched) : null
+        const itemGstRate = matchedPack?.gstRate ?? matched?.gstRate ?? 0
+        const itemGst = pricing
+          ? calculateOrderLineGst({
+              unitSellingPrice: pricing.sellingPrice,
+              quantity: line.qty,
+              gstRate: itemGstRate,
+            })
+          : null
         return {
           productId: matched?.productId || matched?.id || line.pid || "",
           name: matched?.name || line.name || "Product",
@@ -487,13 +506,12 @@ export async function POST(request: Request) {
           regularPrice: pricing ? pricing.regularPrice : undefined,
           discountPrice: pricing && pricing.hasDiscount ? pricing.sellingPrice : null,
           effectivePrice: pricing ? pricing.sellingPrice : undefined,
-          igstRate: matchedPack?.igstRate ?? matched?.igstRate ?? 0,
+          gstRate: itemGstRate,
           cess: matchedPack?.cess ?? matched?.cess ?? 0,
           grossAmount: matchedPack?.grossAmount ?? matched?.grossAmount,
           discountAmount: matchedPack?.discountAmount ?? matched?.discountAmount,
-          taxableValue: matchedPack?.taxableValue ?? matched?.taxableValue,
-          igstAmount: matchedPack?.igstAmount ?? matched?.igstAmount,
-          cgstAmount: matchedPack?.cgstAmount ?? matched?.cgstAmount,
+          taxableValue: itemGst ? itemGst.taxableAmount : (matchedPack?.taxableValue ?? matched?.taxableValue),
+          gstAmount: itemGst ? itemGst.gstAmount : (matchedPack?.gstAmount ?? matched?.gstAmount),
         }
       })
 

@@ -173,7 +173,10 @@ export async function appendOrder(orderData: Record<string, unknown>): Promise<s
 
     for (const item of parsedItems) {
       const qty = Number(item.quantity) || 1
-      const unitPrice = Number(item.price ?? item.unitPrice ?? 0)
+      const unitPrice = Number(item.effectivePrice ?? item.price ?? item.unitPrice ?? 0)
+      const itemGstRate = item.gstRate != null ? Number(item.gstRate) : null
+      const itemTaxable = item.taxableValue != null ? Number(item.taxableValue) : unitPrice * qty
+      const itemGstAmount = item.gstAmount != null ? Number(item.gstAmount) : null
       await tx.orderItem.create({
         data: {
           orderId,
@@ -186,6 +189,10 @@ export async function appendOrder(orderData: Record<string, unknown>): Promise<s
           quantity: qty,
           unitPrice: new Prisma.Decimal(unitPrice.toFixed(2)),
           totalPrice: new Prisma.Decimal((unitPrice * qty).toFixed(2)),
+          hsn: String(item.hsn || ""),
+          gstRate: itemGstRate != null && Number.isFinite(itemGstRate) ? new Prisma.Decimal(itemGstRate.toFixed(2)) : null,
+          taxableValue: Number.isFinite(itemTaxable) ? new Prisma.Decimal(itemTaxable.toFixed(2)) : null,
+          gstAmount: itemGstAmount != null && Number.isFinite(itemGstAmount) ? new Prisma.Decimal(itemGstAmount.toFixed(2)) : null,
         },
       })
     }

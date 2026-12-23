@@ -23,6 +23,7 @@ import { formatPrice } from "@/lib/format"
 import { CHECKOUT_PHONE_REGEX, sanitizePhoneDigits } from "@/lib/sanitize"
 import { isValidGstin, sanitizeGstin } from "@/lib/gst-invoice"
 import { calculateCouponDiscount } from "@/lib/coupons"
+import { calculateOrderLineGst } from "@/lib/pricing"
 import Script from "next/script"
 import BackButton from "@/components/BackButton"
 import ClaspoLoader from "@/components/ClaspoLoader"
@@ -294,6 +295,7 @@ export default function CheckoutClient() {
           regularPrice: match.regularPrice,
           discountPrice: match.discountPrice,
           price: match.price,
+          gstRate: match.gstRate ?? existing.gstRate,
           stock: match.stock,
           inStock: match.available,
           selectedColor: match.selectedColor !== undefined ? match.selectedColor : existing.selectedColor,
@@ -321,13 +323,27 @@ export default function CheckoutClient() {
   }, [])
 
   const items = isDirectMode ? directItems : cartItems
-  const subtotal = useMemo(
-    () =>
-      isDirectMode
-        ? directItems.filter((i) => i.inStock !== false).reduce((sum, i) => sum + i.price * i.quantity, 0)
-        : cartSubtotal,
-    [cartSubtotal, directItems, isDirectMode]
-  )
+  const { taxableSubtotal, totalGstAmount, subtotal } = useMemo(() => {
+    const activeItems = items.filter((i) => i.inStock !== false)
+    let taxable = 0
+    let gst = 0
+    let totalWithGst = 0
+    for (const item of activeItems) {
+      const calc = calculateOrderLineGst({
+        unitSellingPrice: item.price,
+        quantity: item.quantity,
+        gstRate: item.gstRate ?? 0,
+      })
+      taxable += calc.taxableAmount
+      gst += calc.gstAmount
+      totalWithGst += calc.finalProductAmount
+    }
+    return {
+      taxableSubtotal: Math.round(taxable * 100) / 100,
+      totalGstAmount: Math.round(gst * 100) / 100,
+      subtotal: Math.round(totalWithGst * 100) / 100,
+    }
+  }, [items])
   const syncing = isDirectMode ? directSyncing : cartSyncing
   const priceChanges = isDirectMode ? directPriceChanges : cartPriceChanges
   const hasUnavailableItems = isDirectMode
@@ -1498,7 +1514,16 @@ export default function CheckoutClient() {
                 </div>
               ))}
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12, fontSize: 13, color: "var(--text2)", marginTop: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12, fontSize: 13, color: "var(--text2)" }}>
+                <span>Taxable Subtotal</span>
+                <span style={{ fontWeight: 600, color: "var(--text)" }}>{formatPrice(taxableSubtotal)}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6, fontSize: 13, color: "var(--text2)" }}>
+                <span>GST</span>
+                <span style={{ fontWeight: 600, color: "var(--text)" }}>{formatPrice(totalGstAmount)}</span>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12, fontSize: 13, color: "var(--text2)", marginTop: 8 }}>
                 <span style={{ flexShrink: 0 }}>
                   Shipping {shippingCharge !== null ? "" : ""}
                 </span>

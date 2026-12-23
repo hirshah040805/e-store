@@ -293,9 +293,8 @@ export interface ProductPackOption {
   discountAmount?: number | null
   discountPercent?: number | null
   taxableValue?: number | null
-  igstRate?: number | null
-  igstAmount?: number | null
-  cgstAmount?: number | null
+  gstRate?: number | null
+  gstAmount?: number | null
   cess?: number | null
   available: boolean
   activeStock?: number | null
@@ -345,13 +344,12 @@ export interface Product {
   actualWeight?: number
   weightUnit?: "g" | "kg" | string
   hsn?: string
-  igstRate?: number
+  gstRate?: number
   cess?: number
   grossAmount?: number
   discountAmount?: number
   taxableValue?: number
-  igstAmount?: number
-  cgstAmount?: number
+  gstAmount?: number
 }
 
 export interface ManagerReviewEntry {

@@ -132,9 +132,8 @@ function mapProduct(p: FullProduct): Product {
         discountAmount: pk.discountAmount != null ? Number(pk.discountAmount) : null,
         discountPercent: pk.discountPercent != null ? Number(pk.discountPercent) : null,
         taxableValue: pk.taxableValue != null ? Number(pk.taxableValue) : null,
-        igstRate: pk.igstRate != null ? Number(pk.igstRate) : null,
-        igstAmount: pk.igstAmount != null ? Number(pk.igstAmount) : null,
-        cgstAmount: pk.cgstAmount != null ? Number(pk.cgstAmount) : null,
+        gstRate: pk.gstRate != null ? Number(pk.gstRate) : null,
+        gstAmount: pk.gstAmount != null ? Number(pk.gstAmount) : null,
         cess: pk.cess != null ? Number(pk.cess) : null,
         available: pk.available,
         activeStock: pk.activeStock,
@@ -156,13 +155,12 @@ function mapProduct(p: FullProduct): Product {
     actualWeight: p.actualWeight != null ? Number(p.actualWeight) : undefined,
     weightUnit: p.weightUnit,
     hsn: p.hsn || undefined,
-    igstRate: p.igstRate != null ? Number(p.igstRate) : undefined,
+    gstRate: p.gstRate != null ? Number(p.gstRate) : undefined,
     cess: p.cess != null ? Number(p.cess) : undefined,
     grossAmount: p.grossAmount != null ? Number(p.grossAmount) : undefined,
     discountAmount: p.discountAmount != null ? Number(p.discountAmount) : undefined,
     taxableValue: p.taxableValue != null ? Number(p.taxableValue) : undefined,
-    igstAmount: p.igstAmount != null ? Number(p.igstAmount) : undefined,
-    cgstAmount: p.cgstAmount != null ? Number(p.cgstAmount) : undefined,
+    gstAmount: p.gstAmount != null ? Number(p.gstAmount) : undefined,
   }
 }
 
@@ -246,13 +244,12 @@ export async function createProduct(product: {
   actualWeight?: number
   weightUnit?: "g" | "kg" | string
   hsn?: string
-  igstRate?: number
+  gstRate?: number
   cess?: number
   grossAmount?: number
   discountAmount?: number
   taxableValue?: number
-  igstAmount?: number
-  cgstAmount?: number
+  gstAmount?: number
 }): Promise<Product> {
   const productId = product.productId || `prod_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`
   const baseSlug = (product.slug || product.productName)
@@ -292,13 +289,12 @@ export async function createProduct(product: {
       actualWeight: product.actualWeight != null ? new Prisma.Decimal(product.actualWeight.toFixed(3)) : null,
       weightUnit: product.weightUnit || "g",
       hsn: product.hsn || "",
-      igstRate: product.igstRate != null ? new Prisma.Decimal(product.igstRate.toFixed(2)) : null,
+      gstRate: product.gstRate != null ? new Prisma.Decimal(product.gstRate.toFixed(2)) : null,
       cess: product.cess != null ? new Prisma.Decimal(product.cess.toFixed(2)) : null,
       grossAmount: product.grossAmount != null ? new Prisma.Decimal(product.grossAmount.toFixed(2)) : null,
       discountAmount: product.discountAmount != null ? new Prisma.Decimal(product.discountAmount.toFixed(2)) : null,
       taxableValue: product.taxableValue != null ? new Prisma.Decimal(product.taxableValue.toFixed(2)) : null,
-      igstAmount: product.igstAmount != null ? new Prisma.Decimal(product.igstAmount.toFixed(2)) : null,
-      cgstAmount: product.cgstAmount != null ? new Prisma.Decimal(product.cgstAmount.toFixed(2)) : null,
+      gstAmount: product.gstAmount != null ? new Prisma.Decimal(product.gstAmount.toFixed(2)) : null,
       images: {
         create: (product.additionalImages || []).map((img, i) => ({
           id: img.id || `${productId}_img_${i}`,
@@ -364,145 +360,225 @@ export async function updateProductById(
   productId: string,
   updates: Partial<Product>
 ): Promise<Product | null> {
+  const toDecimal = (val: number | null | undefined, scale = 2) =>
+    val != null && Number.isFinite(val) ? new Prisma.Decimal(val.toFixed(scale)) : null
+
+  const uniqueId = (candidate: string | undefined, prefix: string, index: number, used: Set<string>) => {
+    const base = (candidate || "").trim() || `${productId}_${prefix}_${Date.now()}_${index}`
+    let id = base
+    let suffix = 1
+    while (used.has(id)) {
+      id = `${base}_${suffix++}`
+    }
+    used.add(id)
+    return id
+  }
+
   try {
-    const updated = await prisma.$transaction(async (tx) => {
-      const existing = await tx.product.findUnique({ where: { productId } })
-      if (!existing) return null
+    const updated = await prisma.$transaction(
+      async (tx) => {
+        const existing = await tx.product.findUnique({ where: { productId } })
+        if (!existing) return null
 
-      const nextStock = updates.stock ?? existing.stock
-      const nextStatus = updates.status ?? existing.status
+        const nextStock = updates.stock ?? existing.stock
+        const nextStatus = updates.status ?? existing.status
 
-      if (updates.additionalImages) {
-        await tx.productImage.deleteMany({ where: { productId } })
-        await tx.productImage.createMany({
-          data: updates.additionalImages.map((img, i) => ({
-            id: img.id || `${productId}_img_${Date.now()}_${i}`,
-            productId,
-            url: img.url,
-            publicId: img.publicId || "",
-            width: img.width ?? null,
-            height: img.height ?? null,
-            isPrimary: Boolean(img.isPrimary),
-            sortOrder: i,
-          })),
-        })
-      }
-      if (updates.additionalVideos) {
-        await tx.productVideo.deleteMany({ where: { productId } })
-        await tx.productVideo.createMany({
-          data: updates.additionalVideos.map((v, i) => ({
-            id: v.id || `${productId}_vid_${Date.now()}_${i}`,
-            productId,
-            url: v.url,
-            publicId: v.publicId || "",
-            thumbnail: v.thumbnail || "",
-            duration: v.duration ?? null,
-            title: v.title || "",
-            sortOrder: i,
-          })),
-        })
-      }
-      if (updates.colors) {
-        await tx.productVariant.deleteMany({ where: { productId } })
-        await tx.productVariant.createMany({
-          data: updates.colors.map((c, i) => ({
-            id: c.id || `${productId}_col_${Date.now()}_${i}`,
-            productId,
-            name: c.name,
-            hex: c.hex,
-            available: c.available,
-            activeStock: c.activeStock ?? null,
-            stock: c.stock ?? null,
-            sortOrder: i,
-          })),
-        })
-      }
-      if (updates.packOptions) {
-        await tx.productPackOption.deleteMany({ where: { productId } })
-        await tx.productPackOption.createMany({
-          data: updates.packOptions.map((pk, i) => ({
-            id: pk.id || `${productId}_pk_${Date.now()}_${i}`,
-            productId,
-            quantity: pk.quantity,
-            label: pk.label,
-            status: pk.status || "Active",
-            price: new Prisma.Decimal(pk.price.toFixed(2)),
-            discountPrice: pk.discountPrice != null ? new Prisma.Decimal(pk.discountPrice.toFixed(2)) : null,
-            available: pk.available,
-            activeStock: pk.activeStock ?? null,
-            stock: pk.stock ?? null,
-            sortOrder: i,
-          })),
-        })
-      }
-      if (updates.howToUse) {
-        await tx.productHowToStep.deleteMany({ where: { productId } })
-        await tx.productHowToStep.createMany({
-          data: updates.howToUse.map((s, i) => ({
-            id: s.id || `${productId}_step_${Date.now()}_${i}`,
-            productId,
-            stepNumber: s.stepNumber,
-            title: s.title || "",
-            instruction: s.instruction,
-          })),
-        })
-      }
-      if (updates.reviews) {
-        await tx.productReview.deleteMany({ where: { productId } })
-        for (const r of updates.reviews) {
-          await tx.productReview.create({
-            data: {
-              id: r.id || `${productId}_rev_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
-              productId,
-              customerId: null,
-              reviewerName: r.reviewerName,
-              reviewerEmail: r.reviewerEmail || "",
-              orderId: r.orderId || "",
-              verified: Boolean(r.verified),
-              title: r.title || "",
-              description: r.description,
-              rating: r.rating,
-              createdAt: r.createdAt ? new Date(r.createdAt) : new Date(),
-            },
-          })
+        if (updates.additionalImages) {
+          await tx.productImage.deleteMany({ where: { productId } })
+          if (updates.additionalImages.length > 0) {
+            const usedIds = new Set<string>()
+            await tx.productImage.createMany({
+              data: updates.additionalImages.map((img, i) => ({
+                id: uniqueId(img.id, "img", i, usedIds),
+                productId,
+                url: img.url,
+                publicId: img.publicId || "",
+                width: img.width ?? null,
+                height: img.height ?? null,
+                isPrimary: Boolean(img.isPrimary),
+                sortOrder: i,
+              })),
+            })
+          }
         }
-      }
+        if (updates.additionalVideos) {
+          await tx.productVideo.deleteMany({ where: { productId } })
+          if (updates.additionalVideos.length > 0) {
+            const usedIds = new Set<string>()
+            await tx.productVideo.createMany({
+              data: updates.additionalVideos.map((v, i) => ({
+                id: uniqueId(v.id, "vid", i, usedIds),
+                productId,
+                url: v.url,
+                publicId: v.publicId || "",
+                thumbnail: v.thumbnail || "",
+                duration: v.duration ?? null,
+                title: v.title || "",
+                sortOrder: i,
+              })),
+            })
+          }
+        }
+        if (updates.colors) {
+          await tx.productVariant.deleteMany({ where: { productId } })
+          if (updates.colors.length > 0) {
+            const usedIds = new Set<string>()
+            await tx.productVariant.createMany({
+              data: updates.colors.map((c, i) => ({
+                id: uniqueId(c.id, "col", i, usedIds),
+                productId,
+                name: c.name,
+                hex: c.hex,
+                available: c.available,
+                activeStock: c.activeStock ?? null,
+                stock: c.stock ?? null,
+                sortOrder: i,
+              })),
+            })
+          }
+        }
+        if (updates.packOptions) {
+          await tx.productPackOption.deleteMany({ where: { productId } })
+          if (updates.packOptions.length > 0) {
+            const usedIds = new Set<string>()
+            await tx.productPackOption.createMany({
+              data: updates.packOptions.map((pk, i) => ({
+                id: uniqueId(pk.id, "pk", i, usedIds),
+                productId,
+                quantity: pk.quantity,
+                label: pk.label,
+                status: pk.status || "Active",
+                price: new Prisma.Decimal(pk.price.toFixed(2)),
+                discountPrice: toDecimal(pk.discountPrice),
+                grossAmount: pk.grossAmount !== undefined ? toDecimal(pk.grossAmount) : undefined,
+                discountAmount: pk.discountAmount !== undefined ? toDecimal(pk.discountAmount) : undefined,
+                discountPercent: pk.discountPercent !== undefined ? toDecimal(pk.discountPercent) : undefined,
+                taxableValue: pk.taxableValue !== undefined ? toDecimal(pk.taxableValue) : undefined,
+                gstRate: pk.gstRate !== undefined ? toDecimal(pk.gstRate) : undefined,
+                gstAmount: pk.gstAmount !== undefined ? toDecimal(pk.gstAmount) : undefined,
+                cess: pk.cess !== undefined ? toDecimal(pk.cess) : undefined,
+                available: pk.available,
+                activeStock: pk.activeStock ?? null,
+                stock: pk.stock ?? null,
+                length: pk.length !== undefined ? toDecimal(pk.length) : undefined,
+                width: pk.width !== undefined ? toDecimal(pk.width) : undefined,
+                height: pk.height !== undefined ? toDecimal(pk.height) : undefined,
+                actualWeight: pk.actualWeight !== undefined ? toDecimal(pk.actualWeight, 3) : undefined,
+                weightUnit: pk.weightUnit !== undefined ? pk.weightUnit : undefined,
+                sortOrder: i,
+              })),
+            })
+          }
+        }
+        if (updates.howToUse) {
+          await tx.productHowToStep.deleteMany({ where: { productId } })
+          if (updates.howToUse.length > 0) {
+            const usedIds = new Set<string>()
+            await tx.productHowToStep.createMany({
+              data: updates.howToUse.map((s, i) => ({
+                id: uniqueId(s.id, "step", i, usedIds),
+                productId,
+                stepNumber: s.stepNumber,
+                title: s.title || "",
+                instruction: s.instruction,
+              })),
+            })
+          }
+        }
+        if (updates.reviews) {
+          await tx.productReview.deleteMany({ where: { productId } })
+          if (updates.reviews.length > 0) {
+            const usedIds = new Set<string>()
+            await tx.productReview.createMany({
+              data: updates.reviews.map((r, i) => {
+                const parsedDate = r.createdAt ? new Date(r.createdAt) : new Date()
+                return {
+                  id: uniqueId(r.id, "rev", i, usedIds),
+                  productId,
+                  customerId: r.customerId ? r.customerId : null,
+                  reviewerName: r.reviewerName,
+                  reviewerEmail: r.reviewerEmail || "",
+                  orderId: r.orderId || "",
+                  verified: Boolean(r.verified),
+                  title: r.title || "",
+                  description: r.description,
+                  rating: r.rating,
+                  createdAt: Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate,
+                }
+              }),
+            })
+          }
+        }
 
-      return tx.product.update({
-        where: { productId },
-        data: {
-          ...(updates.name !== undefined || updates.productName !== undefined
-            ? { productName: updates.name ?? updates.productName }
-            : {}),
-          ...(updates.category !== undefined ? { categoryName: updates.category } : {}),
-          ...(updates.sku !== undefined ? { sku: updates.sku } : {}),
-          ...(updates.shortDescription !== undefined ? { shortDescription: updates.shortDescription } : {}),
-          ...(updates.description !== undefined ? { description: updates.description } : {}),
-          ...(updates.price !== undefined ? { price: new Prisma.Decimal(updates.price.toFixed(2)) } : {}),
-          ...(updates.discountPrice !== undefined
-            ? {
-                discountPrice:
-                  updates.discountPrice != null
-                    ? new Prisma.Decimal(updates.discountPrice.toFixed(2))
-                    : null,
-              }
-            : {}),
-          ...(updates.stock !== undefined ? { stock: updates.stock } : {}),
-          ...(updates.activeStock !== undefined ? { activeStock: updates.activeStock } : {}),
-          inStock: nextStock > 0 && nextStatus === "Active",
-          ...(updates.imageUrl !== undefined || updates.primaryImage !== undefined
-            ? { primaryImage: updates.primaryImage ?? updates.imageUrl }
-            : {}),
-          ...(updates.primaryVideo !== undefined ? { primaryVideo: updates.primaryVideo } : {}),
-          ...(updates.status !== undefined ? { status: updates.status } : {}),
-          updatedAt: new Date(),
-        },
-        include: PRODUCT_INCLUDE,
-      })
-    })
+        let categoryIdPatch: { categoryName: string; categoryId: string | null } | undefined
+        if (updates.category !== undefined) {
+          const cat = await tx.category.findFirst({
+            where: { categoryName: { equals: updates.category, mode: "insensitive" } },
+          })
+          categoryIdPatch = {
+            categoryName: updates.category,
+            categoryId: cat?.categoryId ?? null,
+          }
+        }
+
+        const rawSlug = updates.slug !== undefined ? updates.slug.trim() : undefined
+        const normalizedSlug = rawSlug
+          ? rawSlug
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/^-|-$/g, "")
+          : undefined
+
+        return tx.product.update({
+          where: { productId },
+          data: {
+            ...(updates.name !== undefined || updates.productName !== undefined
+              ? { productName: updates.name ?? updates.productName }
+              : {}),
+            ...(normalizedSlug ? { slug: normalizedSlug } : {}),
+            ...(categoryIdPatch ?? {}),
+            ...(updates.sku !== undefined ? { sku: updates.sku } : {}),
+            ...(updates.shortDescription !== undefined ? { shortDescription: updates.shortDescription } : {}),
+            ...(updates.description !== undefined ? { description: updates.description } : {}),
+            ...(updates.price !== undefined ? { price: new Prisma.Decimal(updates.price.toFixed(2)) } : {}),
+            ...(updates.discountPrice !== undefined
+              ? { discountPrice: toDecimal(updates.discountPrice) }
+              : {}),
+            ...(updates.stock !== undefined ? { stock: updates.stock } : {}),
+            ...(updates.activeStock !== undefined ? { activeStock: updates.activeStock } : {}),
+            inStock: nextStock > 0 && nextStatus === "Active",
+            ...(updates.imageUrl !== undefined || updates.primaryImage !== undefined
+              ? { primaryImage: updates.primaryImage ?? updates.imageUrl }
+              : {}),
+            ...(updates.primaryVideo !== undefined ? { primaryVideo: updates.primaryVideo } : {}),
+            ...(updates.status !== undefined ? { status: updates.status } : {}),
+            ...(updates.length !== undefined ? { length: toDecimal(updates.length) } : {}),
+            ...(updates.width !== undefined ? { width: toDecimal(updates.width) } : {}),
+            ...(updates.height !== undefined ? { height: toDecimal(updates.height) } : {}),
+            ...(updates.actualWeight !== undefined ? { actualWeight: toDecimal(updates.actualWeight, 3) } : {}),
+            ...(updates.weightUnit !== undefined ? { weightUnit: updates.weightUnit || "g" } : {}),
+            ...(updates.hsn !== undefined ? { hsn: updates.hsn } : {}),
+            ...(updates.gstRate !== undefined ? { gstRate: toDecimal(updates.gstRate) } : {}),
+            ...(updates.cess !== undefined ? { cess: toDecimal(updates.cess) } : {}),
+            ...(updates.grossAmount !== undefined ? { grossAmount: toDecimal(updates.grossAmount) } : {}),
+            ...(updates.discountAmount !== undefined ? { discountAmount: toDecimal(updates.discountAmount) } : {}),
+            ...(updates.taxableValue !== undefined ? { taxableValue: toDecimal(updates.taxableValue) } : {}),
+            ...(updates.gstAmount !== undefined ? { gstAmount: toDecimal(updates.gstAmount) } : {}),
+            updatedAt: new Date(),
+          },
+          include: PRODUCT_INCLUDE,
+        })
+      },
+      { maxWait: 10000, timeout: 25000 }
+    )
     return updated ? mapProduct(updated) : null
-  } catch {
-    return null
+  } catch (err) {
+    console.error("updateProductById error:", {
+      productId,
+      code: (err as { code?: string })?.code,
+      message: err instanceof Error ? err.message : String(err),
+    })
+    throw err
   }
 }
 

@@ -98,6 +98,7 @@ export async function POST(request: Request) {
       } | null = null
       let packUnavailable = false
       let pricingSource: { price: number; discountPrice?: number | null } = product
+      let resolvedGstRate = product.gstRate ?? 0
 
       if (productPacks.length > 0) {
         if (item.selectedPack) {
@@ -119,6 +120,7 @@ export async function POST(request: Request) {
               discountPrice: matchedPack.discountPrice ?? null,
             }
             pricingSource = matchedPack
+            resolvedGstRate = matchedPack.gstRate ?? product.gstRate ?? 0
             if (matchedPack.stock != null) {
               stock = Math.min(stock, matchedPack.stock)
             }
@@ -187,6 +189,7 @@ export async function POST(request: Request) {
         regularPrice: pricing.regularPrice,
         discountPrice: pricing.discountPrice,
         price: pricing.sellingPrice,
+        gstRate: resolvedGstRate,
         stock,
         inStock: product.inStock && !colorUnavailable && !packUnavailable,
         status: product.status || "Active",
