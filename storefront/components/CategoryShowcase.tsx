@@ -10,140 +10,172 @@ interface CategoryShowcaseProps {
   products?: Product[]
 }
 
+const REF_SHORTCUTS = [
+  {
+    label: "Coral Fleece",
+    slug: "coral-fleece",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/f_auto,q_auto,w_360/v1798029598/claspo/in-action/coral-fleece-lifestyle.jpg",
+    fallbackHref: "/products/coral-fleece",
+  },
+  {
+    label: "Vacuum Bags",
+    slug: "vacuum-storage-bags",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/f_auto,q_auto,w_360/v1798029600/claspo/in-action/vacuum-storage-bags-lifestyle.jpg",
+    fallbackHref: "/products?category=Storage",
+  },
+  {
+    label: "Travel Edition",
+    slug: "travel-edition",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/f_auto,q_auto,w_360/v1798029602/claspo/in-action/travel-edition-lifestyle.jpg",
+    fallbackHref: "/products/travel-edition",
+  },
+  {
+    label: "Shower Filter",
+    slug: "shower-tap-filter",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/f_auto,q_auto,w_360/v1798029600/claspo/in-action/shower-tap-filter-lifestyle.jpg",
+    fallbackHref: "/products/shower-tap-filter",
+  },
+  {
+    label: "Smart Clean",
+    slug: "smart-clean-towels",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/f_auto,q_auto,w_360/v1798029599/claspo/in-action/smart-clean-towels-lifestyle.jpg",
+    fallbackHref: "/products?category=Cleaning",
+  },
+  {
+    label: "Car Care Kit",
+    slug: "car-care-kit",
+    img: "https://res.cloudinary.com/kqy4zinu/image/upload/f_auto,q_auto,w_360/v1798029601/claspo/in-action/car-care-kit-lifestyle.jpg",
+    fallbackHref: "/products/car-care-kit",
+  },
+]
+
 export default function CategoryShowcase({ products = [] }: CategoryShowcaseProps) {
   const shortcuts = useMemo(() => {
-    const items: { label: string; href: string; img: string; count: number }[] = []
-    const seenCat = new Set<string>()
-
-    for (const p of products) {
-      const cat = (p.category || "").trim()
-      if (!cat || seenCat.has(cat)) continue
-      seenCat.add(cat)
-      const fallback = DEFAULT_CLASPO_CATEGORIES.find(
-        (c) => c.name.toLowerCase() === cat.toLowerCase()
+    return REF_SHORTCUTS.map((ref) => {
+      const matched = products.find(
+        (p) =>
+          p.handle === ref.slug ||
+          p.slug === ref.slug ||
+          p.name.toLowerCase().includes(ref.label.toLowerCase())
       )
-      const img =
-        p.primaryImage ||
-        (p.imageUrl ? p.imageUrl.split(",")[0]?.trim() : "") ||
-        fallback?.imageUrl ||
-        ""
-      const count = products.filter((x) => (x.category || "").trim() === cat).length
-      items.push({
-        label: cat,
-        href: `/products?category=${encodeURIComponent(fallback?.slug || slugifyCategory(cat))}`,
-        img,
-        count,
-      })
-    }
-
-    // Also include individual product shortcuts if fewer than 4 categories so the row feels balanced
-    for (const p of products) {
-      if (items.length >= 6) break
-      const img = p.primaryImage || (p.imageUrl ? p.imageUrl.split(",")[0]?.trim() : "") || ""
-      const slug = p.handle || p.slug || p.id
-      if (!slug || !img) continue
-      if (!items.some((i) => i.href === `/products/${encodeURIComponent(slug)}`)) {
-        items.push({
-          label: p.name.length > 26 ? `${p.name.slice(0, 24)}…` : p.name,
-          href: `/products/${encodeURIComponent(slug)}`,
-          img,
-          count: 1,
-        })
+      return {
+        label: ref.label,
+        href: matched ? `/products/${encodeURIComponent(matched.handle || matched.slug || matched.id)}` : ref.fallbackHref,
+        img: ref.img,
       }
-    }
-
-    return items
+    })
   }, [products])
 
-  if (shortcuts.length === 0) return null
-
   return (
-    <section id="shortcuts" style={{ background: "#ffffff", padding: "52px 0" }}>
-      <div className="W">
-        <h2
-          style={{
-            textAlign: "center",
-            fontSize: "clamp(22px, 2.8vw, 30px)",
-            fontWeight: 800,
-            letterSpacing: "-0.02em",
-            color: "#211c1d",
-            marginBottom: 34,
-          }}
-        >
-          Shop by Product
-        </h2>
+    <section id="shortcuts" className="ref-shortcuts">
+      <div className="ref-shortcuts-inner">
+        <h2 className="ref-shortcuts-title">Shop by Product</h2>
 
-        <div
-          style={{
-            maxWidth: 1160,
-            margin: "0 auto",
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "center",
-            gap: "clamp(18px, 3vw, 36px)",
-          }}
-        >
+        <div id="visual" className="ref-visual-row">
           {shortcuts.map((item) => (
-            <Link
-              key={item.href + item.label}
-              href={item.href}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 12,
-                width: "clamp(112px, 14vw, 158px)",
-                textAlign: "center",
-                textDecoration: "none",
-                color: "#211c1d",
-                transition: "transform 0.2s ease",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "translateY(-4px)"
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "translateY(0)"
-              }}
-            >
-              <div
-                style={{
-                  position: "relative",
-                  width: "clamp(96px, 12vw, 148px)",
-                  height: "clamp(96px, 12vw, 148px)",
-                  borderRadius: "50%",
-                  border: "1px solid #e9dcd4",
-                  background: "#fff8f8",
-                  overflow: "hidden",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {item.img && (
-                  <Image
-                    src={item.img}
-                    alt={item.label}
-                    fill
-                    unoptimized
-                    sizes="160px"
-                    style={{ objectFit: "contain", padding: 14 }}
-                  />
-                )}
+            <Link key={item.label} href={item.href} className="ref-visual-item">
+              <div className="ref-visual-circle">
+                <img
+                  src={item.img}
+                  alt={item.label}
+                  loading="lazy"
+                  decoding="async"
+                  className="ref-visual-img"
+                />
               </div>
-              <span
-                style={{
-                  fontSize: 13.5,
-                  fontWeight: 700,
-                  color: "#211c1d",
-                  lineHeight: 1.3,
-                }}
-              >
-                {item.label}
-              </span>
+              <span className="ref-visual-label">{item.label}</span>
             </Link>
           ))}
         </div>
       </div>
+
+      <style jsx>{`
+        .ref-shortcuts {
+          background: #ffffff;
+          padding: 32px max(4.8%, calc((100vw - 1550px) / 2)) 35px;
+        }
+        .ref-shortcuts-inner {
+          width: 100%;
+        }
+        .ref-shortcuts-title {
+          text-align: center;
+          font-size: clamp(22px, 2.8vw, 30px);
+          font-weight: 800;
+          letter-spacing: -0.02em;
+          color: #211c1d;
+          margin: 0;
+        }
+        .ref-visual-row {
+          max-width: 1160px;
+          margin: 24px auto 0;
+          display: flex;
+          justify-content: space-between;
+          gap: 14px;
+        }
+        .ref-visual-item {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+          width: clamp(96px, 10vw, 164px);
+          text-align: center;
+          text-decoration: none;
+          color: #211c1d;
+        }
+        .ref-visual-circle {
+          position: relative;
+          width: clamp(96px, 10vw, 164px);
+          height: clamp(96px, 10vw, 164px);
+          border-radius: 50%;
+          padding: 4px;
+          border: 1px solid #e9dcd4;
+          background: #ffffff;
+          overflow: hidden;
+          box-sizing: border-box;
+          transition: transform 0.25s ease, border-color 0.25s ease;
+        }
+        .ref-visual-item:hover .ref-visual-circle {
+          transform: translateY(-4px);
+          border-color: #e11024;
+        }
+        .ref-visual-img {
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          object-fit: cover;
+          display: block;
+        }
+        .ref-visual-label {
+          font-size: 16px;
+          font-weight: 700;
+          color: #211c1d;
+          line-height: 1.25;
+        }
+        @media (max-width: 850px) {
+          .ref-shortcuts {
+            padding: 23px 4% 26px;
+          }
+          .ref-visual-row {
+            margin: 16px auto 0;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px 5px;
+            justify-items: center;
+          }
+          .ref-visual-item {
+            width: 100%;
+            gap: 6px;
+          }
+          .ref-visual-circle {
+            width: min(25vw, 118px);
+            height: min(25vw, 118px);
+            padding: 3px;
+          }
+          .ref-visual-label {
+            font-size: 13px;
+          }
+        }
+      `}</style>
     </section>
   )
 }

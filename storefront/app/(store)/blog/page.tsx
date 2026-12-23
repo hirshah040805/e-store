@@ -35,108 +35,136 @@ export default async function BlogListPage() {
   const blogs = await getBlogs(true) // published only
 
   return (
-    <div style={{ minHeight: "100vh", paddingTop: 120, paddingBottom: 80 }}>
-      {/* Inline hover style — avoids JS handlers in Server Component */}
+    <main className="ref-journal">
       <style>{`
-        .blog-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
-        .blog-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+        .ref-journal {
+          min-height: 100vh;
+          background: #ffffff;
+          padding: calc(76px + clamp(36px, 5vw, 84px)) max(4.8%, calc((100vw - 1550px) / 2)) clamp(36px, 5vw, 84px);
+        }
+        .ref-journal-eyebrow {
+          display: block;
+          font-size: 12px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.13em;
+          color: #a5081a;
+          line-height: 16px;
+        }
+        .ref-journal-h1 {
+          font-size: clamp(38px, 4.4vw, 76px);
+          line-height: 1.08;
+          letter-spacing: -0.045em;
+          max-width: 22ch;
+          margin: 16px 0 36px;
+          font-weight: 700;
+          color: #211c1d;
+        }
+        .ref-journal-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 44px 2vw;
+        }
+        .ref-journal-card {
+          display: flex;
+          flex-direction: column;
+          padding: 0;
+          border: none;
+          background: transparent;
+          text-decoration: none;
+          color: #211c1d;
+          transition: color 0.15s ease;
+        }
+        .ref-journal-card:hover {
+          color: #ac081b;
+        }
+        .ref-journal-img {
+          width: 100%;
+          aspect-ratio: 1.5;
+          object-fit: cover;
+          border-radius: 12px;
+          margin-bottom: 20px;
+          display: block;
+          background: #fff8f8;
+        }
+        .ref-journal-tag {
+          font-size: 12px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.13em;
+          color: #a5081a;
+          line-height: 16px;
+        }
+        .ref-journal-title {
+          font-size: clamp(21px, 1.9vw, 34px);
+          font-weight: 700;
+          line-height: 1.08;
+          letter-spacing: -0.045em;
+          color: inherit;
+          margin: 10px 0 20px;
+        }
+        .ref-journal-cta {
+          font-size: 14px;
+          font-weight: 700;
+          border-bottom: 1px solid currentColor;
+          align-self: flex-start;
+          margin-top: auto;
+          line-height: 18px;
+        }
+        @media (max-width: 850px) {
+          .ref-journal {
+            padding-top: calc(64px + 36px);
+          }
+        }
+        @media (max-width: 760px) {
+          .ref-journal-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 28px 16px;
+          }
+        }
+        @media (max-width: 540px) {
+          .ref-journal-grid {
+            grid-template-columns: 1fr;
+          }
+          .ref-journal-img {
+            margin-bottom: 14px;
+          }
+        }
       `}</style>
 
-      <div className="W">
-        {/* Header */}
-        <div style={{ marginBottom: 56 }}>
-          <div className="lbl" style={{ marginBottom: 16 }}>SMART LIVING GUIDES</div>
-          <h1 className="D2">Our Blog &amp; Guides</h1>
-          <p className="Bd" style={{ marginTop: 12, maxWidth: 560 }}>
-            Smart living guides, home organization tips, and product insights curated by CLASPO.
-          </p>
-        </div>
+      <div>
+        <small className="ref-journal-eyebrow">CLASPO / Blog</small>
+        <h1 className="ref-journal-h1">Everyday guides</h1>
 
         {blogs.length === 0 ? (
           <div style={{
             textAlign: "center", padding: "80px 0", color: "var(--text2)",
             background: "var(--cBg)", borderRadius: "var(--rL)", border: "1px solid var(--bd)",
           }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="var(--textM)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" width="48" height="48" style={{ marginBottom: 16 }}>
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-              <line x1="16" y1="13" x2="8" y2="13"/>
-              <line x1="16" y1="17" x2="8" y2="17"/>
-            </svg>
             <p style={{ fontSize: 18 }}>No blog posts yet. Check back soon!</p>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(320px, 100%), 1fr))", gap: 28 }}>
-            {blogs.map((blog) => (
-              <Link key={blog.slug} href={`/blog/${blog.slug}`} style={{ textDecoration: "none", display: "block" }}>
-                <article className="blog-card" style={{
-                  background: "var(--cBg)", border: "1px solid var(--bd)",
-                  borderRadius: "var(--rL)", overflow: "hidden", height: "100%",
-                }}>
-                  {/* Cover image */}
-                  <div style={{ aspectRatio: "16/9", background: "var(--bg2)", position: "relative", overflow: "hidden" }}>
-                    {isValidUrl(blog.imageUrl) ? (
-                      <Image src={blog.imageUrl} alt={blog.title} fill sizes="400px" style={{ objectFit: "cover" }} />
-                    ) : (
-                      <div style={{
-                        height: "100%", display: "flex", alignItems: "center", justifyContent: "center",
-                        background: "var(--bg3)",
-                      }}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="var(--text2)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" width="40" height="40">
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                          <polyline points="14 2 14 8 20 8"/>
-                          <line x1="16" y1="13" x2="8" y2="13"/>
-                          <line x1="16" y1="17" x2="8" y2="17"/>
-                          <polyline points="10 9 9 9 8 9"/>
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ padding: 24 }}>
-                    {blog.keywords && (
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-                        {blog.keywords.split(",").slice(0, 3).map((kw) => (
-                          <span key={kw} style={{
-                            fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20,
-                            background: "#FFF0E5", color: "#ac081b",
-                            border: "1px solid rgba(212, 0, 39, 0.25)",
-                            textTransform: "uppercase", letterSpacing: "0.05em",
-                          }}>{kw.trim()}</span>
-                        ))}
-                      </div>
-                    )}
-
-                    <h2 style={{
-                      fontFamily: "var(--font-sora)", fontSize: 18, fontWeight: 800,
-                      color: "var(--text)", margin: "0 0 10px", lineHeight: 1.35,
-                    }}>{blog.title}</h2>
-
-                    {blog.metaDescription && (
-                      <p style={{
-                        fontSize: 14, color: "var(--text2)", margin: "0 0 16px", lineHeight: 1.6,
-                        display: "-webkit-box", WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical", overflow: "hidden",
-                      }}>{blog.metaDescription}</p>
-                    )}
-
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      {blog.publishDate && (
-                        <span style={{ fontSize: 12, color: "var(--textM)" }}>
-                          {new Date(blog.publishDate).toLocaleDateString("en-IN", {
-                            day: "numeric", month: "short", year: "numeric",
-                          })}
-                        </span>
-                      )}
-                      <span style={{ fontSize: 13, color: "var(--acc)", fontWeight: 700 }}>Read more →</span>
+          <div className="ref-journal-grid">
+            {blogs.map((blog) => {
+              const rawTag = blog.keywords ? blog.keywords.split(",")[0]?.trim() : "Home care"
+              return (
+                <Link key={blog.slug} href={`/blog/${blog.slug}`} className="ref-journal-card">
+                  {isValidUrl(blog.imageUrl) ? (
+                    <img src={blog.imageUrl} alt={blog.title} className="ref-journal-img" />
+                  ) : (
+                    <div className="ref-journal-img" style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "#fff8f8" }}>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: "#70625a" }}>CLASPO</span>
                     </div>
-                  </div>
-                </article>
-              </Link>
-            ))}
+                  )}
+                  <small className="ref-journal-tag">{rawTag}</small>
+                  <h2 className="ref-journal-title">{blog.title}</h2>
+                  <span className="ref-journal-cta">Read article ↗</span>
+                </Link>
+              )
+            })}
           </div>
         )}
       </div>
-    </div>
+    </main>
   )
 }

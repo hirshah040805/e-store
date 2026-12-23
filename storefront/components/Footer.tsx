@@ -81,9 +81,9 @@ export default function Footer() {
   return (
     <footer
       style={{
-        background: "#d40027",
+        background: "#e11024",
         color: "#ffffff",
-        paddingTop: 64,
+        paddingTop: 42,
         paddingBottom: 36,
       }}
     >

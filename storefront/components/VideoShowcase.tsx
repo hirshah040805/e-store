@@ -13,7 +13,23 @@ export default function VideoShowcase({ products = [] }: VideoShowcaseProps) {
   const [activeProduct, setActiveProduct] = useState<Product | null>(null)
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({})
 
-  const videoProducts = products.filter((p) => Boolean(p.primaryVideo)).slice(0, 6)
+  const videoProducts = products
+    .filter((p) => {
+      if (!p.primaryVideo) return false
+      const id = (p.productId || p.id || "").toLowerCase()
+      const handle = (p.handle || p.slug || "").toLowerCase()
+      const name = (p.name || "").toLowerCase()
+      if (
+        id === "prod_claspo_microfiber_grey_4pack" ||
+        handle.includes("microfiber-cleaning-cloth") ||
+        name.includes("microfiber cleaning cloth") ||
+        p.primaryVideo.endsWith(".m3u8")
+      ) {
+        return false
+      }
+      return true
+    })
+    .slice(0, 6)
   if (videoProducts.length === 0) return null
 
   const toggleAllVideos = () => {

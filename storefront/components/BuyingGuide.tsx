@@ -6,14 +6,14 @@ import Image from "next/image"
 
 const GUIDES = {
   cleaning: {
-    tip: "Choose 600 GSM Coral Fleece for plush dusting and dashboards, or 360 GSM Smart Clean Towels for everyday spills and multi-room cleaning.",
+    tip: "Choose Coral Fleece for a larger, thicker cloth. The Smart Clean set gives you four smaller towels to keep separate for different jobs.",
     cards: [
       {
         title: "Coral Fleece Cloths",
         points: [
-          "Two 40 × 60 cm 600 GSM velvet microfiber cloths",
-          "Blue and lilac — one for home, one for car",
-          "Soft touch for dashboards and larger surfaces",
+          "Dusting dashboards and wiping larger surfaces",
+          "Two 40 × 60 cm cloths in blue and lilac",
+          "600 GSM velvet microfiber",
         ],
         href: "/products/coral-fleece",
         img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846995/claspo/ref_migrated/0.webp",
@@ -21,9 +21,9 @@ const GUIDES = {
       {
         title: "Smart Clean Towels",
         points: [
-          "Four 40 × 40 cm 360 GSM charcoal microfiber towels",
-          "Ideal for wiping counters, glass, and drying",
-          "Machine washable for everyday reuse",
+          "Keeping a cloth in several rooms",
+          "Four charcoal 40 × 40 cm towels",
+          "360 GSM microfiber",
         ],
         href: "/products/smart-clean-towels",
         img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797847030/claspo/ref_migrated/1.webp",
@@ -36,9 +36,9 @@ const GUIDES = {
       {
         title: "Vacuum Storage Bags",
         points: [
-          "2 jumbo, 2 medium, and 1 small reusable bag",
-          "Manual hand pump included — no vacuum needed",
-          "Built for putting away bedding and seasonal clothes",
+          "Putting away bedding and seasonal clothes",
+          "2 jumbo, 2 medium and 1 small bag",
+          "Hand pump included",
         ],
         href: "/products/vacuum-storage-bags",
         img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797847161/claspo/ref_migrated/2.webp",
@@ -46,9 +46,9 @@ const GUIDES = {
       {
         title: "Travel Edition Vacuum Bags",
         points: [
-          "5 bags in three sizes + portable manual pump",
-          "Includes luggage tags for easy suitcase identification",
-          "Built for packing bulky clothes on trips",
+          "Packing bulky clothes for trips",
+          "2 jumbo, 2 medium and 1 small bag",
+          "Hand pump and luggage tags included",
         ],
         href: "/products/travel-edition",
         img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797847817/claspo/ref_migrated/5.webp",
@@ -62,133 +62,193 @@ export default function BuyingGuide() {
   const active = GUIDES[tab]
 
   return (
-    <section id="guide" style={{ background: "#ffffff", padding: "64px 0" }}>
-      <div className="W">
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            marginBottom: 16,
-          }}
-        >
-          <h2
-            style={{
-              fontSize: "clamp(24px, 3vw, 32px)",
-              fontWeight: 800,
-              letterSpacing: "-0.02em",
-              color: "#211c1d",
-              margin: 0,
-            }}
+    <section id="guide" className="ref-guide-section">
+      <div className="ref-guide-header">
+        <h2 className="ref-guide-title">Buying Guide</h2>
+
+        <div className="ref-guide-tabs">
+          <button
+            type="button"
+            onClick={() => setTab("cleaning")}
+            className={`ref-guide-tab${tab === "cleaning" ? " active" : ""}`}
           >
-            Buying Guide
-          </h2>
-
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              onClick={() => setTab("cleaning")}
-              style={{
-                padding: "9px 18px",
-                borderRadius: 6,
-                fontSize: 13.5,
-                fontWeight: 700,
-                background: tab === "cleaning" ? "#d40027" : "#fff4f5",
-                color: tab === "cleaning" ? "#ffffff" : "#211c1d",
-              }}
-            >
-              Cleaning cloths
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("storage")}
-              style={{
-                padding: "9px 18px",
-                borderRadius: 6,
-                fontSize: 13.5,
-                fontWeight: 700,
-                background: tab === "storage" ? "#d40027" : "#fff4f5",
-                color: tab === "storage" ? "#ffffff" : "#211c1d",
-              }}
-            >
-              Vacuum bags
-            </button>
-          </div>
-        </div>
-
-        <p style={{ fontSize: 15, color: "#51463f", maxWidth: 680, lineHeight: 1.6, marginBottom: 28 }}>
-          {active.tip}
-        </p>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))",
-            gap: 22,
-          }}
-        >
-          {active.cards.map((card) => (
-            <div
-              key={card.title}
-              style={{
-                background: "#fff4f5",
-                borderRadius: 18,
-                padding: "26px 26px 24px",
-                display: "flex",
-                flexDirection: "column",
-                gap: 18,
-              }}
-            >
-              <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
-                <div
-                  style={{
-                    position: "relative",
-                    width: 84,
-                    height: 84,
-                    borderRadius: 12,
-                    background: "#ffffff",
-                    overflow: "hidden",
-                    flexShrink: 0,
-                  }}
-                >
-                  <Image src={card.img} alt={card.title} fill unoptimized sizes="90px" style={{ objectFit: "contain", padding: 8 }} />
-                </div>
-                <h3 style={{ fontSize: 18, fontWeight: 800, color: "#211c1d", margin: 0, lineHeight: 1.3 }}>
-                  {card.title}
-                </h3>
-              </div>
-
-              <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 8, margin: 0, padding: 0 }}>
-                {card.points.map((pt) => (
-                  <li key={pt} style={{ fontSize: 14, color: "#51463f", display: "flex", gap: 8, alignItems: "flex-start" }}>
-                    <span style={{ color: "#d40027", fontWeight: 800 }}>•</span>
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div style={{ marginTop: "auto", paddingTop: 6 }}>
-                <Link
-                  href={card.href}
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: "#211c1d",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <span>View product</span>
-                  <span>&rarr;</span>
-                </Link>
-              </div>
-            </div>
-          ))}
+            Cleaning cloths
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("storage")}
+            className={`ref-guide-tab${tab === "storage" ? " active" : ""}`}
+          >
+            Vacuum bags
+          </button>
         </div>
       </div>
+
+      <p className="ref-guide-tip">{active.tip}</p>
+
+      <div className="ref-guide-pair">
+        {active.cards.map((card) => (
+          <div key={card.title} className="ref-guide-option">
+            <div className="ref-guide-shot">
+              <img src={card.img} alt={card.title} className="ref-guide-img" />
+            </div>
+            <div className="ref-guide-content">
+              <h3 className="ref-guide-card-title">{card.title}</h3>
+              <div className="ref-guide-lines">
+                {card.points.map((pt) => (
+                  <p key={pt} className="ref-guide-line">
+                    {pt}
+                  </p>
+                ))}
+              </div>
+              <Link href={card.href} className="ref-guide-link">
+                <span>View product</span>
+                <span aria-hidden="true">&rarr;</span>
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <style jsx>{`
+        .ref-guide-section {
+          background: #ffffff;
+          padding: clamp(36px, 5vw, 72px) max(4.8%, calc((100vw - 1550px) / 2));
+          border-top: 1px solid #eadfe0;
+        }
+        .ref-guide-header {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          margin-bottom: 12px;
+        }
+        .ref-guide-title {
+          font-size: clamp(26px, 2.3vw, 40px);
+          font-weight: 700;
+          letter-spacing: -0.035em;
+          color: #211c1d;
+          margin: 0;
+        }
+        .ref-guide-tabs {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .ref-guide-tab {
+          padding: 9px 18px;
+          border-radius: 6px;
+          font-size: 13.5px;
+          font-weight: 700;
+          border: 1px solid #eadfe0;
+          background: #ffffff;
+          color: #211c1d;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .ref-guide-tab.active {
+          background: #e11024;
+          border-color: #e11024;
+          color: #ffffff;
+        }
+        .ref-guide-tip {
+          font-size: 15px;
+          color: #51463f;
+          max-width: 660px;
+          line-height: 1.6;
+          margin: 0 0 26px;
+        }
+        .ref-guide-pair {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 20px;
+        }
+        .ref-guide-option {
+          background: #fff4f5;
+          padding: 24px;
+          border-radius: 18px;
+          display: flex;
+          align-items: center;
+          gap: 22px;
+          min-width: 0;
+        }
+        .ref-guide-shot {
+          width: 36%;
+          flex-shrink: 0;
+          border-radius: 12px;
+          aspect-ratio: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+          overflow: hidden;
+          background: #ffffff;
+        }
+        .ref-guide-img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          mix-blend-mode: multiply;
+          display: block;
+        }
+        .ref-guide-content {
+          min-width: 0;
+          flex: 1;
+        }
+        .ref-guide-card-title {
+          font-size: 22px;
+          font-weight: 700;
+          letter-spacing: -0.04em;
+          color: #211c1d;
+          margin: 0 0 8px;
+          line-height: 1.2;
+        }
+        .ref-guide-lines {
+          margin-bottom: 14px;
+        }
+        .ref-guide-line {
+          font-size: 14px;
+          color: #595959;
+          line-height: 1.6;
+          margin: 0;
+        }
+        .ref-guide-link {
+          font-size: 14px;
+          font-weight: 700;
+          color: #211c1d;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          text-decoration: none;
+        }
+        .ref-guide-link:hover {
+          color: #ac081b;
+        }
+        @media (max-width: 1100px) {
+          .ref-guide-option {
+            padding: 16px;
+            gap: 14px;
+          }
+          .ref-guide-line {
+            font-size: 13.5px;
+          }
+        }
+        @media (max-width: 740px) {
+          .ref-guide-pair {
+            grid-template-columns: 1fr;
+          }
+          .ref-guide-shot {
+            width: 30%;
+          }
+          .ref-guide-card-title {
+            font-size: 19px;
+          }
+          .ref-guide-line {
+            font-size: 13px;
+          }
+        }
+      `}</style>
     </section>
   )
 }

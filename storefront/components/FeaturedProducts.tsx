@@ -34,12 +34,12 @@ export default function FeaturedProducts({ products = [] }: FeaturedProductsProp
     } else if (sortBy === "price-high") {
       sorted.sort((a, b) => (Number(b.discountPrice || b.price) || 0) - (Number(a.discountPrice || a.price) || 0))
     }
-    return sorted
+    return sorted.slice(0, 6)
   }, [products, selectedCategory, sortBy])
 
   return (
-    <section id="shop" style={{ background: "#fff8f8", padding: "60px 0 68px" }}>
-      <div className="W">
+    <section id="shop" className="ref-shop-section">
+      <div className="ref-shop-inner">
         {/* Top Bar: Heading + Sort */}
         <div
           style={{
@@ -124,13 +124,7 @@ export default function FeaturedProducts({ products = [] }: FeaturedProductsProp
             No products available right now. Check back soon!
           </div>
         ) : (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(min(290px, 100%), 1fr))",
-              gap: 22,
-            }}
-          >
+          <div className="ref-shop-grid">
             {displayList.map((p, idx) => (
               <ProductCard key={p.handle || p.id} product={p} index={idx} />
             ))}
@@ -144,7 +138,7 @@ export default function FeaturedProducts({ products = [] }: FeaturedProductsProp
               display: "inline-flex",
               alignItems: "center",
               gap: 8,
-              background: "#d40027",
+              background: "#e11024",
               color: "#ffffff",
               padding: "12px 26px",
               borderRadius: 6,
@@ -157,6 +151,30 @@ export default function FeaturedProducts({ products = [] }: FeaturedProductsProp
           </Link>
         </div>
       </div>
+
+      <style jsx>{`
+        .ref-shop-section {
+          background: #fff8f8;
+          padding: 32px max(4.8%, calc((100vw - 1550px) / 2)) 55px;
+        }
+        .ref-shop-inner {
+          width: 100%;
+        }
+        .ref-shop-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 22px;
+        }
+        @media (max-width: 850px) {
+          .ref-shop-section {
+            padding: 22px 3% 28px;
+          }
+          .ref-shop-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+          }
+        }
+      `}</style>
     </section>
   )
 }

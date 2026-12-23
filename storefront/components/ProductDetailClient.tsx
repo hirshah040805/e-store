@@ -609,28 +609,12 @@ export default function ProductDetailClient({ product }: { product: Product }) {
       </div>
 
       {/* ── 1. TOP PRODUCT SECTION (Sticky Left Media Gallery + Scrolling Right Product Info) ── */}
-      <section style={{ padding: "36px 0 56px", borderBottom: "1px solid #E5E5E5" }}>
+      <section className="pd-overview-section" style={{ padding: "24px 0 56px", borderBottom: "1px solid #E5E5E5" }}>
         <div className="W">
           <div className="pd-overview-grid">
             {/* Left: Sticky Images & Videos Gallery */}
             <div className="pd-media-col">
-              <div
-                className="pd-img-main"
-                style={{
-                  position: "relative",
-                  width: "100%",
-                  padding: 16,
-                  background: "#f4f4f4",
-                  border: "1px solid #eadfe0",
-                  borderRadius: 12,
-                  overflow: "hidden",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  aspectRatio: "1 / 1",
-                  maxHeight: 540,
-                }}
-              >
+              <div className="pd-img-main">
                 {currentMedia ? (
                   currentMedia.type === "video" ? (
                     <div style={{ width: "100%", height: "100%", background: "#000000", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
@@ -737,7 +721,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
 
               {/* Image & Video Thumbnails */}
               {mediaItems.length > 1 && (
-                <div className="pd-thumbs" style={{ marginTop: 14 }}>
+                <div className="pd-thumbs">
                   {mediaItems.map((item, idx) => (
                     <button
                       key={idx}
@@ -800,7 +784,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 )}
               </div>
 
-              <h1 className="D3" style={{ fontSize: "clamp(26px, 3.4vw, 42px)", color: "#17191C", margin: "0 0 14px", lineHeight: 1.15 }}>
+              <h1 className="D3" style={{ fontSize: "clamp(32px, 3.6vw, 56px)", fontWeight: 700, letterSpacing: "-0.04em", color: "#211c1d", margin: "0 0 14px", lineHeight: 1.08 }}>
                 {product.name}
               </h1>
 
@@ -856,25 +840,25 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               </div>
 
               {/* Price & Discount Price in INR (₹) */}
-              <div style={{ marginBottom: 22, padding: "16px 20px", background: "#FAFAFA", border: "1px solid #E5E5E5", borderRadius: 10 }}>
+              <div style={{ marginBottom: 18, padding: "18px 0", borderBottom: "1px solid #eadfe0" }}>
                 {hasDiscount ? (
                   <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-                    <span style={{ color: "#d40027", fontSize: "34px", fontWeight: 900 }}>
+                    <span style={{ color: "#211c1d", fontSize: "32px", fontWeight: 700 }}>
                       {formatPrice(activeDiscountPrice!)}
                     </span>
-                    <span style={{ color: "#9CA3AF", fontSize: "20px", textDecoration: "line-through", fontWeight: 600 }}>
+                    <span style={{ color: "#70625a", fontSize: "20px", textDecoration: "line-through", fontWeight: 500 }}>
                       {formatPrice(activeRegularPrice)}
                     </span>
-                    <span style={{ background: "#ECFDF5", color: "#059669", fontSize: 12, fontWeight: 800, padding: "4px 10px", borderRadius: 4 }}>
+                    <span style={{ background: "#ECFDF5", color: "#059669", fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 4 }}>
                       SAVE {discountPercent}%
                     </span>
                   </div>
                 ) : (
-                  <div style={{ color: "#17191C", fontSize: "34px", fontWeight: 900 }}>
+                  <div style={{ color: "#211c1d", fontSize: "32px", fontWeight: 700 }}>
                     {activeRegularPrice > 0 ? formatPrice(activeRegularPrice) : "Contact for price"}
                   </div>
                 )}
-                <div style={{ fontSize: 12.5, color: "#747474", marginTop: 4 }}>
+                <div style={{ fontSize: 13, color: "#70625a", marginTop: 6 }}>
                   Price in INR (₹){selectedPack ? ` • ${selectedPack.label} (${selectedPack.quantity} ${selectedPack.quantity === 1 ? "unit" : "units"})` : ""} • Shipping calculated at checkout by PIN code
                 </div>
               </div>
@@ -1083,32 +1067,28 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   display: "flex",
                   flexWrap: "wrap",
                   alignItems: "center",
-                  gap: 12,
-                  marginBottom: 24,
-                  padding: "16px 18px",
-                  background: "#FAFAFA",
-                  border: "1px solid #E5E7EB",
-                  borderRadius: 12,
+                  gap: 14,
+                  margin: "18px 0 24px",
                 }}
               >
                 {!isInactive && !isOutOfStock && (
-                  <div style={{ display: "inline-flex", alignItems: "center", border: "1px solid #D1D5DB", borderRadius: 8, background: "#FFFFFF", overflow: "hidden", height: 46 }}>
+                  <div style={{ display: "inline-flex", alignItems: "center", border: "1px solid #ddd", borderRadius: 9, background: "#FFFFFF", overflow: "hidden", height: 54 }}>
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       aria-label="Decrease quantity"
-                      style={{ width: 38, height: "100%", background: "#FFF0E5", border: "none", color: "#ac081b", fontSize: 17, cursor: "pointer", fontWeight: 700 }}
+                      style={{ width: 40, height: "100%", background: "transparent", border: "none", color: "#211c1d", fontSize: 20, cursor: "pointer", fontWeight: 600 }}
                     >
-                      -
+                      −
                     </button>
-                    <span style={{ minWidth: 38, textAlign: "center", fontSize: 15, fontWeight: 800, color: "#17191C" }}>
+                    <span style={{ minWidth: 34, textAlign: "center", fontSize: 16, fontWeight: 700, color: "#211c1d" }}>
                       {quantity}
                     </span>
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
                       aria-label="Increase quantity"
-                      style={{ width: 38, height: "100%", background: "#FFF0E5", border: "none", color: "#ac081b", fontSize: 17, cursor: "pointer", fontWeight: 700 }}
+                      style={{ width: 40, height: "100%", background: "transparent", border: "none", color: "#211c1d", fontSize: 20, cursor: "pointer", fontWeight: 600 }}
                     >
                       +
                     </button>
@@ -1120,17 +1100,16 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   onClick={handleAddToCart}
                   disabled={adding || isOutOfStock || isInactive}
                   style={{
-                    flex: "1 1 160px",
-                    height: 46,
-                    padding: "0 22px",
+                    flex: "1 1 180px",
+                    height: 54,
+                    padding: "0 20px",
                     borderRadius: 9,
-                    background: isInactive || isOutOfStock ? "#F3F4F6" : "#d40027",
+                    background: isInactive || isOutOfStock ? "#F3F4F6" : "#e11024",
                     color: isInactive || isOutOfStock ? "#9CA3AF" : "#FFFFFF",
                     border: "none",
                     fontWeight: 700,
-                    fontSize: 14.5,
+                    fontSize: 17,
                     cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",
-                    boxShadow: isInactive || isOutOfStock ? "none" : "0 4px 14px rgba(212, 0, 39, 0.25)",
                     transition: "background 0.2s ease",
                   }}
                 >
@@ -1151,14 +1130,14 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   disabled={placingOrder || isOutOfStock || isInactive}
                   style={{
                     flex: "1 1 160px",
-                    height: 46,
-                    padding: "0 22px",
+                    height: 54,
+                    padding: "0 20px",
                     borderRadius: 9,
                     background: isInactive || isOutOfStock ? "#F3F4F6" : "#211c1d",
                     color: isInactive || isOutOfStock ? "#9CA3AF" : "#FFFFFF",
                     border: "none",
                     fontWeight: 700,
-                    fontSize: 14.5,
+                    fontSize: 16,
                     cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",
                     transition: "background 0.2s ease",
                   }}
@@ -1212,26 +1191,19 @@ export default function ProductDetailClient({ product }: { product: Product }) {
         </div>
       </section>
 
-      {/* ── 2. TABBED CONTENT SECTION (Single Container with 3 Tabs) ── */}
-      <section id="pd-tabs-container" style={{ padding: "48px 0 48px", background: "#FAFAFA" }}>
+      {/* ── 2. TABBED CONTENT SECTION (Reference Tab Bar) ── */}
+      <section id="pd-tabs-container" style={{ padding: "40px 0 56px", background: "#FFFFFF" }}>
         <div className="W">
-          <div
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #E5E5E5",
-              borderRadius: 14,
-              overflow: "hidden",
-              boxShadow: "0 4px 20px rgba(0, 0, 0, 0.04)",
-            }}
-          >
+          <div>
             {/* Tab Header Bar */}
             <div
               role="tablist"
               aria-label="Product details tabs"
               style={{
                 display: "flex",
-                borderBottom: "1px solid #E5E5E5",
-                background: "#303638",
+                gap: 16,
+                borderBottom: "1px solid #ddd",
+                background: "transparent",
                 overflowX: "auto",
               }}
             >
@@ -1252,16 +1224,16 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     aria-selected={isActive}
                     onClick={() => setActiveTab(tab.id)}
                     style={{
-                      padding: "16px 28px",
+                      padding: "12px 4px",
                       border: "none",
-                      borderBottom: isActive ? "3px solid #d40027" : "3px solid transparent",
-                      background: isActive ? "#FFFFFF" : "transparent",
-                      color: isActive ? "#17191C" : "#E5E7EB",
-                      fontSize: 14.5,
+                      borderBottom: isActive ? "3px solid #e11024" : "3px solid transparent",
+                      background: "transparent",
+                      color: isActive ? "#211c1d" : "#51463f",
+                      fontSize: 14,
                       fontWeight: 700,
                       cursor: "pointer",
                       whiteSpace: "nowrap",
-                      transition: "all 0.15s ease",
+                      transition: "color 0.15s ease, border-color 0.15s ease",
                     }}
                   >
                     {tab.label}
@@ -1271,7 +1243,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
             </div>
 
             {/* Tab Panels */}
-            <div style={{ padding: "32px 28px" }}>
+            <div style={{ padding: "28px 0" }}>
               {/* TAB 1: HOW TO USE */}
               {activeTab === "how-to-use" && (
                 <div>

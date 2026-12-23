@@ -120,7 +120,7 @@ export default function Header() {
           left: 0,
           right: 0,
           zIndex: 100,
-          background: "#d40027",
+          background: "#e11024",
           color: "#ffffff",
           borderBottom: "1px solid rgba(255, 255, 255, 0.26)",
         }}
@@ -151,7 +151,11 @@ export default function Header() {
 
           {/* Center Brand Logo */}
           <Link href="/" className="claspo-ref-logo" aria-label="CLASPO Home">
-            CLASPO<sup style={{ fontSize: "0.45em", verticalAlign: "super", marginLeft: 1 }}>™</sup>
+            <img
+              src="/images/claspo-latest-logo-white.png"
+              alt="CLASPO"
+              className="claspo-ref-logo-img"
+            />
           </Link>
 
           {/* Right Tools */}
@@ -472,19 +476,19 @@ export default function Header() {
 
       <style jsx global>{`
         .claspo-ref-header-inner {
-          max-width: 1550px;
+          max-width: 100%;
           margin: 0 auto;
-          padding: 0 max(4.8%, (100vw - 1550px) / 2);
+          padding: 0 max(4.8%, calc((100vw - 1550px) / 2));
           height: 76px;
           display: grid;
           grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
           align-items: center;
-          gap: 16px;
+          gap: 14px;
         }
         .claspo-ref-nav {
           display: flex;
           align-items: center;
-          gap: 22px;
+          gap: clamp(16px, 1.7vw, 32px);
         }
         .claspo-ref-shop-btn {
           display: inline-flex;
@@ -496,9 +500,9 @@ export default function Header() {
           padding: 6px 0;
         }
         .claspo-ref-nav-link {
-          color: rgba(255, 255, 255, 0.92);
+          color: #ffffff;
           font-size: 14px;
-          font-weight: 500;
+          font-weight: 700;
           white-space: nowrap;
           transition: opacity 0.15s ease;
         }
@@ -506,26 +510,28 @@ export default function Header() {
           opacity: 0.78;
         }
         .claspo-ref-logo {
-          font-family: Arial, Helvetica, sans-serif;
-          font-weight: 900;
-          font-size: 29px;
-          letter-spacing: 0.1em;
-          color: #ffffff;
-          text-transform: uppercase;
-          -webkit-text-stroke: 0.6px #ffffff;
-          white-space: nowrap;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
           justify-self: center;
+        }
+        .claspo-ref-logo-img {
+          height: 44px;
+          width: auto;
+          max-width: 175px;
+          object-fit: contain;
+          display: block;
         }
         .claspo-ref-tools {
           display: flex;
           align-items: center;
           justify-content: flex-end;
-          gap: 14px;
+          gap: clamp(14px, 1.5vw, 24px);
         }
         .claspo-ref-tool-link {
-          color: rgba(255, 255, 255, 0.92);
-          font-size: 13.5px;
-          font-weight: 500;
+          color: #ffffff;
+          font-size: 14px;
+          font-weight: 700;
           white-space: nowrap;
         }
         .claspo-ref-icon-btn {
@@ -607,13 +613,18 @@ export default function Header() {
         @media (max-width: 850px) {
           .claspo-ref-header-inner {
             height: 64px;
-            padding: 0 16px;
+            padding: 0 4%;
+            gap: 4px;
           }
-          .claspo-ref-logo {
-            font-size: 22px;
+          .claspo-ref-logo-img {
+            height: 30px;
+            max-width: 130px;
+          }
+          .claspo-ref-shop-btn span {
+            display: none;
           }
           .claspo-ref-tools {
-            gap: 6px;
+            gap: 2px;
           }
         }
       `}</style>
