@@ -101,6 +101,14 @@ export default function Footer() {
               <Link href="/return-policy" prefetch={false} className="ref-footer-link">
                 Return &amp; Refund Policy
               </Link>
+              <a
+                href="https://claspo.store/cubeofclarity"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ref-footer-link"
+              >
+                <b>Warranty</b>
+              </a>
               <Link href="/contact" prefetch={false} className="ref-footer-link">
                 Contact us
               </Link>
