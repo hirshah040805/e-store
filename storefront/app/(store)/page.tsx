@@ -70,7 +70,7 @@ export default async function HomePage() {
       <VideoShowcase products={products} />
 
       {/* 5. Buying Guide */}
-      <BuyingGuide />
+      <BuyingGuide products={products} />
 
       {/* 5. From the Blog */}
       <LatestBlogs blogs={blogs} />
