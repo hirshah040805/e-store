@@ -138,14 +138,14 @@ export default function Header() {
               <span>Shop</span>
             </button>
 
-            <Link href="/#guide" className="claspo-ref-nav-link">
-              Buying guide
+            <Link href="/contact" className="claspo-ref-nav-link">
+              Contact Us
             </Link>
             <Link href="/blog" className="claspo-ref-nav-link">
               Blog
             </Link>
-            <Link href="/#videos" className="claspo-ref-nav-link claspo-ref-nav-wide">
-              <span style={{ fontSize: 10, marginRight: 5 }}>▶</span>Watch &amp; Shop
+            <Link href="/" className="claspo-ref-nav-link claspo-ref-nav-wide">
+              Home
             </Link>
           </nav>
 
@@ -412,23 +412,20 @@ export default function Header() {
               <div style={{ height: 1, background: "#eadfe0", margin: "4px 0 16px" }} />
 
               <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
-                <Link href="/#guide" onClick={() => setMenuOpen(false)} className="claspo-drawer-sublink">
-                  Buying Guide
+                <Link href="/contact" onClick={() => setMenuOpen(false)} className="claspo-drawer-sublink">
+                  Contact Us
                 </Link>
                 <Link href="/blog" onClick={() => setMenuOpen(false)} className="claspo-drawer-sublink">
                   Blog
                 </Link>
-                <Link href="/#videos" onClick={() => setMenuOpen(false)} className="claspo-drawer-sublink">
-                  Watch &amp; Shop
+                <Link href="/" onClick={() => setMenuOpen(false)} className="claspo-drawer-sublink">
+                  Home
                 </Link>
                 <Link href="/track-order" onClick={() => setMenuOpen(false)} className="claspo-drawer-sublink">
                   Track Order
                 </Link>
                 <Link href="/#faq" onClick={() => setMenuOpen(false)} className="claspo-drawer-sublink">
                   Help &amp; FAQs
-                </Link>
-                <Link href="/contact" onClick={() => setMenuOpen(false)} className="claspo-drawer-sublink">
-                  Contact Us
                 </Link>
               </div>
 

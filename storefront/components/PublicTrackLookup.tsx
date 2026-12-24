@@ -229,7 +229,7 @@ export default function PublicTrackLookup() {
             Warranty registration &rarr;
           </Link>
           <Link href="/contact" style={{ color: "#4B5563", fontWeight: 600, textDecoration: "none" }}>
-            Contact support &nearr;
+            Contact support &rarr;
           </Link>
         </div>
       </form>

@@ -5,7 +5,11 @@
  */
 
 const STORAGE_KEY = "claspo_customer_nav_history"
+const SCROLL_STORAGE_KEY = "claspo_scroll_positions"
+const ENTRY_SCROLL_STORAGE_KEY = "claspo_entry_scroll_positions"
+const PENDING_RESTORE_KEY = "claspo_pending_scroll_restore"
 const MAX_HISTORY_LENGTH = 15
+const MAX_SCROLL_ENTRIES = 40
 
 /**
  * Checks whether a pathname is an allowed customer-side route.
@@ -38,12 +42,22 @@ export function isAllowedCustomerPath(urlOrPath: string): boolean {
 
   const cleanPath = path.toLowerCase()
 
-  // Disallow portal and internal routes
+  // Disallow portal, auth, and internal routes
   if (
     cleanPath.startsWith("/secure-product-manager") ||
     cleanPath.startsWith("/secure-product-login") ||
     cleanPath.startsWith("/api/") ||
-    cleanPath.startsWith("/_next/")
+    cleanPath.startsWith("/_next/") ||
+    cleanPath === "/login" ||
+    cleanPath.startsWith("/login?") ||
+    cleanPath.startsWith("/login/") ||
+    cleanPath === "/signup" ||
+    cleanPath.startsWith("/signup?") ||
+    cleanPath.startsWith("/signup/") ||
+    cleanPath === "/forgot-password" ||
+    cleanPath.startsWith("/forgot-password?") ||
+    cleanPath === "/reset-password" ||
+    cleanPath.startsWith("/reset-password?")
   ) {
     return false
   }
@@ -105,11 +119,86 @@ export function getPreviousCustomerPath(currentPathWithSearch: string): string |
 }
 
 /**
+ * Remove the current route from the top of the history stack when navigating back.
+ */
+export function popCustomerNavigation(currentPathWithSearch: string): void {
+  if (typeof window === "undefined") return
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY)
+    if (!raw) return
+    const history: string[] = JSON.parse(raw)
+    if (!Array.isArray(history) || history.length === 0) return
+    if (history[history.length - 1] === currentPathWithSearch) {
+      history.pop()
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(history))
+    }
+  } catch {}
+}
+
+export function loadSavedScrollPositions(byEntry = false): Map<string, number> {
+  const map = new Map<string, number>()
+  if (typeof window === "undefined") return map
+  try {
+    const raw = sessionStorage.getItem(byEntry ? ENTRY_SCROLL_STORAGE_KEY : SCROLL_STORAGE_KEY)
+    if (!raw) return map
+    const entries = JSON.parse(raw)
+    if (Array.isArray(entries)) {
+      for (const [k, v] of entries) {
+        if (typeof k === "string" && typeof v === "number" && Number.isFinite(v) && v >= 0) {
+          map.set(k, v)
+        }
+      }
+    }
+  } catch {}
+  return map
+}
+
+export function persistScrollPositions(map: Map<string, number>, byEntry = false): void {
+  if (typeof window === "undefined") return
+  try {
+    const entries = Array.from(map.entries()).slice(-MAX_SCROLL_ENTRIES)
+    sessionStorage.setItem(
+      byEntry ? ENTRY_SCROLL_STORAGE_KEY : SCROLL_STORAGE_KEY,
+      JSON.stringify(entries)
+    )
+  } catch {}
+}
+
+export function markPendingScrollRestore(targetPathWithSearch: string): void {
+  if (typeof window === "undefined") return
+  try {
+    sessionStorage.setItem(PENDING_RESTORE_KEY, targetPathWithSearch)
+  } catch {}
+}
+
+export function consumePendingScrollRestore(currentPathWithSearch: string): boolean {
+  if (typeof window === "undefined") return false
+  try {
+    const pending = sessionStorage.getItem(PENDING_RESTORE_KEY)
+    if (pending && pending === currentPathWithSearch) {
+      sessionStorage.removeItem(PENDING_RESTORE_KEY)
+      return true
+    }
+  } catch {}
+  return false
+}
+
+export function clearPendingScrollRestore(): void {
+  if (typeof window === "undefined") return
+  try {
+    sessionStorage.removeItem(PENDING_RESTORE_KEY)
+  } catch {}
+}
+
+/**
  * Clear customer navigation history from sessionStorage (e.g. on logout).
  */
 export function clearCustomerNavigation(): void {
   if (typeof window === "undefined") return
   try {
     sessionStorage.removeItem(STORAGE_KEY)
+    sessionStorage.removeItem(SCROLL_STORAGE_KEY)
+    sessionStorage.removeItem(ENTRY_SCROLL_STORAGE_KEY)
+    sessionStorage.removeItem(PENDING_RESTORE_KEY)
   } catch {}
 }

@@ -2,7 +2,12 @@
 
 import { useCallback } from "react"
 import { useRouter, usePathname } from "next/navigation"
-import { getPreviousCustomerPath, isAllowedCustomerPath } from "@/lib/navigation-history"
+import {
+  getPreviousCustomerPath,
+  isAllowedCustomerPath,
+  markPendingScrollRestore,
+  popCustomerNavigation,
+} from "@/lib/navigation-history"
 
 interface BackButtonProps {
   /**
@@ -38,6 +43,8 @@ export default function BackButton({
 
       // 1. If we have a tracked previous customer-side path
       if (prevCustomerPath && isAllowedCustomerPath(prevCustomerPath)) {
+        popCustomerNavigation(currentUrl)
+        markPendingScrollRestore(prevCustomerPath)
         if (typeof window !== "undefined" && window.history.length > 1) {
           router.back()
           return
@@ -50,16 +57,19 @@ export default function BackButton({
       if (typeof document !== "undefined" && document.referrer) {
         try {
           const referrerUrl = new URL(document.referrer)
+          const referrerPath = referrerUrl.pathname + referrerUrl.search
           if (
             referrerUrl.origin === window.location.origin &&
-            isAllowedCustomerPath(referrerUrl.pathname + referrerUrl.search) &&
+            isAllowedCustomerPath(referrerPath) &&
             (referrerUrl.pathname !== pathname || referrerUrl.search !== currentSearch)
           ) {
+            popCustomerNavigation(currentUrl)
+            markPendingScrollRestore(referrerPath)
             if (window.history.length > 1) {
               router.back()
               return
             }
-            router.push(referrerUrl.pathname + referrerUrl.search)
+            router.push(referrerPath)
             return
           }
         } catch {}
