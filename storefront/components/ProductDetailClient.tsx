@@ -127,6 +127,13 @@ export default function ProductDetailClient({ product }: { product: Product }) {
   }, [targetProductId])
 
   useEffect(() => {
+    if (typeof window === "undefined") return
+    if (!window.location.hash && !(window as any).__claspoRestoringScroll) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" })
+    }
+  }, [productHandle])
+
+  useEffect(() => {
     void fetchProductReviews()
   }, [fetchProductReviews])
 
@@ -400,7 +407,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href)
       url.searchParams.set("pack", packId)
-      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`)
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
     }
   }, [])
 

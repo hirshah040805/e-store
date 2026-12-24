@@ -125,10 +125,10 @@ export default function StoreNavigationTracker() {
     const handlePointerOrClickCapture = (e: Event) => {
       const target = e.target as HTMLElement | null
       if (!target) return
+      if (!target.closest(".claspo-back-btn")) {
+        clearPendingScrollRestore()
+      }
       if (target.closest("a[href], button, [role='link']")) {
-        if (!target.closest(".claspo-back-btn")) {
-          clearPendingScrollRestore()
-        }
         if (hasAppliedRestoreRef.current) {
           isRestoringRef.current = false
           if (restoreCleanupRef.current) {
@@ -278,6 +278,7 @@ export default function StoreNavigationTracker() {
 
         if (targetY > 0) {
           isRestoringRef.current = true
+          ;(window as any).__claspoRestoringScroll = true
           hasAppliedRestoreRef.current = false
           restoreTargetYRef.current = targetY
           let cancelled = false
@@ -291,6 +292,7 @@ export default function StoreNavigationTracker() {
             if (cancelled) return
             cancelled = true
             isRestoringRef.current = false
+            ;(window as any).__claspoRestoringScroll = false
             hasAppliedRestoreRef.current = false
             if (settleTimer !== null) window.clearTimeout(settleTimer)
             if (maxTimer !== null) window.clearTimeout(maxTimer)
@@ -351,24 +353,27 @@ export default function StoreNavigationTracker() {
         }
       } else if (pathnameChanged || action === "push") {
         isRestoringRef.current = false
+        ;(window as any).__claspoRestoringScroll = false
         if (!window.location.hash) {
           const scrollToTopNow = () => {
-            document.documentElement.scrollTop = 0
-            document.body.scrollTop = 0
             window.scrollTo({ top: 0, left: 0, behavior: "instant" })
           }
           scrollToTopNow()
           let stopped = false
           let rafId = 0
-          let timerId: number | null = null
+          let settleTimer: number | null = null
+          let maxTimer: number | null = null
           let resizeObserver: ResizeObserver | null = null
+          let mutationObserver: MutationObserver | null = null
 
           const stopTop = () => {
             if (stopped) return
             stopped = true
             window.cancelAnimationFrame(rafId)
-            if (timerId !== null) window.clearTimeout(timerId)
+            if (settleTimer !== null) window.clearTimeout(settleTimer)
+            if (maxTimer !== null) window.clearTimeout(maxTimer)
             resizeObserver?.disconnect()
+            mutationObserver?.disconnect()
             window.removeEventListener("scroll", enforceTop)
             window.removeEventListener("wheel", stopTop)
             window.removeEventListener("touchstart", stopTop)
@@ -385,8 +390,13 @@ export default function StoreNavigationTracker() {
 
           const enforceTop = () => {
             if (stopped) return
+            const loaderActive = Boolean(document.querySelector("main .claspo-loader-wrapper"))
             if (window.scrollY !== 0) {
               scrollToTopNow()
+            }
+            if (!loaderActive && window.scrollY === 0) {
+              if (settleTimer !== null) window.clearTimeout(settleTimer)
+              settleTimer = window.setTimeout(stopTop, 180)
             }
           }
 
@@ -398,12 +408,19 @@ export default function StoreNavigationTracker() {
             })
             resizeObserver.observe(document.documentElement)
           }
+          if (typeof MutationObserver !== "undefined") {
+            mutationObserver = new MutationObserver(() => {
+              rafId = window.requestAnimationFrame(enforceTop)
+            })
+            mutationObserver.observe(document.body, { childList: true, subtree: true })
+          }
 
           rafId = window.requestAnimationFrame(enforceTop)
-          timerId = window.setTimeout(stopTop, 400)
+          maxTimer = window.setTimeout(stopTop, 3500)
         }
       } else {
         isRestoringRef.current = false
+        ;(window as any).__claspoRestoringScroll = false
       }
     }
 
