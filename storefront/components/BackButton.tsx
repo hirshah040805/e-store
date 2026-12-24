@@ -45,10 +45,8 @@ export default function BackButton({
       if (prevCustomerPath && isAllowedCustomerPath(prevCustomerPath)) {
         popCustomerNavigation(currentUrl)
         markPendingScrollRestore(prevCustomerPath)
-        if (typeof window !== "undefined" && window.history.length > 1) {
-          router.back()
-          return
-        }
+        // Always navigate directly to the resolved non-auth customer path
+        // instead of router.back(), which can land on /login, /signup, or OAuth callbacks.
         router.push(prevCustomerPath)
         return
       }
@@ -65,10 +63,6 @@ export default function BackButton({
           ) {
             popCustomerNavigation(currentUrl)
             markPendingScrollRestore(referrerPath)
-            if (window.history.length > 1) {
-              router.back()
-              return
-            }
             router.push(referrerPath)
             return
           }

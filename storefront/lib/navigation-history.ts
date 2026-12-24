@@ -57,7 +57,10 @@ export function isAllowedCustomerPath(urlOrPath: string): boolean {
     cleanPath === "/forgot-password" ||
     cleanPath.startsWith("/forgot-password?") ||
     cleanPath === "/reset-password" ||
-    cleanPath.startsWith("/reset-password?")
+    cleanPath.startsWith("/reset-password?") ||
+    cleanPath === "/auth" ||
+    cleanPath.startsWith("/auth/") ||
+    cleanPath.startsWith("/auth?")
   ) {
     return false
   }
