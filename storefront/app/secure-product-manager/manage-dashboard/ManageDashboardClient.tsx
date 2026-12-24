@@ -1,12 +1,15 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
+import PaginationControls from "@/components/PaginationControls"
+import { paginateItems } from "@/lib/pagination"
 import { DEFAULT_HERO_BANNER, type HeroBannerData } from "@/lib/db/hero-banner"
 
 const HEX_COLOR_REGEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
-const PAGE_SIZE = 10
+const PAGE_SIZE = 5
 
 interface ManageDashboardClientProps {
   initialBanners: HeroBannerData[]
@@ -58,12 +61,10 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
   const previewRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const totalPages = Math.max(1, Math.ceil(banners.length / PAGE_SIZE))
-  const safePage = Math.min(page, totalPages)
-  const pagedBanners = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE
-    return banners.slice(start, start + PAGE_SIZE)
-  }, [banners, safePage])
+  const { items: pagedBanners, pagination } = useMemo(
+    () => paginateItems(banners, page, PAGE_SIZE),
+    [banners, page]
+  )
 
   const isDirty =
     viewMode !== "list" &&
@@ -344,12 +345,19 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
         <div className="md-header">
           <div>
             <div className="md-eyebrow">STOREFRONT APPEARANCE</div>
-            <h1 className="md-title">Manage Dashboard — Hero Banners</h1>
+            <h1 className="md-title">Hero Image — Banner Management</h1>
             <p className="md-sub">
               Manage homepage Hero Banners. Active banners are eligible for display on the storefront; inactive banners remain hidden.
             </p>
           </div>
           <div className="md-top-actions">
+            <Link
+              href="/secure-product-manager/manage-dashboard"
+              className="md-btn-secondary"
+              style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+            >
+              ← Back to Manage Dashboard
+            </Link>
             <button type="button" onClick={openCreate} className="md-btn-primary">
               + Add Banner
             </button>
@@ -567,31 +575,11 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                 })}
               </div>
 
-              {totalPages > 1 && (
-                <div className="md-pagination">
-                  <span className="md-page-info">
-                    Page {safePage} of {totalPages} ({banners.length} banners)
-                  </span>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button
-                      type="button"
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      disabled={safePage <= 1}
-                      className="md-btn-secondary"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      disabled={safePage >= totalPages}
-                      className="md-btn-secondary"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              )}
+              <PaginationControls
+                pagination={pagination}
+                onPageChange={setPage}
+                itemLabel="banners"
+              />
             </>
           )}
         </div>

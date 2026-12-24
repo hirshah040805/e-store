@@ -9,7 +9,7 @@ import PaginationControls from "@/components/PaginationControls"
 
 export default function BlogsClient() {
   const [blogs, setBlogs] = useState<Blog[]>([])
-  const [pagination, setPagination] = useState<PaginationMeta>(() => buildPaginationMeta(0, 1, 10))
+  const [pagination, setPagination] = useState<PaginationMeta>(() => buildPaginationMeta(0, 1, 5))
   const [counts, setCounts] = useState({ all: 0, published: 0, draft: 0 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")

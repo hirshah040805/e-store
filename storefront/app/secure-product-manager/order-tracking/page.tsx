@@ -31,7 +31,7 @@ export default async function OrderTrackingPage() {
   }
 
   const acceptedOrders = sorted.filter((o) => o.orderStatus === "Accepted")
-  const { items: initialOrders, pagination: initialPagination } = paginateItems(acceptedOrders, 1, 10)
+  const { items: initialOrders, pagination: initialPagination } = paginateItems(acceptedOrders, 1, 5)
 
   return (
     <OrderTrackingClient

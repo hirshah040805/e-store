@@ -24,7 +24,7 @@ export default async function ManagerReviewsPage() {
   const products = await getProducts(true)
   const fullPayload = buildProductManagerReviewsData(products)
   const sorted = sortByDateDesc(fullPayload.reviews, (r) => r.createdAt)
-  const { items: paginatedReviews, pagination } = paginateItems(sorted, 1, 10)
+  const { items: paginatedReviews, pagination } = paginateItems(sorted, 1, 5)
 
   return (
     <ReviewsClient

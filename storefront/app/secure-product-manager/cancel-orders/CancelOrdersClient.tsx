@@ -45,7 +45,7 @@ export default function CancelOrdersClient({
   const canManageRefund = hasPMRole(userRoles, ["refund_manager"])
   const [orders, setOrders] = useState<EnrichedAdminCancelledOrder[]>([])
   const [pagination, setPagination] = useState<PaginationMeta>(() =>
-    buildPaginationMeta(0, 1, 10)
+    buildPaginationMeta(0, 1, 5)
   )
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({})
   const [statusFilter, setStatusFilter] = useState<string>("All")

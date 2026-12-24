@@ -4,10 +4,11 @@ import Link from "next/link"
 import Image from "next/image"
 import { useMemo } from "react"
 import type { Product } from "@/lib/sheets"
-import { DEFAULT_CLASPO_CATEGORIES, slugifyCategory } from "@/lib/categories"
+import type { ShopByProductData } from "@/lib/db/manage-sections"
 
 interface CategoryShowcaseProps {
   products?: Product[]
+  items?: ShopByProductData[]
 }
 
 const REF_SHORTCUTS = [
@@ -49,8 +50,17 @@ const REF_SHORTCUTS = [
   },
 ]
 
-export default function CategoryShowcase({ products = [] }: CategoryShowcaseProps) {
+export default function CategoryShowcase({ products = [], items }: CategoryShowcaseProps) {
   const shortcuts = useMemo(() => {
+    if (items !== undefined) {
+      return items.map((item) => ({
+        id: item.id,
+        label: item.label,
+        href: item.href || "/products",
+        img: item.imageUrl,
+      }))
+    }
+
     return REF_SHORTCUTS.map((ref) => {
       const matched = products.find(
         (p) =>
@@ -59,12 +69,15 @@ export default function CategoryShowcase({ products = [] }: CategoryShowcaseProp
           p.name.toLowerCase().includes(ref.label.toLowerCase())
       )
       return {
+        id: ref.slug,
         label: ref.label,
         href: matched ? `/products/${encodeURIComponent(matched.handle || matched.slug || matched.id)}` : ref.fallbackHref,
         img: ref.img,
       }
     })
-  }, [products])
+  }, [products, items])
+
+  if (shortcuts.length === 0) return null
 
   return (
     <section id="shortcuts" className="ref-shortcuts">
@@ -73,7 +86,7 @@ export default function CategoryShowcase({ products = [] }: CategoryShowcaseProp
 
         <div id="visual" className="ref-visual-row">
           {shortcuts.map((item) => (
-            <Link key={item.label} href={item.href} className="ref-visual-item">
+            <Link key={item.id} href={item.href} className="ref-visual-item">
               <div className="ref-visual-circle">
                 <img
                   src={item.img}

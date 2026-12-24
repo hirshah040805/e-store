@@ -187,6 +187,7 @@ model Product {
   reviews           ProductReview[]
   cartItems         CartItem[]
   wishlistItems     WishlistItem[]
+  homepageCards     HomepageProductCard[]
 
   @@index([categoryName])
   @@index([status])
@@ -791,4 +792,49 @@ model HeroBannerConfig {
 
   @@index([isActive, updatedAt])
   @@index([position, isActive, displayOrder])
+}
+
+model ShopByProductItem {
+  id            String   @id @default(cuid())
+  label         String
+  imageUrl      String   @default("")
+  imagePublicId String   @default("")
+  href          String   @default("/products")
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, displayOrder])
+}
+
+model HomepageProductCard {
+  id           String   @id @default(cuid())
+  productId    String   @unique
+  badgeText    String   @default("")
+  displayOrder Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+
+  @@index([isActive, displayOrder])
+}
+
+model ClaspoInActionItem {
+  id            String   @id @default(cuid())
+  title         String
+  caption       String   @default("")
+  mediaType     String   @default("video")
+  mediaUrl      String   @default("")
+  mediaPublicId String   @default("")
+  posterUrl     String   @default("")
+  productHref   String   @default("/products")
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, displayOrder])
 }

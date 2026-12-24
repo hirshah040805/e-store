@@ -29,7 +29,7 @@ export default function ReturnsClient({ userRoles = ["super_admin"] }: { userRol
   const canManageReturnCancel = hasPMRole(userRoles, ["return_cancel_manager"])
   const canManageRefund = hasPMRole(userRoles, ["refund_manager"])
   const [returns, setReturns] = useState<EnrichedManagerReturn[]>([])
-  const [pagination, setPagination] = useState<PaginationMeta>(() => buildPaginationMeta(0, 1, 10))
+  const [pagination, setPagination] = useState<PaginationMeta>(() => buildPaginationMeta(0, 1, 5))
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
