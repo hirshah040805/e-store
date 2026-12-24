@@ -227,7 +227,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       {/* Card Body */}
       <div className="ref-card-body">
         <Link href={href} prefetch={false} className="ref-card-title" title={product.name}>
-          {product.name}
+          <b>{product.name}</b>
         </Link>
         {/* Price & Action */}
         <div className="ref-card-footer">
