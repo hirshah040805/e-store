@@ -130,10 +130,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [priceChangeConfirmed, setPriceChangeConfirmed] = useState(true)
   const isInitialLoad = useRef(true)
   const itemsRef = useRef<CartItem[]>([])
+  const cartVersionRef = useRef(0)
   itemsRef.current = items
 
   const userId = (session?.user as any)?.id || session?.user?.email || null
   const userCartKey = userId ? `claspo_cart_${userId}` : null
+
+  const persistCartNow = useCallback(
+    (nextItems: CartItem[]) => {
+      if (status !== "authenticated" || !userCartKey) return
+      try {
+        localStorage.setItem(userCartKey, JSON.stringify(nextItems))
+      } catch {
+        // ignore storage errors
+      }
+    },
+    [status, userCartKey]
+  )
 
   const syncWithServer = useCallback(async (sourceItems?: CartItem[]) => {
     const target = sourceItems ?? itemsRef.current
@@ -144,6 +157,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
+    const startVersion = cartVersionRef.current
     setSyncing(true)
     try {
       const res = await fetch("/api/cart/sync", {
@@ -231,13 +245,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       })
 
-      setItems(updated)
-      if (detectedPriceChanges.length > 0) {
-        setPriceChanges(detectedPriceChanges)
-        setPriceChangeConfirmed(false)
-      }
-      if (detectedStockAdjustments.length > 0) {
-        setStockAdjustments(detectedStockAdjustments)
+      setItems((currentItems) => {
+        if (cartVersionRef.current !== startVersion) {
+          if (currentItems.length === 0) return currentItems
+          const merged = currentItems.map((curr) => {
+            const synced = updated.find((u) => sameCartItem(u, curr))
+            if (!synced) return curr
+            return { ...synced, quantity: curr.quantity }
+          })
+          persistCartNow(merged)
+          return merged
+        }
+        persistCartNow(updated)
+        return updated
+      })
+      if (cartVersionRef.current === startVersion) {
+        if (detectedPriceChanges.length > 0) {
+          setPriceChanges(detectedPriceChanges)
+          setPriceChangeConfirmed(false)
+        }
+        if (detectedStockAdjustments.length > 0) {
+          setStockAdjustments(detectedStockAdjustments)
+        }
       }
     } catch {
       // Keep existing items if offline
@@ -331,26 +360,31 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, error: MAX_ORDER_QTY_MESSAGE }
     }
 
+    cartVersionRef.current += 1
     setItems((prev) => {
       const prevProductQty = getTotalProductQuantity(prev, product)
       if (prevProductQty + quantity > MAX_ORDER_QTY_PER_PRODUCT) {
         return prev
       }
       const existing = prev.find((i) => sameCartItem(i, product))
+      let next: CartItem[]
       if (existing) {
         const nextQty =
           product.stock != null && product.stock > 0
             ? Math.min(existing.quantity + quantity, product.stock)
             : existing.quantity + quantity
-        return prev.map((i) =>
+        next = prev.map((i) =>
           sameCartItem(i, product) ? { ...i, ...product, quantity: nextQty } : i
         )
+      } else {
+        const initialQty =
+          product.stock != null && product.stock > 0
+            ? Math.min(quantity, product.stock)
+            : quantity
+        next = [...prev, { ...product, quantity: initialQty }]
       }
-      const initialQty =
-        product.stock != null && product.stock > 0
-          ? Math.min(quantity, product.stock)
-          : quantity
-      return [...prev, { ...product, quantity: initialQty }]
+      persistCartNow(next)
+      return next
     })
 
     // Log important business activity to server / Google Sheets when authenticated
@@ -387,7 +421,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const removedItem = itemsRef.current.find(matchesRemoval)
     if (!removedItem) return
 
-    setItems((prev) => prev.filter((i) => !matchesRemoval(i)))
+    cartVersionRef.current += 1
+    setItems((prev) => {
+      const next = prev.filter((i) => !matchesRemoval(i))
+      persistCartNow(next)
+      return next
+    })
     setPriceChanges((prev) => prev.filter((c) => c.id !== id && c.productId !== id))
 
     // Log important business activity to server / Google Sheets when authenticated
@@ -423,7 +462,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const existing = itemsRef.current.find(matchesTarget)
 
     if (quantity < 1) {
-      setItems((prev) => prev.filter((i) => !matchesTarget(i)))
+      cartVersionRef.current += 1
+      setItems((prev) => {
+        const next = prev.filter((i) => !matchesTarget(i))
+        persistCartNow(next)
+        return next
+      })
       if (status === "authenticated" && existing) {
         fetch("/api/activity", {
           method: "POST",
@@ -455,6 +499,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       const cappedNext =
         existing?.stock != null && existing.stock > 0 ? Math.min(quantity, existing.stock) : quantity
+      cartVersionRef.current += 1
       setItems((prev) => {
         const prevOtherQty = prev.reduce(
           (sum, i) =>
@@ -463,7 +508,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               : sum,
           0
         )
-        return prev.map((i) => {
+        const next = prev.map((i) => {
           if (!matchesTarget(i)) return i
           const stockCapped = i.stock != null && i.stock > 0 ? Math.min(quantity, i.stock) : quantity
           const maxAllowed = Math.max(0, MAX_ORDER_QTY_PER_PRODUCT - prevOtherQty)
@@ -471,6 +516,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           if (capped < 1 && i.quantity >= 1) return i
           return { ...i, quantity: capped }
         })
+        persistCartNow(next)
+        return next
       })
       if (status === "authenticated" && existing && cappedNext !== existing.quantity) {
         const diff = cappedNext - existing.quantity
@@ -493,6 +540,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [status])
 
   const clearCart = useCallback(() => {
+    cartVersionRef.current += 1
     setItems([])
     setPriceChanges([])
     setStockAdjustments([])

@@ -641,62 +641,43 @@ export async function POST(request: Request) {
       status: string
     } | null = null
 
-    try {
-      const closeBy = Math.floor(Date.now() / 1000) + 15 * 60 // 15 minutes
-      const qr = await razorpay.qrCode.create({
-        type: "upi_qr",
-        name: "CLASPO Store",
-        usage: "single_use",
-        fixed_amount: true,
-        payment_amount: amountInPaise,
-        description: `CLASPO Order ${order.id}`.slice(0, 255),
-        close_by: closeBy,
-        notes: {
-          razorpayOrderId: order.id,
-          userId: verifiedUserId,
-          email: verifiedEmail,
-        },
-      })
+    if (activeConfig.mode !== "test") {
+      try {
+        const closeBy = Math.floor(Date.now() / 1000) + 15 * 60 // 15 minutes
+        const qr = await razorpay.qrCode.create({
+          type: "upi_qr",
+          name: "CLASPO Store",
+          usage: "single_use",
+          fixed_amount: true,
+          payment_amount: amountInPaise,
+          description: `CLASPO Order ${order.id}`.slice(0, 255),
+          close_by: closeBy,
+          notes: {
+            razorpayOrderId: order.id,
+            userId: verifiedUserId,
+            email: verifiedEmail,
+          },
+        })
 
-      if (!qr?.image_url) {
-        throw new Error("Razorpay QR Code API did not return a QR image URL.")
+        if (qr?.image_url) {
+          qrCodePayload = {
+            id: qr.id,
+            imageUrl: qr.image_url,
+            closeBy: Number(qr.close_by) || closeBy,
+            amount: Number(qr.payment_amount) || amountInPaise,
+            status: qr.status || "active",
+          }
+        }
+      } catch (qrErr: any) {
+        const qrStatus = qrErr?.statusCode || qrErr?.response?.status || 502
+        const qrDesc =
+          qrErr?.error?.description ||
+          qrErr?.message ||
+          "Razorpay UPI QR generation failed."
+        console.warn(
+          `[Razorpay][create-order][QR] Optional QR generation skipped (mode=${activeConfig.mode}, status=${qrStatus}): ${qrDesc}`
+        )
       }
-
-      qrCodePayload = {
-        id: qr.id,
-        imageUrl: qr.image_url,
-        closeBy: Number(qr.close_by) || closeBy,
-        amount: Number(qr.payment_amount) || amountInPaise,
-        status: qr.status || "active",
-      }
-    } catch (qrErr: any) {
-      const qrStatus = qrErr?.statusCode || qrErr?.response?.status || 502
-      const qrDesc =
-        qrErr?.error?.description ||
-        qrErr?.message ||
-        "Razorpay UPI QR generation failed."
-      console.error(
-        `[Razorpay][create-order][QR] Failed to generate UPI QR (mode=${activeConfig.mode}, status=${qrStatus}): ${qrDesc}`
-      )
-      if (appliedCoupon) {
-        await withCouponLock(() =>
-          releaseCouponRedemption({
-            couponCode: appliedCoupon!.couponCode,
-            customerEmail: verifiedEmail,
-            orderId: order.id,
-          })
-        ).catch(() => {})
-      }
-      const isFeatureDisabled = /not enabled|not activated|unauthorized|feature/i.test(qrDesc)
-      return NextResponse.json(
-        {
-          error: isFeatureDisabled
-            ? "UPI QR Code payments are not yet activated on this Razorpay merchant account. Please enable QR Codes in Razorpay Dashboard."
-            : `Could not generate UPI QR Code: ${qrDesc}`,
-          code: isFeatureDisabled ? "QR_NOT_ACTIVATED" : "QR_GENERATION_FAILED",
-        },
-        { status: qrStatus >= 400 && qrStatus < 500 ? qrStatus : 502 }
-      )
     }
 
     return NextResponse.json({
