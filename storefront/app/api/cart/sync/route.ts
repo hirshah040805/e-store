@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { getProducts, type Product } from "@/lib/sheets"
 import { getEffectivePricing } from "@/lib/pricing"
+import { MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/order-limits"
 
 const syncSchema = z.object({
   items: z.array(
@@ -63,6 +64,7 @@ export async function POST(request: Request) {
     }
 
     const allProducts = await getProducts(true)
+    const cumulativeProductQty = new Map<string, number>()
 
     const syncedItems = parsed.data.items.map((item) => {
       const product = findMatchingProduct(allProducts, item)
@@ -176,8 +178,15 @@ export async function POST(request: Request) {
       const priceChanged =
         Math.round(item.price * 100) !== Math.round(pricing.sellingPrice * 100)
 
-      const stockAdjusted = available && item.quantity > stock
-      const adjustedQuantity = available ? Math.min(item.quantity, stock) : item.quantity
+      const resolvedPid = product.productId || product.id
+      const usedQty = cumulativeProductQty.get(resolvedPid) || 0
+      const remainingLimit = Math.max(0, MAX_ORDER_QTY_PER_PRODUCT - usedQty)
+      const effectiveMax = Math.min(stock, remainingLimit)
+      const stockAdjusted = available && item.quantity > effectiveMax
+      const adjustedQuantity = available ? Math.min(item.quantity, effectiveMax) : item.quantity
+      if (available) {
+        cumulativeProductQty.set(resolvedPid, usedQty + adjustedQuantity)
+      }
 
       return {
         id: product.handle || product.id,

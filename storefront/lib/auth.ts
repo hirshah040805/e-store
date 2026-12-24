@@ -266,7 +266,9 @@ export const authOptions: AuthOptions = {
       return true
     },
     async redirect({ url, baseUrl }) {
-      if (url.startsWith("/")) return `${baseUrl}${url}`
+      if (url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/\\")) {
+        return `${baseUrl}${url}`
+      }
       try {
         if (new URL(url).origin === baseUrl) return url
       } catch {

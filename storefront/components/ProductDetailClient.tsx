@@ -21,6 +21,7 @@ import type { Product, ProductReviewItem } from "@/lib/sheets"
 import { formatPrice } from "@/lib/format"
 import { getEffectivePricing } from "@/lib/pricing"
 import { slugifyCategory } from "@/lib/categories"
+import { MAX_ORDER_QTY_MESSAGE, MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/order-limits"
 import BackButton from "@/components/BackButton"
 import ReturnPolicy from "@/components/ReturnPolicy"
 
@@ -62,6 +63,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
   const [added, setAdded] = useState(false)
   const [placingOrder, setPlacingOrder] = useState(false)
   const [quantity, setQuantity] = useState(1)
+  const [quantityError, setQuantityError] = useState("")
   const [activeMediaIndex, setActiveMediaIndex] = useState(0)
   const [isZoomed, setIsZoomed] = useState(false)
   const [lightboxOpen, setLightboxOpen] = useState(false)
@@ -421,6 +423,25 @@ export default function ProductDetailClient({ product }: { product: Product }) {
   const colorMax = selectedColor?.stock != null ? Math.max(1, selectedColor.stock) : baseMaxStock
   const packMax = selectedPack?.stock != null ? Math.max(1, selectedPack.stock) : baseMaxStock
   const maxStock = Math.min(baseMaxStock, colorMax, packMax)
+
+  const handleDecreaseQuantity = useCallback(() => {
+    setQuantityError("")
+    setQuantity((q) => Math.max(1, q - 1))
+  }, [])
+
+  const handleIncreaseQuantity = useCallback(() => {
+    setQuantity((q) => {
+      if (q + 1 > MAX_ORDER_QTY_PER_PRODUCT) {
+        setQuantityError(MAX_ORDER_QTY_MESSAGE)
+        return q
+      }
+      if (q + 1 > maxStock) {
+        return q
+      }
+      setQuantityError("")
+      return q + 1
+    })
+  }, [maxStock])
   const itemsSubtotal = effectivePrice * quantity
   const totalSubtotal = effectivePrice > 0 ? itemsSubtotal : 0
   const callbackProductUrl = selectedPack
@@ -439,7 +460,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
     }
     setColorError("")
     setAdding(true)
-    addItem(
+    const addResult = addItem(
       {
         id: productHandle,
         productId: product.productId || product.id,
@@ -467,6 +488,12 @@ export default function ProductDetailClient({ product }: { product: Product }) {
       quantity
     )
     setAdding(false)
+    if (!addResult.ok) {
+      setAdded(false)
+      setQuantityError(addResult.error || MAX_ORDER_QTY_MESSAGE)
+      return
+    }
+    setQuantityError("")
     setAdded(true)
     setTimeout(() => setAdded(false), 2500)
   }, [activeDiscountPrice, activeRegularPrice, addItem, availableColors.length, callbackProductUrl, effectivePrice, hasDiscount, mediaItems, product.category, product.id, product.imageUrl, product.inStock, product.name, product.productId, product.stock, productHandle, quantity, router, selectedColor, selectedPack, session])
@@ -482,6 +509,11 @@ export default function ProductDetailClient({ product }: { product: Product }) {
       return
     }
     setColorError("")
+    if (quantity > MAX_ORDER_QTY_PER_PRODUCT) {
+      setQuantityError(MAX_ORDER_QTY_MESSAGE)
+      return
+    }
+    setQuantityError("")
     setPlacingOrder(true)
     try {
       sessionStorage.setItem(
@@ -1075,7 +1107,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   <div style={{ display: "inline-flex", alignItems: "center", border: "1px solid #ddd", borderRadius: 9, background: "#FFFFFF", overflow: "hidden", height: 54 }}>
                     <button
                       type="button"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      onClick={handleDecreaseQuantity}
                       aria-label="Decrease quantity"
                       style={{ width: 40, height: "100%", background: "transparent", border: "none", color: "#211c1d", fontSize: 20, cursor: "pointer", fontWeight: 600 }}
                     >
@@ -1086,7 +1118,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
+                      onClick={handleIncreaseQuantity}
                       aria-label="Increase quantity"
                       style={{ width: 40, height: "100%", background: "transparent", border: "none", color: "#211c1d", fontSize: 20, cursor: "pointer", fontWeight: 600 }}
                     >
@@ -1145,6 +1177,24 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   {placingOrder ? "Redirecting…" : "Buy Now"}
                 </button>
               </div>
+
+              {quantityError && (
+                <div
+                  role="alert"
+                  style={{
+                    margin: "-10px 0 18px",
+                    padding: "10px 14px",
+                    borderRadius: 8,
+                    background: "#FEF2F2",
+                    border: "1px solid #FCA5A5",
+                    color: "#DC2626",
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                  }}
+                >
+                  {quantityError}
+                </div>
+              )}
 
               {/* Short Product Summary */}
               {product.shortDescription && (
@@ -1714,7 +1764,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   <div style={{ display: "inline-flex", alignItems: "center", border: "1px solid #E5E5E5", borderRadius: 6, background: "#FFFFFF", overflow: "hidden" }}>
                     <button
                       type="button"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      onClick={handleDecreaseQuantity}
                       aria-label="Decrease quantity"
                       style={{ width: 36, height: 36, background: "#FFF0E5", border: "none", color: "#ac081b", fontSize: 16, cursor: "pointer", fontWeight: 700 }}
                     >
@@ -1725,7 +1775,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
+                      onClick={handleIncreaseQuantity}
                       aria-label="Increase quantity"
                       style={{ width: 36, height: 36, background: "#FFF0E5", border: "none", color: "#ac081b", fontSize: 16, cursor: "pointer", fontWeight: 700 }}
                     >
@@ -1801,6 +1851,23 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 {placingOrder ? "Redirecting…" : "Place Order"}
               </button>
             </div>
+            {quantityError && (
+              <div
+                role="alert"
+                style={{
+                  marginTop: 12,
+                  padding: "10px 14px",
+                  borderRadius: 8,
+                  background: "#FEF2F2",
+                  border: "1px solid #FCA5A5",
+                  color: "#DC2626",
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                }}
+              >
+                {quantityError}
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -1815,6 +1882,24 @@ export default function ProductDetailClient({ product }: { product: Product }) {
         aria-hidden={footerVisible}
       >
         <div className="W">
+          {quantityError && (
+            <div
+              role="alert"
+              style={{
+                marginBottom: 10,
+                padding: "8px 14px",
+                borderRadius: 6,
+                background: "#FEF2F2",
+                border: "1px solid #FCA5A5",
+                color: "#DC2626",
+                fontSize: 13,
+                fontWeight: 700,
+              }}
+            >
+              {quantityError}
+            </div>
+          )}
+
           {added && (
             <div
               role="status"
@@ -1908,7 +1993,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   <div style={{ display: "inline-flex", alignItems: "center", border: "1px solid #E5E5E5", borderRadius: 6, background: "#FFFFFF", overflow: "hidden" }}>
                     <button
                       type="button"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      onClick={handleDecreaseQuantity}
                       aria-label="Decrease quantity"
                       style={{ width: 34, height: 34, background: "#FFF0E5", border: "none", color: "#ac081b", fontSize: 16, cursor: "pointer", fontWeight: 700 }}
                     >
@@ -1919,7 +2004,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
+                      onClick={handleIncreaseQuantity}
                       aria-label="Increase quantity"
                       style={{ width: 34, height: 34, background: "#FFF0E5", border: "none", color: "#ac081b", fontSize: 16, cursor: "pointer", fontWeight: 700 }}
                     >
@@ -1998,6 +2083,23 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 {placingOrder ? "Redirecting…" : "Place Order"}
               </button>
             </div>
+            {quantityError && (
+              <div
+                role="alert"
+                style={{
+                  marginTop: 12,
+                  padding: "10px 14px",
+                  borderRadius: 8,
+                  background: "#FEF2F2",
+                  border: "1px solid #FCA5A5",
+                  color: "#DC2626",
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                }}
+              >
+                {quantityError}
+              </div>
+            )}
           </div>
         </div>
       </div>

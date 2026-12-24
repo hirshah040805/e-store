@@ -24,6 +24,8 @@ import { CHECKOUT_PHONE_REGEX, sanitizePhoneDigits } from "@/lib/sanitize"
 import { isValidGstin, sanitizeGstin } from "@/lib/gst-invoice"
 import { calculateCouponDiscount } from "@/lib/coupons"
 import { calculateOrderLineGst } from "@/lib/pricing"
+import { MAX_ORDER_QTY_MESSAGE, MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/order-limits"
+import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 import Script from "next/script"
 import BackButton from "@/components/BackButton"
 import ClaspoLoader from "@/components/ClaspoLoader"
@@ -369,8 +371,15 @@ export default function CheckoutClient() {
   useEffect(() => {
     if (!modeReady) return
     if (status === "unauthenticated") {
-      const callbackPath = isDirectMode ? "/checkout?mode=direct" : "/checkout"
-      router.push("/login?callbackUrl=" + encodeURIComponent(callbackPath) + "&message=" + encodeURIComponent("Please log in to your CLASPO account to complete checkout."))
+      const callbackPath = getCurrentRequestedPath(
+        isDirectMode ? "/checkout?mode=direct" : "/checkout"
+      )
+      router.push(
+        buildLoginUrl(
+          callbackPath,
+          "Please log in to your CLASPO account to complete checkout."
+        )
+      )
     } else if (status === "authenticated") {
       void syncActiveCheckout()
     }
@@ -645,6 +654,19 @@ export default function CheckoutClient() {
           setLoading(false)
           isSubmitting.current = false
           return
+        }
+
+        const productQtyTotals = new Map<string, number>()
+        for (const item of items) {
+          const key = item.productId || item.id
+          const nextTotal = (productQtyTotals.get(key) || 0) + item.quantity
+          if (nextTotal > MAX_ORDER_QTY_PER_PRODUCT) {
+            setError(MAX_ORDER_QTY_MESSAGE)
+            setLoading(false)
+            isSubmitting.current = false
+            return
+          }
+          productQtyTotals.set(key, nextTotal)
         }
 
         const fullShippingAddress = [

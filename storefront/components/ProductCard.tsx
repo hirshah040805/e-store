@@ -10,6 +10,7 @@ import { useWishlist } from "@/context/wishlist-context"
 import type { Product } from "@/lib/sheets"
 import { formatPrice } from "@/lib/format"
 import { getProductCardDisplayPricing } from "@/lib/pricing"
+import { MAX_ORDER_QTY_MESSAGE } from "@/lib/order-limits"
 
 interface ProductCardProps {
   product: Product
@@ -38,6 +39,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const { isInWishlist, toggleWishlist } = useWishlist()
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
+  const [limitError, setLimitError] = useState("")
   const [isHovered, setIsHovered] = useState(false)
 
   const isLiked = isInWishlist(product.handle || product.id)
@@ -117,7 +119,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       const autoColor = availableColors.length === 1 ? availableColors[0] : null
 
       setAdding(true)
-      addItem({
+      const addResult = addItem({
         id: product.handle || product.id,
         productId: product.productId || product.id,
         name: product.name,
@@ -145,6 +147,12 @@ export default function ProductCard({ product }: ProductCardProps) {
           : null,
       })
       setAdding(false)
+      if (!addResult.ok) {
+        setLimitError(addResult.error || MAX_ORDER_QTY_MESSAGE)
+        setTimeout(() => setLimitError(""), 3500)
+        return
+      }
+      setLimitError("")
       setAdded(true)
       setTimeout(() => setAdded(false), 2000)
     },
@@ -259,6 +267,11 @@ export default function ProductCard({ product }: ProductCardProps) {
                     : "Add to Bag"}
           </button>
         </div>
+        {limitError && (
+          <p role="alert" style={{ margin: "6px 0 0", fontSize: 11.5, fontWeight: 700, color: "#DC2626", lineHeight: 1.3 }}>
+            {limitError}
+          </p>
+        )}
       </div>
 
       <style jsx>{`

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
+import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 import { formatPrice } from "@/lib/format"
 import ClaspoLoader from "@/components/ClaspoLoader"
 import PaginationControls from "@/components/PaginationControls"
@@ -43,7 +44,12 @@ export default function WalletClient() {
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push(`/login?callbackUrl=${encodeURIComponent("/wallet")}&message=${encodeURIComponent("Please log in to view your CLASPO Wallet.")}`)
+      router.push(
+        buildLoginUrl(
+          getCurrentRequestedPath("/wallet"),
+          "Please log in to view your CLASPO Wallet."
+        )
+      )
       return
     }
     if (status !== "authenticated") return

@@ -5,6 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { signIn, getSession, getProviders } from "next-auth/react"
 import { useRouter } from "next/navigation"
+import { sanitizeCallbackUrl } from "@/lib/auth-redirect"
 
 function EyeIcon({ open }: { open: boolean }) {
   if (open) {
@@ -298,10 +299,21 @@ export default function SignupClient() {
         redirect: false,
       })
 
+      const rawCb =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("callbackUrl") ||
+            new URLSearchParams(window.location.search).get("next")
+          : null
+      const safeCb = sanitizeCallbackUrl(rawCb, "/")
+
       if (loginRes?.ok) {
-        router.replace("/")
+        router.replace(safeCb)
       } else {
-        router.push("/login?registered=true")
+        router.push(
+          safeCb !== "/"
+            ? `/login?registered=true&callbackUrl=${encodeURIComponent(safeCb)}`
+            : "/login?registered=true"
+        )
       }
     } catch (err: any) {
       setError(err.message || "An error occurred during registration.")
@@ -319,7 +331,13 @@ export default function SignupClient() {
         setGoogleLoading(false)
         return
       }
-      const res = await signIn("google", { callbackUrl: "/" })
+      const rawCb =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("callbackUrl") ||
+            new URLSearchParams(window.location.search).get("next")
+          : null
+      const safeCb = sanitizeCallbackUrl(rawCb, "/")
+      const res = await signIn("google", { callbackUrl: safeCb })
       if (res?.error) {
         setError("Google Sign-In failed. Please try again or register using your email below.")
         setGoogleLoading(false)

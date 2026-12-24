@@ -12,6 +12,7 @@ import BackButton from "@/components/BackButton"
 import ClaspoLoader from "@/components/ClaspoLoader"
 import PaginationControls from "@/components/PaginationControls"
 import { buildPaginationMeta, type PaginationMeta } from "@/lib/pagination"
+import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 
 interface OrderItem {
   orderId: string
@@ -110,7 +111,7 @@ export default function AccountClient() {
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push("/login?callbackUrl=/account")
+      router.push(buildLoginUrl(getCurrentRequestedPath("/account")))
     }
   }, [status, router])
 

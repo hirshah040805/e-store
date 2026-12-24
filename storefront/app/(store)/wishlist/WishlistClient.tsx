@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
+import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 import { useWishlist } from "@/context/wishlist-context"
 import { useCart } from "@/context/cart-context"
 import type { Product } from "@/lib/sheets"
@@ -21,10 +22,10 @@ export default function WishlistClient({ products }: { products: Product[] }) {
   useEffect(() => {
     if (status === "unauthenticated") {
       router.push(
-        "/login?callbackUrl=" +
-          encodeURIComponent("/wishlist") +
-          "&message=" +
-          encodeURIComponent("Please log in to your CLASPO account to view your wishlist.")
+        buildLoginUrl(
+          getCurrentRequestedPath("/wishlist"),
+          "Please log in to your CLASPO account to view your wishlist."
+        )
       )
     }
   }, [status, router])

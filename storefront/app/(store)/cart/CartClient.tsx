@@ -11,6 +11,8 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useCart } from "@/context/cart-context"
 import { formatPrice } from "@/lib/format"
+import { MAX_ORDER_QTY_MESSAGE } from "@/lib/order-limits"
+import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 import BackButton from "@/components/BackButton"
 import ClaspoLoader from "@/components/ClaspoLoader"
 import FreeShippingBanner from "@/components/FreeShippingBanner"
@@ -54,6 +56,7 @@ export default function CartClient() {
   } = useCart()
 
   // Delhivery Shipping Calculation State
+  const [qtyError, setQtyError] = useState("")
   const [deliveryPincode, setDeliveryPincode] = useState("")
   const [shippingCharge, setShippingCharge] = useState<number | null>(null)
   const [shippingLoading, setShippingLoading] = useState(false)
@@ -150,10 +153,10 @@ export default function CartClient() {
   useEffect(() => {
     if (status === "unauthenticated") {
       router.push(
-        "/login?callbackUrl=" +
-          encodeURIComponent("/cart") +
-          "&message=" +
-          encodeURIComponent("Please log in to your CLASPO account to view your cart.")
+        buildLoginUrl(
+          getCurrentRequestedPath("/cart"),
+          "Please log in to your CLASPO account to view your cart."
+        )
       )
     } else if (status === "authenticated") {
       void syncCart()
@@ -285,6 +288,25 @@ export default function CartClient() {
           </div>
         )}
 
+        {/* Max Order Quantity Limit Warning */}
+        {qtyError && (
+          <div
+            role="alert"
+            style={{
+              marginBottom: 20,
+              padding: "12px 18px",
+              borderRadius: 10,
+              background: "#FEF2F2",
+              border: "1px solid #FCA5A5",
+              color: "#DC2626",
+              fontSize: 14,
+              fontWeight: 700,
+            }}
+          >
+            {qtyError}
+          </div>
+        )}
+
         {isEmpty ? (
           <div style={{ textAlign: "center", padding: "80px 0" }}>
             <p style={{ color: "#777777", fontSize: 18, marginBottom: 32 }}>
@@ -403,7 +425,10 @@ export default function CartClient() {
                     <div style={{ display: "flex", alignItems: "center", gap: 8, border: "1px solid #E5E5E5", borderRadius: 6, background: "#FFFFFF", padding: "4px 8px", opacity: isUnavailable ? 0.5 : 1 }}>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1), item.selectedColor?.name ?? null, packKey)}
+                        onClick={() => {
+                          setQtyError("")
+                          updateQuantity(item.id, Math.max(1, item.quantity - 1), item.selectedColor?.name ?? null, packKey)
+                        }}
                         disabled={loading || isUnavailable}
                         style={{ color: "#17191C", display: "flex", padding: 4, cursor: isUnavailable ? "not-allowed" : "pointer", background: "none", border: "none" }}
                       >
@@ -414,7 +439,14 @@ export default function CartClient() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.id, item.quantity + 1, item.selectedColor?.name ?? null, packKey)}
+                        onClick={() => {
+                          const res = updateQuantity(item.id, item.quantity + 1, item.selectedColor?.name ?? null, packKey)
+                          if (!res.ok) {
+                            setQtyError(res.error || MAX_ORDER_QTY_MESSAGE)
+                          } else {
+                            setQtyError("")
+                          }
+                        }}
                         disabled={loading || isUnavailable || atMaxStock}
                         title={atMaxStock ? `Max available stock: ${item.stock}` : "Increase quantity"}
                         style={{ color: "#17191C", display: "flex", padding: 4, cursor: isUnavailable || atMaxStock ? "not-allowed" : "pointer", opacity: atMaxStock ? 0.35 : 1, background: "none", border: "none" }}

@@ -110,12 +110,14 @@ export default function CategoryShowcase({ products = [] }: CategoryShowcaseProp
           margin: 24px auto 0;
           display: flex;
           justify-content: space-between;
+          align-items: flex-start;
           gap: 14px;
         }
         .ref-visual-item {
           display: flex;
           flex-direction: column;
           align-items: center;
+          justify-content: flex-start;
           gap: 12px;
           width: clamp(96px, 10vw, 164px);
           text-align: center;
@@ -124,8 +126,12 @@ export default function CategoryShowcase({ products = [] }: CategoryShowcaseProp
         }
         .ref-visual-circle {
           position: relative;
-          width: clamp(96px, 10vw, 164px);
-          height: clamp(96px, 10vw, 164px);
+          width: 100%;
+          aspect-ratio: 1 / 1;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           border-radius: 50%;
           padding: 4px;
           border: 1px solid #e9dcd4;
@@ -143,13 +149,18 @@ export default function CategoryShowcase({ products = [] }: CategoryShowcaseProp
           height: 100%;
           border-radius: 50%;
           object-fit: cover;
+          object-position: center;
           display: block;
         }
         .ref-visual-label {
+          display: block;
+          width: 100%;
+          text-align: center;
           font-size: 16px;
           font-weight: 700;
           color: #211c1d;
           line-height: 1.25;
+          overflow-wrap: break-word;
         }
         @media (max-width: 850px) {
           .ref-shortcuts {
@@ -160,18 +171,20 @@ export default function CategoryShowcase({ products = [] }: CategoryShowcaseProp
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 16px 5px;
+            align-items: start;
             justify-items: center;
           }
           .ref-visual-item {
-            width: 100%;
-            gap: 6px;
+            width: min(25vw, 118px);
+            gap: 8px;
           }
           .ref-visual-circle {
-            width: min(25vw, 118px);
-            height: min(25vw, 118px);
+            width: 100%;
+            aspect-ratio: 1 / 1;
             padding: 3px;
           }
           .ref-visual-label {
+            width: 100%;
             font-size: 13px;
           }
         }

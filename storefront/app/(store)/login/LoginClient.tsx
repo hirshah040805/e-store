@@ -5,6 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { signIn, useSession, getSession, getProviders } from "next-auth/react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { sanitizeCallbackUrl } from "@/lib/auth-redirect"
 
 function EyeIcon({ open }: { open: boolean }) {
   if (open) {
@@ -31,7 +32,10 @@ export default function LoginClient() {
   const resetSuccess = searchParams.get("reset")
   const messageParam = searchParams.get("message")
   const errorParam = searchParams.get("error")
-  const callbackUrl = searchParams.get("callbackUrl") || "/"
+  const callbackUrl = sanitizeCallbackUrl(
+    searchParams.get("callbackUrl") || searchParams.get("next"),
+    "/"
+  )
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -426,7 +430,10 @@ export default function LoginClient() {
           {/* Footer Link: Don't have an account */}
           <div style={{ textAlign: "center", marginTop: 28, paddingTop: 20, borderTop: "1px solid #E5E5E5", fontSize: 14, color: "#747474" }}>
             Don&apos;t have an account?{" "}
-            <Link href="/signup" style={{ color: "#d40027", fontWeight: 800, textDecoration: "none" }}>
+            <Link
+              href={callbackUrl !== "/" ? `/signup?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/signup"}
+              style={{ color: "#d40027", fontWeight: 800, textDecoration: "none" }}
+            >
               Create Account &rarr;
             </Link>
           </div>

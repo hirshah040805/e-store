@@ -1,6 +1,7 @@
 "use client"
 
 import { useSession, signIn } from "next-auth/react"
+import { getCurrentRequestedPath } from "@/lib/auth-redirect"
 import { customerSignOut } from "@/lib/logout"
 import { useEffect, useState, useCallback } from "react"
 import Link from "next/link"
@@ -1066,7 +1067,9 @@ export default function TrackOrderClient() {
             </p>
             <button
               type="button"
-              onClick={() => signIn("google")}
+              onClick={() =>
+                signIn("google", { callbackUrl: getCurrentRequestedPath("/track-order") })
+              }
               style={{
                 display: "inline-flex",
                 alignItems: "center",
