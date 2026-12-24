@@ -48,11 +48,45 @@ function IcoIn() {
 }
 function IcoInsta() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm3.98-10.169a1.44 1.44 0 1 1 0 2.881 1.44 1.44 0 0 1 0-2.881z" />
     </svg>
   )
 }
+function IcoWhatsApp() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.82 14.12c-.24.68-1.41 1.3-1.95 1.38-.51.08-1.15.11-1.86-.12-.43-.14-.99-.32-1.7-.63-2.99-1.29-4.94-4.3-5.09-4.5-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.02.9 2.17.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.31.4-.44.53-.15.15-.3.31-.13.61.17.3.76 1.26 1.64 2.04 1.13 1 2.08 1.31 2.38 1.46.3.15.47.13.65-.08.17-.2.74-.87.94-1.16.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.34.07.12.07.69-.17 1.37z" />
+    </svg>
+  )
+}
+
+const SOCIAL_LINKS = [
+  {
+    name: "Instagram",
+    href: "https://www.instagram.com/claspo.store/",
+    label: "CLASPO on Instagram",
+    icon: <IcoInsta />,
+  },
+  {
+    name: "WhatsApp",
+    href: "https://wa.me/916351854283",
+    label: "Chat with CLASPO on WhatsApp",
+    icon: <IcoWhatsApp />,
+  },
+  {
+    name: "Facebook",
+    href: "https://www.facebook.com/p/Claspostore-61586667457643/",
+    label: "CLASPO on Facebook",
+    icon: <IcoFB />,
+  },
+  {
+    name: "LinkedIn",
+    href: "https://www.linkedin.com/company/claspostore/",
+    label: "CLASPO on LinkedIn",
+    icon: <IcoIn />,
+  },
+]
 
 const QUICK_LINKS = [
   { label: "Home", href: "/" },
@@ -119,7 +153,22 @@ export default function Footer() {
             <p style={{ fontSize: 13, color: "rgba(255,255,255,0.78)", lineHeight: 1.6, marginBottom: 14 }}>
               306, Radhe Kishan Arista, Maninagar, Ahmedabad, Gujarat - 380008
             </p>
-            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.88)" }}>+91 6351854283</div>
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.88)", marginBottom: 16 }}>+91 6351854283</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }} aria-label="CLASPO Social Media">
+              {SOCIAL_LINKS.map((item) => (
+                <a
+                  key={item.name}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={item.label}
+                  title={item.name}
+                  className="ref-footer-social"
+                >
+                  {item.icon}
+                </a>
+              ))}
+            </div>
           </div>
 
           {/* Col 2: Shop */}
@@ -228,6 +277,25 @@ export default function Footer() {
         .ref-footer-link:hover {
           opacity: 1;
           text-decoration: underline;
+        }
+        .ref-footer-social {
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(255, 255, 255, 0.14);
+          border: 1px solid rgba(255, 255, 255, 0.28);
+          color: #ffffff;
+          text-decoration: none;
+          transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+        }
+        .ref-footer-social:hover {
+          background: #ffffff;
+          color: #e11024;
+          border-color: #ffffff;
+          transform: translateY(-2px);
         }
       `}</style>
     </footer>
