@@ -50,10 +50,21 @@ export default async function ProductDetailPage({ params }: PageProps) {
       : colors,
   }
 
+  const allProducts = await getProducts().catch(() => [])
+  const relatedProducts = allProducts
+    .filter((p) => p.status !== "Inactive" && (p.productId || p.id) !== (product.productId || product.id))
+    .sort((a, b) => {
+      const aSame = a.category === product.category ? 0 : 1
+      const bSame = b.category === product.category ? 0 : 1
+      return aSame - bSame
+    })
+    .slice(0, 3)
+    .map(({ activeStock: _ra, colors: _rc, ...rRest }) => rRest)
+
   return (
     <>
       <ProductSchema product={publicProduct} />
-      <ProductDetailClient product={publicProduct} />
+      <ProductDetailClient product={publicProduct} relatedProducts={relatedProducts} />
     </>
   )
 }

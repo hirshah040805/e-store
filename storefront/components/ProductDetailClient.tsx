@@ -24,6 +24,13 @@ import { slugifyCategory } from "@/lib/categories"
 import { MAX_ORDER_QTY_MESSAGE, MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/order-limits"
 import BackButton from "@/components/BackButton"
 import ReturnPolicy from "@/components/ReturnPolicy"
+import ProductDetailSections, {
+  ProductRightDeepDive,
+  ProductRightDetails,
+  ProductRightFaqs,
+  ProductStickySubNav,
+} from "@/components/ProductDetailSections"
+import { getProductEditorial } from "@/lib/product-editorial"
 
 export interface UnifiedMediaItem {
   type: "image" | "video"
@@ -54,7 +61,13 @@ function formatReviewDate(iso?: string): string {
   })
 }
 
-export default function ProductDetailClient({ product }: { product: Product }) {
+export default function ProductDetailClient({
+  product,
+  relatedProducts = [],
+}: {
+  product: Product
+  relatedProducts?: Omit<Product, "activeStock" | "colors">[]
+}) {
   const router = useRouter()
   const { data: session, status: sessionStatus } = useSession()
   const { addItem } = useCart()
@@ -647,8 +660,20 @@ export default function ProductDetailClient({ product }: { product: Product }) {
         </div>
       </div>
 
+      {/* ── Sticky Section Sub-Navigation ── */}
+      <ProductStickySubNav
+        hasVideo={mediaItems.some((m) => m.type === "video")}
+        onWatchDemo={() => {
+          const vidIdx = mediaItems.findIndex((m) => m.type === "video")
+          if (vidIdx >= 0) {
+            setActiveMediaIndex(vidIdx)
+            setLightboxOpen(true)
+          }
+        }}
+      />
+
       {/* ── 1. TOP PRODUCT SECTION (Sticky Left Media Gallery + Scrolling Right Product Info) ── */}
-      <section className="pd-overview-section" style={{ padding: "24px 0 56px", borderBottom: "1px solid #E5E5E5" }}>
+      <section id="pd-overview" className="pd-overview-section" style={{ padding: "24px 0 56px", borderBottom: "1px solid #E5E5E5" }}>
         <div className="W">
           <div className="pd-overview-grid">
             {/* Left: Sticky Images & Videos Gallery */}
@@ -1203,6 +1228,87 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 </div>
               )}
 
+              {/* Features 2x2 Grid & In the box (from editorial data) */}
+              {(() => {
+                const ed = getProductEditorial(productHandle, product.name)
+                if (!ed) return null
+                return (
+                  <>
+                    <div style={{ marginBottom: 16 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 800, color: "#111827", marginBottom: 10 }}>
+                        Features
+                      </div>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px 16px" }}>
+                        {ed.features.map((f, fIdx) => {
+                          const glyphPaths = [
+                            "M12 2l10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5",
+                            "M4 4h16v16H4zM8 4v4m4-4v2m4-2v4",
+                            "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10",
+                            "M22 11v1a10 10 0 1 1-6-9M8 11l4 4L22 4",
+                          ]
+                          return (
+                            <div key={f.label} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, fontWeight: 600, color: "#374151" }}>
+                              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d40027" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                                <path d={glyphPaths[fIdx % glyphPaths.length]} />
+                              </svg>
+                              <span>{f.label}</span>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                    <div style={{ background: "#F5F3FF", borderRadius: 10, padding: "12px 16px", marginBottom: 14 }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 800, color: "#111827", marginBottom: 3 }}>
+                        In the box
+                      </div>
+                      <div style={{ fontSize: 13.5, color: "#4B5563" }}>{ed.inTheBox}</div>
+                    </div>
+                  </>
+                )
+              })()}
+
+              {/* Quick Guide & Warranty Links */}
+              <div style={{ display: "grid", gap: 8, marginBottom: 18, paddingTop: 4 }}>
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("pd-details")?.scrollIntoView({ behavior: "smooth" })}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    background: "none",
+                    border: "none",
+                    borderBottom: "1px solid #F3F4F6",
+                    padding: "6px 0",
+                    color: "#ac081b",
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <span>Illustrated usage guide</span>
+                  <span>&rarr;</span>
+                </button>
+                <Link
+                  href="/cubeofclarity"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    borderBottom: "1px solid #F3F4F6",
+                    padding: "6px 0",
+                    color: "#ac081b",
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                    textDecoration: "none",
+                  }}
+                >
+                  <span>Register your warranty</span>
+                  <span>&rarr;</span>
+                </Link>
+              </div>
+
               {/* Short Product Summary */}
               {product.shortDescription && (
                 <p style={{ fontSize: 15.5, fontWeight: 600, color: "#17191C", marginBottom: 20, lineHeight: 1.65 }}>
@@ -1243,14 +1349,33 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     "Thoughtfully engineered everyday solutions from CLASPO. Built for enduring performance, functional convenience, and lasting satisfaction."}
                 </div>
               </div>
+
+              <ProductRightDeepDive
+                product={product}
+                mediaItems={mediaItems}
+                onOpenMediaIndex={(idx) => {
+                  setActiveMediaIndex(idx)
+                  setLightboxOpen(true)
+                }}
+              />
+
+              <ProductRightDetails
+                product={product}
+                onOpenReviews={() => {
+                  setActiveTab("reviews")
+                  document.getElementById("pd-tabs-container")?.scrollIntoView({ behavior: "smooth" })
+                }}
+              />
+
+              <ProductRightFaqs product={product} />
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── 2. TABBED CONTENT SECTION (Reference Tab Bar) ── */}
-      <section id="pd-tabs-container" style={{ padding: "40px 0 56px", background: "#FFFFFF" }}>
-        <div className="W">
+      {/* ── 2. TABBED CONTENT SECTION (Reviews, Return Policy & Guide) ── */}
+      <section id="pd-reviews-section" style={{ padding: "40px 0 56px", background: "#FFFFFF" }}>
+        <div id="pd-tabs-container" className="W">
           <div>
             {/* Tab Header Bar */}
             <div
@@ -1878,6 +2003,16 @@ export default function ProductDetailClient({ product }: { product: Product }) {
           </div>
         </div>
       </section>
+
+      <ProductDetailSections
+        product={product}
+        mediaItems={mediaItems}
+        relatedProducts={relatedProducts}
+        onOpenMediaIndex={(idx) => {
+          setActiveMediaIndex(idx)
+          setLightboxOpen(true)
+        }}
+      />
 
       </div>
 
