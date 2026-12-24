@@ -184,7 +184,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
         `}</style>
 
         <div>
-          <BackButton fallbackRoute="/blog" label="All articles" className="ref-article-back" />
+          <BackButton fallbackRoute="/blog" label="Back" className="ref-article-back" />
 
           <header className="ref-article-head">
             <small className="ref-article-eyebrow">

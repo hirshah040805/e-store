@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useSession, getSession } from "next-auth/react"
 import {
+  clearPendingScrollRestore,
   consumePendingScrollRestore,
   loadSavedScrollPositions,
   persistScrollPositions,
@@ -125,6 +126,9 @@ export default function StoreNavigationTracker() {
       const target = e.target as HTMLElement | null
       if (!target) return
       if (target.closest("a[href], button, [role='link']")) {
+        if (!target.closest(".claspo-back-btn")) {
+          clearPendingScrollRestore()
+        }
         if (hasAppliedRestoreRef.current) {
           isRestoringRef.current = false
           if (restoreCleanupRef.current) {
@@ -348,7 +352,55 @@ export default function StoreNavigationTracker() {
       } else if (pathnameChanged || action === "push") {
         isRestoringRef.current = false
         if (!window.location.hash) {
-          window.scrollTo({ top: 0, left: 0, behavior: "instant" })
+          const scrollToTopNow = () => {
+            document.documentElement.scrollTop = 0
+            document.body.scrollTop = 0
+            window.scrollTo({ top: 0, left: 0, behavior: "instant" })
+          }
+          scrollToTopNow()
+          let stopped = false
+          let rafId = 0
+          let timerId: number | null = null
+          let resizeObserver: ResizeObserver | null = null
+
+          const stopTop = () => {
+            if (stopped) return
+            stopped = true
+            window.cancelAnimationFrame(rafId)
+            if (timerId !== null) window.clearTimeout(timerId)
+            resizeObserver?.disconnect()
+            window.removeEventListener("scroll", enforceTop)
+            window.removeEventListener("wheel", stopTop)
+            window.removeEventListener("touchstart", stopTop)
+            window.removeEventListener("keydown", stopTop)
+            if (restoreCleanupRef.current === stopTop) {
+              restoreCleanupRef.current = null
+            }
+          }
+
+          window.addEventListener("wheel", stopTop, { passive: true, once: true })
+          window.addEventListener("touchstart", stopTop, { passive: true, once: true })
+          window.addEventListener("keydown", stopTop, { passive: true, once: true })
+          restoreCleanupRef.current = stopTop
+
+          const enforceTop = () => {
+            if (stopped) return
+            if (window.scrollY !== 0) {
+              scrollToTopNow()
+            }
+          }
+
+          window.addEventListener("scroll", enforceTop, { passive: true })
+
+          if (typeof ResizeObserver !== "undefined") {
+            resizeObserver = new ResizeObserver(() => {
+              rafId = window.requestAnimationFrame(enforceTop)
+            })
+            resizeObserver.observe(document.documentElement)
+          }
+
+          rafId = window.requestAnimationFrame(enforceTop)
+          timerId = window.setTimeout(stopTop, 400)
         }
       } else {
         isRestoringRef.current = false

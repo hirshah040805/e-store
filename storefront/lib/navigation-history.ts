@@ -183,6 +183,13 @@ export function consumePendingScrollRestore(currentPathWithSearch: string): bool
   return false
 }
 
+export function clearPendingScrollRestore(): void {
+  if (typeof window === "undefined") return
+  try {
+    sessionStorage.removeItem(PENDING_RESTORE_KEY)
+  } catch {}
+}
+
 /**
  * Clear customer navigation history from sessionStorage (e.g. on logout).
  */
