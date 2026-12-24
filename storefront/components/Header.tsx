@@ -67,7 +67,7 @@ function IcoUser() {
 export default function Header() {
   const pathname = usePathname()
   const router = useRouter()
-  const { totalItems } = useCart()
+  const { items } = useCart()
   const { wishlistCount } = useWishlist()
   const { data: session, status } = useSession()
 
@@ -246,7 +246,7 @@ export default function Header() {
             {/* Shopping Bag */}
             <Link href="/cart" aria-label="Shopping bag" title="Shopping bag" className="claspo-ref-icon-btn">
               <IcoBag />
-              <span className="claspo-ref-badge">{totalItems}</span>
+              <span className="claspo-ref-badge">{items.length}</span>
             </Link>
 
             {/* Search */}
