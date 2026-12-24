@@ -764,3 +764,31 @@ model PurchaseOrder {
   @@index([status])
   @@index([createdAt])
 }
+
+model HeroBannerConfig {
+  id            String   @id @default(cuid())
+  name          String   @default("Default Hero Banner")
+  imageUrl      String   @default("")
+  imagePublicId String   @default("")
+  bgColor       String   @default("#facbad")
+  line1Text     String   @default("")
+  line1Color    String   @default("#d92e09")
+  line2Text     String   @default("")
+  line2Color    String   @default("#211c1d")
+  line3Text     String   @default("")
+  line3Color    String   @default("#d92e09")
+  line4Text     String   @default("")
+  line4Color    String   @default("#51463f")
+  ctaText       String   @default("SHOP NOW")
+  ctaTextColor  String   @default("#ffffff")
+  ctaBgColor    String   @default("#d40027")
+  ctaHref       String   @default("/products")
+  position      String   @default("hero")
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, updatedAt])
+  @@index([position, isActive, displayOrder])
+}

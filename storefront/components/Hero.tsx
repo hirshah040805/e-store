@@ -4,6 +4,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { useState, useEffect } from "react"
 import { formatBannerValidityRange } from "@/lib/coupons"
+import { DEFAULT_HERO_BANNER, type HeroBannerData } from "@/lib/db/hero-banner"
 
 export interface ActiveHeroCoupon {
   couponCode: string
@@ -26,111 +27,13 @@ export interface HeroProductItem {
   additionalImages?: { url: string }[]
 }
 
-interface HeroSlide {
-  eyebrow: string
-  line1: string
-  line2: string
-  subtitle: string
-  ctaLabel: string
-  bg: string
-  tone: string
-  img: string
-  matchKeywords: string[]
-}
-
-const HERO_SLIDES: HeroSlide[] = [
-  {
-    eyebrow: "Travel edition",
-    line1: "Pack more.",
-    line2: "Travel light.",
-    subtitle: "5 vacuum bags, a hand pump & luggage tags.",
-    ctaLabel: "Shop travel",
-    bg: "#facbad",
-    tone: "#d92e09",
-    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846981/claspo/ref_migrated/hero.webp",
-    matchKeywords: ["travel"],
-  },
-  {
-    eyebrow: "Coral fleece",
-    line1: "Soft touch.",
-    line2: "Deep clean.",
-    subtitle: "Two 600 GSM cloths for your home and car.",
-    ctaLabel: "Shop cloths",
-    bg: "#e9d4f6",
-    tone: "#6b359e",
-    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846983/claspo/ref_migrated/fleece.webp",
-    matchKeywords: ["fleece"],
-  },
-  {
-    eyebrow: "Bath essentials",
-    line1: "A fresh start.",
-    line2: "Every day.",
-    subtitle: "Shower and tap filtration in one compact unit.",
-    ctaLabel: "Shop bath",
-    bg: "#b1e3ff",
-    tone: "#005599",
-    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846985/claspo/ref_migrated/bath.webp",
-    matchKeywords: ["shower", "filter"],
-  },
-  {
-    eyebrow: "Vacuum storage",
-    line1: "Store more.",
-    line2: "Free up space.",
-    subtitle: "Five reusable bags and a hand pump for bulky bedding.",
-    ctaLabel: "Shop storage",
-    bg: "#fff0c8",
-    tone: "#905015",
-    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846987/claspo/ref_migrated/storage.webp",
-    matchKeywords: ["vacuum", "bag"],
-  },
-  {
-    eyebrow: "Smart Clean towels",
-    line1: "Wipe down.",
-    line2: "Shine on.",
-    subtitle: "Four 360 GSM towels for everyday spills and car care.",
-    ctaLabel: "Shop towels",
-    bg: "#ffe0cd",
-    tone: "#b64116",
-    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846990/claspo/ref_migrated/towels.webp",
-    matchKeywords: ["microfiber", "smart clean"],
-  },
-  {
-    eyebrow: "Complete car care kit",
-    line1: "Wash. Polish.",
-    line2: "Drive.",
-    subtitle: "Shampoo, polish, a sprayer and cloths in one kit.",
-    ctaLabel: "Shop car care",
-    bg: "#d6e8f1",
-    tone: "#265985",
-    img: "https://res.cloudinary.com/kqy4zinu/image/upload/v1797846992/claspo/ref_migrated/car.webp",
-    matchKeywords: ["car"],
-  },
-]
-
-function resolveSlideProductHref(slide: HeroSlide, products: HeroProductItem[]): string {
-  const activeProducts = products.filter(
-    (p) => p && p.status !== "Inactive" && Boolean(p.handle || p.slug || p.id)
-  )
-  if (activeProducts.length === 0) return "/products"
-
-  const byKeywords = activeProducts.find((p) => {
-    const haystack = `${p.name || ""} ${p.productName || ""} ${p.slug || ""} ${p.handle || ""}`.toLowerCase()
-    return slide.matchKeywords.every((kw) => haystack.includes(kw))
-  })
-  if (byKeywords) {
-    const slugOrId = byKeywords.handle || byKeywords.slug || byKeywords.id
-    return `/products/${encodeURIComponent(slugOrId)}`
-  }
-
-  return "/products"
-}
-
 export default function Hero({
   activeCoupon = null,
-  products = [],
+  heroBanners = [],
 }: {
   activeCoupon?: ActiveHeroCoupon | null
   products?: HeroProductItem[]
+  heroBanners?: HeroBannerData[]
 }) {
   const [liveCoupon, setLiveCoupon] = useState<ActiveHeroCoupon | null>(activeCoupon)
   const [copiedCode, setCopiedCode] = useState(false)
@@ -165,14 +68,15 @@ export default function Hero({
       nowMs <= new Date(liveCoupon.validTill).getTime()
   )
 
-  const totalSlides = (isCouponValidNow ? 1 : 0) + HERO_SLIDES.length
+  const slides = heroBanners.length > 0 ? heroBanners : [DEFAULT_HERO_BANNER]
+  const totalSlides = (isCouponValidNow ? 1 : 0) + slides.length
 
   useEffect(() => {
     setActiveSlide((prev) => (prev >= totalSlides ? 0 : prev))
   }, [totalSlides])
 
   useEffect(() => {
-    if (paused) return
+    if (paused || totalSlides <= 1) return
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % totalSlides)
     }, 5000)
@@ -180,9 +84,24 @@ export default function Hero({
   }, [totalSlides, paused])
 
   const showingCouponSlide = isCouponValidNow && activeSlide === 0
-  const productSlideIndex = isCouponValidNow ? activeSlide - 1 : activeSlide
-  const current = HERO_SLIDES[productSlideIndex] || HERO_SLIDES[0]
-  const currentProductHref = resolveSlideProductHref(current, products)
+  const bannerIndex = isCouponValidNow ? activeSlide - 1 : activeSlide
+  const activeBanner = slides[bannerIndex] || slides[0]
+  const current = {
+    eyebrow: activeBanner.line1Text,
+    line1: activeBanner.line2Text,
+    line2: activeBanner.line3Text,
+    subtitle: activeBanner.line4Text,
+    ctaLabel: activeBanner.ctaText || "SHOP NOW",
+    bg: activeBanner.bgColor || "#facbad",
+    img: activeBanner.imageUrl || DEFAULT_HERO_BANNER.imageUrl,
+    line1Color: activeBanner.line1Color || "#d92e09",
+    line2Color: activeBanner.line2Color || "#211c1d",
+    line3Color: activeBanner.line3Color || "#d92e09",
+    line4Color: activeBanner.line4Color || "#51463f",
+    ctaTextColor: activeBanner.ctaTextColor || "#ffffff",
+    ctaBgColor: activeBanner.ctaBgColor || "#d40027",
+  }
+  const currentProductHref = activeBanner.ctaHref || "/products"
 
   const handleCopyCoupon = () => {
     if (!liveCoupon?.couponCode) return
@@ -247,20 +166,22 @@ export default function Hero({
         }}
       >
         <div style={{ maxWidth: 620 }}>
-          <div
-            style={{
-              fontSize: 13,
-              fontWeight: 700,
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              color: showingCouponSlide ? "#ff99a3" : current.tone,
-              marginBottom: 12,
-            }}
-          >
-            {showingCouponSlide && liveCoupon
-              ? `Special Offer • ${liveCoupon.discountPercentage}% Off`
-              : current.eyebrow}
-          </div>
+          {(showingCouponSlide || current.eyebrow) && (
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 700,
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+                color: showingCouponSlide ? "#ff99a3" : current.line1Color,
+                marginBottom: 12,
+              }}
+            >
+              {showingCouponSlide && liveCoupon
+                ? `Special Offer • ${liveCoupon.discountPercentage}% Off`
+                : current.eyebrow}
+            </div>
+          )}
 
           <h1
             style={{
@@ -268,7 +189,7 @@ export default function Hero({
               fontWeight: 800,
               lineHeight: 1.06,
               letterSpacing: "-0.03em",
-              color: showingCouponSlide ? "#ffffff" : "#211c1d",
+              color: showingCouponSlide ? "#ffffff" : current.line2Color,
               marginBottom: 14,
             }}
           >
@@ -280,26 +201,27 @@ export default function Hero({
               </>
             ) : (
               <>
-                {current.line1}
-                <br />
-                <span style={{ color: current.tone }}>{current.line2}</span>
+                {current.line1 && <span style={{ color: current.line2Color, display: "block" }}>{current.line1}</span>}
+                {current.line2 && <span style={{ color: current.line3Color, display: "block" }}>{current.line2}</span>}
               </>
             )}
           </h1>
 
-          <p
-            style={{
-              fontSize: "clamp(15px, 1.6vw, 17px)",
-              lineHeight: 1.6,
-              color: showingCouponSlide ? "rgba(255,255,255,0.88)" : "#51463f",
-              marginBottom: 26,
-              maxWidth: 480,
-            }}
-          >
-            {showingCouponSlide && liveCoupon
-              ? `Use code ${liveCoupon.couponCode} at checkout • ${formatBannerValidityRange(liveCoupon.validFrom, liveCoupon.validTill)}`
-              : current.subtitle}
-          </p>
+          {(showingCouponSlide || current.subtitle) && (
+            <p
+              style={{
+                fontSize: "clamp(15px, 1.6vw, 17px)",
+                lineHeight: 1.6,
+                color: showingCouponSlide ? "rgba(255,255,255,0.88)" : current.line4Color,
+                marginBottom: 26,
+                maxWidth: 480,
+              }}
+            >
+              {showingCouponSlide && liveCoupon
+                ? `Use code ${liveCoupon.couponCode} at checkout • ${formatBannerValidityRange(liveCoupon.validFrom, liveCoupon.validTill)}`
+                : current.subtitle}
+            </p>
+          )}
 
           <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             {showingCouponSlide && liveCoupon ? (
@@ -338,8 +260,8 @@ export default function Hero({
               <Link
                 href={currentProductHref}
                 style={{
-                  background: "#d40027",
-                  color: "#ffffff",
+                  background: current.ctaBgColor,
+                  color: current.ctaTextColor,
                   padding: "13px 28px",
                   borderRadius: 6,
                   fontSize: 14.5,

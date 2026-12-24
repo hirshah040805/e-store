@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { getProducts, getBlogs, getAllCoupons } from "@/lib/sheets"
+import { getActiveHeroBanners } from "@/lib/db/hero-banner"
 import { selectActivePublishedCoupon } from "@/lib/coupons"
 import Hero from "@/components/Hero"
 import CategoryShowcase from "@/components/CategoryShowcase"
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 export const revalidate = 60
 
 export default async function HomePage() {
-  const [products, blogs, coupons] = await Promise.all([
+  const [products, blogs, coupons, heroBanners] = await Promise.all([
     getProducts().catch((err) => {
       console.error("[HomePage] Failed to fetch products:", err?.message || err)
       return []
@@ -40,6 +41,7 @@ export default async function HomePage() {
       console.error("[HomePage] Failed to fetch coupons:", err?.message || err)
       return []
     }),
+    getActiveHeroBanners("hero").catch(() => []),
   ])
 
   const active = selectActivePublishedCoupon(coupons)
@@ -58,7 +60,7 @@ export default async function HomePage() {
       <MaintenanceNotice />
 
       {/* 1. Full-Width Hero Carousel */}
-      <Hero activeCoupon={activeCoupon} products={products} />
+      <Hero activeCoupon={activeCoupon} products={products} heroBanners={heroBanners} />
 
       {/* 2. Shop by Product (Circular Shortcuts) */}
       <CategoryShowcase products={products} />
