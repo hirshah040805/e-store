@@ -201,15 +201,23 @@ export default function Header({
               <span>Shop</span>
             </button>
 
-            <Link href="/contact" className="claspo-ref-nav-link">
-              Contact Us
-            </Link>
             <Link href="/blog" className="claspo-ref-nav-link">
               Blog
             </Link>
             <Link href="/" className="claspo-ref-nav-link claspo-ref-nav-wide">
               Home
             </Link>
+
+            {/* Search */}
+            <button
+              type="button"
+              onClick={() => setSearchOpen((o) => !o)}
+              aria-label="Search products"
+              title="Search products"
+              className="claspo-ref-icon-btn"
+            >
+              <IcoSearch />
+            </button>
           </nav>
 
           {/* Center Brand Logo */}
@@ -217,7 +225,7 @@ export default function Header({
             <img
               src="/images/claspo-latest-logo-white.png"
               alt="CLASPO"
-              width={175}
+              width={140}
               height={44}
               className="claspo-ref-logo-img"
             />
@@ -225,8 +233,16 @@ export default function Header({
 
           {/* Right Tools */}
           <div className="claspo-ref-tools">
-            <Link href="/track-order" className="claspo-ref-tool-link">
-              Track order
+            {/* Wishlist */}
+            <Link href="/wishlist" aria-label="Wishlist" title="Wishlist" className="claspo-ref-icon-btn">
+              <IcoHeart />
+              {wishlistCount > 0 && <span className="claspo-ref-badge">{wishlistCount}</span>}
+            </Link>
+
+            {/* Shopping Bag */}
+            <Link href="/cart" aria-label="Shopping bag" title="Shopping bag" className="claspo-ref-icon-btn">
+              <IcoBag />
+              <span className="claspo-ref-badge">{items.length}</span>
             </Link>
 
             {/* Account */}
@@ -301,29 +317,6 @@ export default function Header({
                 </div>
               )}
             </div>
-
-            {/* Wishlist */}
-            <Link href="/wishlist" aria-label="Wishlist" title="Wishlist" className="claspo-ref-icon-btn">
-              <IcoHeart />
-              {wishlistCount > 0 && <span className="claspo-ref-badge">{wishlistCount}</span>}
-            </Link>
-
-            {/* Shopping Bag */}
-            <Link href="/cart" aria-label="Shopping bag" title="Shopping bag" className="claspo-ref-icon-btn">
-              <IcoBag />
-              <span className="claspo-ref-badge">{items.length}</span>
-            </Link>
-
-            {/* Search */}
-            <button
-              type="button"
-              onClick={() => setSearchOpen((o) => !o)}
-              aria-label="Search products"
-              title="Search products"
-              className="claspo-ref-icon-btn"
-            >
-              <IcoSearch />
-            </button>
           </div>
         </div>
 

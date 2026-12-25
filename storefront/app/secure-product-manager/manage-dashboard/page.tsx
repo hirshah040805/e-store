@@ -89,7 +89,7 @@ export default async function ManageDashboardHubPage() {
           STOREFRONT APPEARANCE
         </div>
         <h1 style={{ fontSize: 26, fontWeight: 900, color: "#111827", margin: "4px 0 6px" }}>
-          Manage Dashboard
+          User Dashboard Design
         </h1>
         <p style={{ fontSize: 14, color: "#6b7280", margin: 0, maxWidth: 640 }}>
           Choose a homepage section below to manage its banners, shortcuts, featured product cards, or showcase media.
