@@ -37,10 +37,12 @@ export default function ProductMerchandisingSection({
     try {
       const fd = new FormData()
       fd.append("file", file)
+      fd.append("productId", currentProductId)
       const res = await fetch("/api/product-manager/upload", { method: "POST", body: fd })
       const data = await res.json()
-      if (!res.ok || !data.url) throw new Error(data.error || "Upload failed")
-      return String(data.url)
+      const uploadedUrl = data?.media?.url || data?.url
+      if (!res.ok || !uploadedUrl) throw new Error(data?.error || "Upload failed")
+      return String(uploadedUrl)
     } catch (e: unknown) {
       setUploadErr(e instanceof Error ? e.message : "Upload failed")
       return null
