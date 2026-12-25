@@ -4,29 +4,46 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import ProductCard from "@/components/ProductCard"
 import type { Product } from "@/lib/sheets"
+import type { HomepageProductCardData } from "@/lib/db/manage-sections"
 
 interface FeaturedProductsProps {
   products?: Product[]
+  cardConfigs?: HomepageProductCardData[]
 }
 
-export default function FeaturedProducts({ products = [] }: FeaturedProductsProps) {
+export default function FeaturedProducts({ products = [], cardConfigs }: FeaturedProductsProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("All")
   const [sortBy, setSortBy] = useState<string>("featured")
 
+  const configuredProducts = useMemo(() => {
+    if (cardConfigs === undefined) return products
+    const productMap = new Map<string, Product>()
+    for (const p of products) {
+      const key = (p.productId || p.id || "").trim()
+      if (key) productMap.set(key, p)
+    }
+    const ordered: Product[] = []
+    for (const cfg of cardConfigs) {
+      const match = productMap.get(cfg.productId)
+      if (match) ordered.push(match)
+    }
+    return ordered
+  }, [products, cardConfigs])
+
   const categories = useMemo(() => {
     const set = new Set<string>()
-    for (const p of products) {
+    for (const p of configuredProducts) {
       const cat = (p.category || "").trim()
       if (cat) set.add(cat)
     }
     return ["All", ...Array.from(set)]
-  }, [products])
+  }, [configuredProducts])
 
   const displayList = useMemo(() => {
     const filtered =
       selectedCategory === "All"
-        ? products
-        : products.filter((p) => (p.category || "").trim() === selectedCategory)
+        ? configuredProducts
+        : configuredProducts.filter((p) => (p.category || "").trim() === selectedCategory)
 
     const sorted = [...filtered]
     if (sortBy === "price-low") {
@@ -35,7 +52,7 @@ export default function FeaturedProducts({ products = [] }: FeaturedProductsProp
       sorted.sort((a, b) => (Number(b.discountPrice || b.price) || 0) - (Number(a.discountPrice || a.price) || 0))
     }
     return sorted.slice(0, 6)
-  }, [products, selectedCategory, sortBy])
+  }, [configuredProducts, selectedCategory, sortBy])
 
   return (
     <section id="shop" className="ref-shop-section">

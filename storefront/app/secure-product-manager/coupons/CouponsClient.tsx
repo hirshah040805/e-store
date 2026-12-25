@@ -1,7 +1,9 @@
 "use client"
 
-import { useState, useEffect, useCallback, useRef } from "react"
+import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import Image from "next/image"
+import PaginationControls from "@/components/PaginationControls"
+import { paginateItems } from "@/lib/pagination"
 import {
   DEFAULT_MAX_COUPON_RECIPIENTS,
   PROVIDER_MAX_COUPON_RECIPIENTS,
@@ -104,6 +106,12 @@ export default function CouponsClient() {
   const [sendingEmails, setSendingEmails] = useState(false)
   const [recipientError, setRecipientError] = useState("")
   const [sendSummary, setSendSummary] = useState("")
+  const [recipientPage, setRecipientPage] = useState(1)
+
+  const { items: pagedRecipients, pagination: recipientPagination } = useMemo(
+    () => paginateItems(recipients, recipientPage, 5),
+    [recipients, recipientPage]
+  )
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -153,6 +161,7 @@ export default function CouponsClient() {
 
   const loadRecipients = useCallback(async (coupon: PmCoupon) => {
     setActiveRecipientCoupon(coupon)
+    setRecipientPage(1)
     setRecipientsLoading(true)
     setRecipientError("")
     setSendSummary("")
@@ -1025,7 +1034,7 @@ export default function CouponsClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  {recipients.map((r) => (
+                  {pagedRecipients.map((r) => (
                     <tr key={r.recipientId} style={{ borderBottom: "1px solid #F3F4F6" }}>
                       <td style={{ padding: "9px 10px", fontFamily: "monospace", fontWeight: 600 }}>{r.customerEmail}</td>
                       <td style={{ padding: "9px 10px" }}>
@@ -1084,6 +1093,11 @@ export default function CouponsClient() {
                   ))}
                 </tbody>
               </table>
+              <PaginationControls
+                pagination={recipientPagination}
+                onPageChange={setRecipientPage}
+                itemLabel="recipients"
+              />
             </div>
           )}
         </div>

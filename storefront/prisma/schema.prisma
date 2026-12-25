@@ -187,6 +187,7 @@ model Product {
   reviews           ProductReview[]
   cartItems         CartItem[]
   wishlistItems     WishlistItem[]
+  homepageCards     HomepageProductCard[]
 
   @@index([categoryName])
   @@index([status])
@@ -763,4 +764,77 @@ model PurchaseOrder {
   @@index([vendorId])
   @@index([status])
   @@index([createdAt])
+}
+
+model HeroBannerConfig {
+  id            String   @id @default(cuid())
+  name          String   @default("Default Hero Banner")
+  imageUrl      String   @default("")
+  imagePublicId String   @default("")
+  bgColor       String   @default("#facbad")
+  line1Text     String   @default("")
+  line1Color    String   @default("#d92e09")
+  line2Text     String   @default("")
+  line2Color    String   @default("#211c1d")
+  line3Text     String   @default("")
+  line3Color    String   @default("#d92e09")
+  line4Text     String   @default("")
+  line4Color    String   @default("#51463f")
+  ctaText       String   @default("SHOP NOW")
+  ctaTextColor  String   @default("#ffffff")
+  ctaBgColor    String   @default("#d40027")
+  ctaHref       String   @default("/products")
+  position      String   @default("hero")
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, updatedAt])
+  @@index([position, isActive, displayOrder])
+}
+
+model ShopByProductItem {
+  id            String   @id @default(cuid())
+  label         String
+  imageUrl      String   @default("")
+  imagePublicId String   @default("")
+  href          String   @default("/products")
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, displayOrder])
+}
+
+model HomepageProductCard {
+  id           String   @id @default(cuid())
+  productId    String   @unique
+  badgeText    String   @default("")
+  displayOrder Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+
+  @@index([isActive, displayOrder])
+}
+
+model ClaspoInActionItem {
+  id            String   @id @default(cuid())
+  title         String
+  caption       String   @default("")
+  mediaType     String   @default("video")
+  mediaUrl      String   @default("")
+  mediaPublicId String   @default("")
+  posterUrl     String   @default("")
+  productHref   String   @default("/products")
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, displayOrder])
 }

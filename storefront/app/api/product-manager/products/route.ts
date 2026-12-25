@@ -169,7 +169,7 @@ export async function GET(request: Request) {
     const category = searchParams.get("category") || ""
     const status = searchParams.get("status") || ""
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10))
-    const limit = Math.max(1, Math.min(100, parseInt(searchParams.get("limit") || "10", 10)))
+    const limit = Math.max(1, Math.min(100, parseInt(searchParams.get("limit") || "5", 10)))
 
     // Fetch all products (including inactive for manager)
     let products = await getProducts(true)

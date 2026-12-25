@@ -1,6 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import PaginationControls from "@/components/PaginationControls"
+import { paginateItems } from "@/lib/pagination"
 import { PM_ROLE_DEFINITIONS, getPMRoleLabel, type PMRole } from "@/lib/pm-roles"
 
 interface AdminUser {
@@ -23,6 +25,7 @@ function formatDate(iso: string): string {
 
 export default function UsersClient({ currentManagerId }: { currentManagerId: string }) {
   const [users, setUsers] = useState<AdminUser[]>([])
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
@@ -176,6 +179,11 @@ export default function UsersClient({ currentManagerId }: { currentManagerId: st
       setSavingEdit(false)
     }
   }
+
+  const { items: pagedUsers, pagination } = useMemo(
+    () => paginateItems(users, page, 5),
+    [users, page]
+  )
 
   return (
     <div>
@@ -341,7 +349,7 @@ export default function UsersClient({ currentManagerId }: { currentManagerId: st
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => {
+                {pagedUsers.map((u) => {
                   const isSelf = u.managerId === currentManagerId
                   return (
                     <tr key={u.managerId} style={{ borderBottom: "1px solid #F3F4F6" }}>
@@ -414,6 +422,11 @@ export default function UsersClient({ currentManagerId }: { currentManagerId: st
                 })}
               </tbody>
             </table>
+            <PaginationControls
+              pagination={pagination}
+              onPageChange={setPage}
+              itemLabel="accounts"
+            />
           </div>
         )}
       </div>

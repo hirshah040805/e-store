@@ -136,6 +136,9 @@ export function canAccessPMPath(userRoles: readonly PMRole[] | undefined, pathna
   ) {
     return hasPMRole(userRoles, ["marketing_content_manager"])
   }
+  if (pathname.startsWith("/secure-product-manager/manage-dashboard")) {
+    return hasPMRole(userRoles, ["marketing_content_manager", "product_inventory_manager"])
+  }
   return false
 }
 
@@ -174,6 +177,9 @@ export function canAccessPMApiPath(userRoles: readonly PMRole[] | undefined, pat
     pathname.startsWith("/api/product-manager/coupons")
   ) {
     return hasPMRole(userRoles, ["marketing_content_manager"])
+  }
+  if (pathname.startsWith("/api/product-manager/manage-dashboard")) {
+    return hasPMRole(userRoles, ["marketing_content_manager", "product_inventory_manager"])
   }
   if (
     pathname.startsWith("/api/product-manager/upload") ||

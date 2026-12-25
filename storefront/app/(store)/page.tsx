@@ -1,5 +1,11 @@
 import type { Metadata } from "next"
 import { getProducts, getBlogs, getAllCoupons } from "@/lib/sheets"
+import { getActiveHeroBanners } from "@/lib/db/hero-banner"
+import {
+  getActiveClaspoInAction,
+  getActiveHomepageProductCards,
+  getActiveShopByProducts,
+} from "@/lib/db/manage-sections"
 import { selectActivePublishedCoupon } from "@/lib/coupons"
 import Hero from "@/components/Hero"
 import CategoryShowcase from "@/components/CategoryShowcase"
@@ -27,20 +33,25 @@ export const metadata: Metadata = {
 export const revalidate = 60
 
 export default async function HomePage() {
-  const [products, blogs, coupons] = await Promise.all([
-    getProducts().catch((err) => {
-      console.error("[HomePage] Failed to fetch products:", err?.message || err)
-      return []
-    }),
-    getBlogs(true).catch((err) => {
-      console.error("[HomePage] Failed to fetch blogs:", err?.message || err)
-      return []
-    }),
-    getAllCoupons().catch((err) => {
-      console.error("[HomePage] Failed to fetch coupons:", err?.message || err)
-      return []
-    }),
-  ])
+  const [products, blogs, coupons, heroBanners, shopByProducts, homepageCards, claspoInAction] =
+    await Promise.all([
+      getProducts().catch((err) => {
+        console.error("[HomePage] Failed to fetch products:", err?.message || err)
+        return []
+      }),
+      getBlogs(true).catch((err) => {
+        console.error("[HomePage] Failed to fetch blogs:", err?.message || err)
+        return []
+      }),
+      getAllCoupons().catch((err) => {
+        console.error("[HomePage] Failed to fetch coupons:", err?.message || err)
+        return []
+      }),
+      getActiveHeroBanners("hero").catch(() => []),
+      getActiveShopByProducts().catch(() => []),
+      getActiveHomepageProductCards().catch(() => []),
+      getActiveClaspoInAction().catch(() => []),
+    ])
 
   const active = selectActivePublishedCoupon(coupons)
   const activeCoupon = active
@@ -58,16 +69,16 @@ export default async function HomePage() {
       <MaintenanceNotice />
 
       {/* 1. Full-Width Hero Carousel */}
-      <Hero activeCoupon={activeCoupon} products={products} />
+      <Hero activeCoupon={activeCoupon} products={products} heroBanners={heroBanners} />
 
       {/* 2. Shop by Product (Circular Shortcuts) */}
-      <CategoryShowcase products={products} />
+      <CategoryShowcase products={products} items={shopByProducts} />
 
       {/* 3. All Products (Category Pills + Sort + Product Grid) */}
-      <FeaturedProducts products={products} />
+      <FeaturedProducts products={products} cardConfigs={homepageCards} />
 
-      {/* 4. CLASPO in Action (Product Videos) */}
-      <VideoShowcase products={products} />
+      {/* 4. CLASPO in Action (Product Videos & Media) */}
+      <VideoShowcase products={products} items={claspoInAction} />
 
       {/* 5. Buying Guide */}
       <BuyingGuide products={products} />

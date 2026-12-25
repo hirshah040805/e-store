@@ -4,6 +4,8 @@ import { useState, useMemo } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { formatPrice } from "@/lib/format"
+import { paginateItems } from "@/lib/pagination"
+import PaginationControls from "@/components/PaginationControls"
 import type { Product } from "@/lib/sheets"
 import { usePmNotification } from "./PmPopupNotification"
 
@@ -66,6 +68,7 @@ export default function DashboardClient({
   const [products, setProducts] = useState<Product[]>(initialProducts)
   const [metrics, setMetrics] = useState(initialMetrics)
   const [searchTerm, setSearchTerm] = useState("")
+  const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [showConfirmModal, setShowConfirmModal] = useState<string | null>(null)
   const [actionSuccess, setActionSuccess] = useState("")
@@ -87,6 +90,11 @@ export default function DashboardClient({
       )
     })
   }, [products, searchTerm])
+
+  const { items: paginatedProducts, pagination } = useMemo(
+    () => paginateItems(filteredProducts, page, 5),
+    [filteredProducts, page]
+  )
 
   const handleDelete = async (productId: string, hard = false) => {
     setDeletingId(productId)
@@ -234,7 +242,10 @@ export default function DashboardClient({
             className="pm-input"
             placeholder="Search by product name, ID, or SKU…"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value)
+              setPage(1)
+            }}
             style={{ paddingLeft: 38 }}
           />
           <svg
@@ -285,7 +296,7 @@ export default function DashboardClient({
                 </tr>
               </thead>
               <tbody>
-                {filteredProducts.map((p) => {
+                {paginatedProducts.map((p) => {
                   const imageCount = (p.additionalImages?.length || 0) + (p.primaryImage ? 1 : 0)
                   const videoCount = (p.additionalVideos?.length || 0) + (p.primaryVideo ? 1 : 0)
                   const isInactive = p.status === "Inactive"
@@ -430,7 +441,7 @@ export default function DashboardClient({
 
             {/* Mobile Product Cards */}
             <div className="pm-mobile-cards">
-              {filteredProducts.map((p) => {
+              {paginatedProducts.map((p) => {
                 const imageCount = (p.additionalImages?.length || 0) + (p.primaryImage ? 1 : 0)
                 const videoCount = (p.additionalVideos?.length || 0) + (p.primaryVideo ? 1 : 0)
                 const isInactive = p.status === "Inactive"
@@ -549,6 +560,12 @@ export default function DashboardClient({
                 )
               })}
             </div>
+
+            <PaginationControls
+              pagination={pagination}
+              onPageChange={setPage}
+              itemLabel="products"
+            />
           </>
         )}
       </div>
