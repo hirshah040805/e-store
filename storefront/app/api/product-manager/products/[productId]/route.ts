@@ -113,6 +113,27 @@ const updateProductSchema = z
     additionalVideos: z.array(videoItemSchema).optional(),
     reviews: z.array(reviewItemSchema).optional(),
     howToUse: z.array(howToStepSchema).optional(),
+    editorialBanner: z
+      .object({
+        imageUrl: z.string().optional(),
+        eyebrow: z.string().max(100).optional(),
+        headline: z.string().max(200).optional(),
+        ctaLabel: z.string().max(60).optional(),
+        ctaHref: z.string().max(300).optional(),
+      })
+      .nullable()
+      .optional(),
+    socialReels: z
+      .array(
+        z.object({
+          preview: z.string().min(1),
+          video: z.string().min(1),
+          poster: z.string().optional(),
+          label: z.string().max(80).optional(),
+        })
+      )
+      .optional(),
+    relatedProductIds: z.array(z.string()).max(3).optional(),
     colors: z
       .array(colorVariantSchema)
       .optional()

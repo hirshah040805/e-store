@@ -175,6 +175,9 @@ model Product {
   discountAmount   Decimal? @db.Decimal(12, 2)
   taxableValue     Decimal? @db.Decimal(12, 2)
   gstAmount        Decimal? @db.Decimal(12, 2)
+  bannerJson            String @default("")
+  socialReelsJson       String @default("")
+  relatedProductIdsJson String @default("")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

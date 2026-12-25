@@ -465,8 +465,15 @@ export default function ProductDetailSections({
 }) {
   const [activeReelVideo, setActiveReelVideo] = useState<{ url: string; label?: string } | null>(null)
   const editorial = getProductEditorial(product.handle, product.name)
-  const editorialReels = editorial?.reels ?? []
+  const adminReels = Array.isArray(product.socialReels) && product.socialReels.length > 0 ? product.socialReels : null
+  const editorialReels = adminReels ?? editorial?.reels ?? []
   const reelItems = mediaItems.slice(0, 8)
+  const bannerCfg = product.editorialBanner
+  const bannerImage = bannerCfg?.imageUrl || product.imageUrl || ""
+  const bannerEyebrow = bannerCfg?.eyebrow || `CLASPO BLOG \u00A0/\u00A0 ${product.name}`
+  const bannerHeadline = bannerCfg?.headline || editorial?.blogHeadline || `Get more out of your ${product.name}`
+  const bannerCtaLabel = bannerCfg?.ctaLabel || "Read the guide"
+  const bannerCtaHref = bannerCfg?.ctaHref || "/blog"
 
   return (
     <>
@@ -483,9 +490,9 @@ export default function ProductDetailSections({
           alignItems: "center",
         }}
       >
-        {product.imageUrl && (
+        {bannerImage && (
           <img
-            src={product.imageUrl}
+            src={bannerImage}
             alt={product.name}
             style={{
               position: "absolute",
@@ -517,13 +524,13 @@ export default function ProductDetailSections({
         >
           <div style={{ maxWidth: 560 }}>
             <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.14em", color: "#51463f", textTransform: "uppercase", marginBottom: 12 }}>
-              CLASPO BLOG &nbsp;/&nbsp; {product.name}
+              {bannerEyebrow}
             </div>
             <h2 style={{ fontSize: "clamp(30px, 3.2vw, 50px)", fontWeight: 800, lineHeight: 1.06, letterSpacing: "-0.04em", color: "#211c1d", margin: "0 0 26px" }}>
-              {editorial?.blogHeadline || `Get more out of your ${product.name}`}
+              {bannerHeadline}
             </h2>
             <Link
-              href="/blog"
+              href={bannerCtaHref}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -537,7 +544,7 @@ export default function ProductDetailSections({
                 textDecoration: "none",
               }}
             >
-              Read the guide &nbsp;&rarr;
+              {bannerCtaLabel} &nbsp;&rarr;
             </Link>
           </div>
         </div>

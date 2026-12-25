@@ -12,16 +12,20 @@ import type {
   ProductHowToStep,
   ProductColorVariant,
   ProductPackOption,
+  ProductEditorialBanner,
+  ProductSocialReel,
 } from "@/lib/sheets"
 import { calculatePackPricing } from "@/lib/pricing"
 import { usePmNotification } from "./PmPopupNotification"
+import ProductMerchandisingSection from "./ProductMerchandisingSection"
 
 interface ProductFormProps {
   initialData?: Product
   isEdit?: boolean
+  allProducts?: Pick<Product, "productId" | "id" | "name">[]
 }
 
-export default function ProductForm({ initialData, isEdit = false }: ProductFormProps) {
+export default function ProductForm({ initialData, isEdit = false, allProducts = [] }: ProductFormProps) {
   const router = useRouter()
   const notify = usePmNotification()
 
@@ -58,6 +62,15 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
     : Math.max(0, isNaN(parsedActiveStock) ? 0 : parsedActiveStock)
   const [status, setStatus] = useState<"Active" | "Inactive">(
     initialData?.status === "Inactive" ? "Inactive" : "Active"
+  )
+  const [editorialBanner, setEditorialBanner] = useState<ProductEditorialBanner>(
+    initialData?.editorialBanner ?? {}
+  )
+  const [socialReels, setSocialReels] = useState<ProductSocialReel[]>(
+    Array.isArray(initialData?.socialReels) ? initialData.socialReels : []
+  )
+  const [relatedProductIds, setRelatedProductIds] = useState<string[]>(
+    Array.isArray(initialData?.relatedProductIds) ? initialData.relatedProductIds : []
   )
 
   // Delhivery Shipping Dimensions & Weight State
@@ -1182,6 +1195,12 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
         additionalVideos: videos,
         reviews,
         howToUse: howToUse.map((s, idx) => ({ ...s, stepNumber: idx + 1 })),
+        editorialBanner:
+          editorialBanner.imageUrl || editorialBanner.headline || editorialBanner.eyebrow || editorialBanner.ctaLabel || editorialBanner.ctaHref
+            ? editorialBanner
+            : null,
+        socialReels: socialReels.filter((r) => r.preview.trim() && r.video.trim()),
+        relatedProductIds: relatedProductIds.filter(Boolean).slice(0, 3),
         colors,
         packOptions,
         length: parsedLength,
@@ -2762,6 +2781,17 @@ export default function ProductForm({ initialData, isEdit = false }: ProductForm
                 </div>
               )}
             </div>
+
+            <ProductMerchandisingSection
+              currentProductId={initialData?.productId || initialData?.id || productId}
+              allProducts={allProducts}
+              banner={editorialBanner}
+              setBanner={setEditorialBanner}
+              reels={socialReels}
+              setReels={setSocialReels}
+              relatedIds={relatedProductIds}
+              setRelatedIds={setRelatedProductIds}
+            />
 
             {/* ── Final Submit Card ── */}
             <div

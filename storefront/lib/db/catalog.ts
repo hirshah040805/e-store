@@ -161,6 +161,18 @@ function mapProduct(p: FullProduct): Product {
     discountAmount: p.discountAmount != null ? Number(p.discountAmount) : undefined,
     taxableValue: p.taxableValue != null ? Number(p.taxableValue) : undefined,
     gstAmount: p.gstAmount != null ? Number(p.gstAmount) : undefined,
+    editorialBanner: (() => {
+      if (!p.bannerJson) return null
+      try { return JSON.parse(p.bannerJson) } catch { return null }
+    })(),
+    socialReels: (() => {
+      if (!p.socialReelsJson) return undefined
+      try { const parsed = JSON.parse(p.socialReelsJson); return Array.isArray(parsed) ? parsed : undefined } catch { return undefined }
+    })(),
+    relatedProductIds: (() => {
+      if (!p.relatedProductIdsJson) return undefined
+      try { const parsed = JSON.parse(p.relatedProductIdsJson); return Array.isArray(parsed) ? parsed : undefined } catch { return undefined }
+    })(),
   }
 }
 
@@ -552,6 +564,15 @@ export async function updateProductById(
               : {}),
             ...(updates.primaryVideo !== undefined ? { primaryVideo: updates.primaryVideo } : {}),
             ...(updates.status !== undefined ? { status: updates.status } : {}),
+            ...(updates.editorialBanner !== undefined
+              ? { bannerJson: updates.editorialBanner ? JSON.stringify(updates.editorialBanner) : "" }
+              : {}),
+            ...(updates.socialReels !== undefined
+              ? { socialReelsJson: Array.isArray(updates.socialReels) && updates.socialReels.length > 0 ? JSON.stringify(updates.socialReels) : "" }
+              : {}),
+            ...(updates.relatedProductIds !== undefined
+              ? { relatedProductIdsJson: Array.isArray(updates.relatedProductIds) && updates.relatedProductIds.length > 0 ? JSON.stringify(updates.relatedProductIds) : "" }
+              : {}),
             ...(updates.length !== undefined ? { length: toDecimal(updates.length) } : {}),
             ...(updates.width !== undefined ? { width: toDecimal(updates.width) } : {}),
             ...(updates.height !== undefined ? { height: toDecimal(updates.height) } : {}),

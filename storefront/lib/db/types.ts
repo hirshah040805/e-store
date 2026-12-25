@@ -306,6 +306,21 @@ export interface ProductPackOption {
   weightUnit?: "g" | "kg" | null
 }
 
+export interface ProductEditorialBanner {
+  imageUrl?: string
+  eyebrow?: string
+  headline?: string
+  ctaLabel?: string
+  ctaHref?: string
+}
+
+export interface ProductSocialReel {
+  preview: string
+  video: string
+  poster?: string
+  label?: string
+}
+
 export interface Product {
   rowIndex?: number
   id: string
@@ -333,6 +348,9 @@ export interface Product {
   howToUse?: ProductHowToStep[]
   colors?: ProductColorVariant[]
   packOptions?: ProductPackOption[]
+  editorialBanner?: ProductEditorialBanner | null
+  socialReels?: ProductSocialReel[]
+  relatedProductIds?: string[]
   averageRating?: number
   reviewCount?: number
   status?: "Active" | "Inactive" | string

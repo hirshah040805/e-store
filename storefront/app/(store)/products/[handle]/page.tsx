@@ -51,13 +51,26 @@ export default async function ProductDetailPage({ params }: PageProps) {
   }
 
   const allProducts = await getProducts().catch(() => [])
-  const relatedProducts = allProducts
-    .filter((p) => p.status !== "Inactive" && (p.productId || p.id) !== (product.productId || product.id))
+  const currentPid = product.productId || product.id
+  const activeOthers = allProducts.filter(
+    (p) => p.status !== "Inactive" && (p.productId || p.id) !== currentPid
+  )
+  const preferredIds = Array.isArray(product.relatedProductIds) ? product.relatedProductIds : []
+  const picked: typeof activeOthers = []
+  for (const rid of preferredIds) {
+    const found = activeOthers.find((p) => (p.productId || p.id) === rid || p.id === rid)
+    if (found && !picked.some((x) => (x.productId || x.id) === (found.productId || found.id))) {
+      picked.push(found)
+    }
+  }
+  const remaining = activeOthers
+    .filter((p) => !picked.some((x) => (x.productId || x.id) === (p.productId || p.id)))
     .sort((a, b) => {
       const aSame = a.category === product.category ? 0 : 1
       const bSame = b.category === product.category ? 0 : 1
       return aSame - bSame
     })
+  const relatedProducts = [...picked, ...remaining]
     .slice(0, 3)
     .map(({ activeStock: _ra, colors: _rc, ...rRest }) => rRest)
 
