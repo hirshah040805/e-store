@@ -138,9 +138,6 @@ export default function Header() {
               <span>Shop</span>
             </button>
 
-            <Link href="/contact" className="claspo-ref-nav-link">
-              Contact Us
-            </Link>
             <Link href="/blog" className="claspo-ref-nav-link">
               Blog
             </Link>
