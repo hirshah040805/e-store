@@ -53,12 +53,25 @@ const REF_SHORTCUTS = [
 export default function CategoryShowcase({ products = [], items }: CategoryShowcaseProps) {
   const shortcuts = useMemo(() => {
     if (items !== undefined) {
-      return items.map((item) => ({
-        id: item.id,
-        label: item.label,
-        href: item.href || "/products",
-        img: item.imageUrl,
-      }))
+      return items.map((item) => {
+        let safeHref = item.href || "/products"
+        if (safeHref.startsWith("/products/") && products.length > 0) {
+          const slugOrId = decodeURIComponent(safeHref.slice("/products/".length).split(/[?#]/)[0] || "")
+          const exists = products.some(
+            (p) =>
+              p &&
+              p.status !== "Inactive" &&
+              (p.slug === slugOrId || p.handle === slugOrId || p.id === slugOrId || p.productId === slugOrId)
+          )
+          if (!exists) safeHref = "/products"
+        }
+        return {
+          id: item.id,
+          label: item.label,
+          href: safeHref,
+          img: item.imageUrl,
+        }
+      })
     }
 
     return REF_SHORTCUTS.map((ref) => {
@@ -101,107 +114,6 @@ export default function CategoryShowcase({ products = [], items }: CategoryShowc
           ))}
         </div>
       </div>
-
-      <style jsx>{`
-        .ref-shortcuts {
-          background: #ffffff;
-          padding: 32px max(4.8%, calc((100vw - 1550px) / 2)) 35px;
-        }
-        .ref-shortcuts-inner {
-          width: 100%;
-        }
-        .ref-shortcuts-title {
-          text-align: center;
-          font-size: clamp(22px, 2.8vw, 30px);
-          font-weight: 800;
-          letter-spacing: -0.02em;
-          color: #211c1d;
-          margin: 0;
-        }
-        .ref-visual-row {
-          max-width: 1160px;
-          margin: 24px auto 0;
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          gap: 14px;
-        }
-        .ref-visual-item {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: flex-start;
-          gap: 12px;
-          width: clamp(96px, 10vw, 164px);
-          text-align: center;
-          text-decoration: none;
-          color: #211c1d;
-        }
-        .ref-visual-circle {
-          position: relative;
-          width: 100%;
-          aspect-ratio: 1 / 1;
-          flex-shrink: 0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 50%;
-          padding: 4px;
-          border: 1px solid #e9dcd4;
-          background: #ffffff;
-          overflow: hidden;
-          box-sizing: border-box;
-          transition: transform 0.25s ease, border-color 0.25s ease;
-        }
-        .ref-visual-item:hover .ref-visual-circle {
-          transform: translateY(-4px);
-          border-color: #e11024;
-        }
-        .ref-visual-img {
-          width: 100%;
-          height: 100%;
-          border-radius: 50%;
-          object-fit: cover;
-          object-position: center;
-          display: block;
-        }
-        .ref-visual-label {
-          display: block;
-          width: 100%;
-          text-align: center;
-          font-size: 16px;
-          font-weight: 700;
-          color: #211c1d;
-          line-height: 1.25;
-          overflow-wrap: break-word;
-        }
-        @media (max-width: 850px) {
-          .ref-shortcuts {
-            padding: 23px 4% 26px;
-          }
-          .ref-visual-row {
-            margin: 16px auto 0;
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px 5px;
-            align-items: start;
-            justify-items: center;
-          }
-          .ref-visual-item {
-            width: min(25vw, 118px);
-            gap: 8px;
-          }
-          .ref-visual-circle {
-            width: 100%;
-            aspect-ratio: 1 / 1;
-            padding: 3px;
-          }
-          .ref-visual-label {
-            width: 100%;
-            font-size: 13px;
-          }
-        }
-      `}</style>
     </section>
   )
 }

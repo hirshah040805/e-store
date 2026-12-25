@@ -122,16 +122,6 @@ export default function ProductCardManageClient({
     })
   }
 
-  const updateOrder = (productId: string, value: number) => {
-    setSuccessMsg("")
-    setErrorMsg("")
-    setSelectedMap((prev) => {
-      if (!(productId in prev)) return prev
-      const clamped = Math.max(1, Math.min(MAX_SELECTED, Math.floor(value) || 1))
-      return { ...prev, [productId]: clamped }
-    })
-  }
-
   const handleSave = async () => {
     setErrorMsg("")
     setSuccessMsg("")
@@ -290,7 +280,6 @@ export default function ProductCardManageClient({
                     <th style={{ width: 64 }}>Image</th>
                     <th>Product Name &amp; ID</th>
                     <th>Price</th>
-                    <th>Display Order</th>
                     <th>Selection Status</th>
                   </tr>
                 </thead>
@@ -332,22 +321,6 @@ export default function ProductCardManageClient({
                         </td>
                         <td style={{ fontWeight: 700 }}>
                           {formatPrice(p.discountPrice ?? p.price)}
-                        </td>
-                        <td>
-                          {isSelected ? (
-                            <input
-                              type="number"
-                              min={1}
-                              max={6}
-                              aria-label={`Display order for ${p.productName}`}
-                              value={selectedMap[p.productId]}
-                              onChange={(e) => updateOrder(p.productId, Number(e.target.value))}
-                              className="pm-input"
-                              style={{ width: 84, height: 34, padding: "4px 8px" }}
-                            />
-                          ) : (
-                            <span style={{ color: "#9ca3af" }}>—</span>
-                          )}
                         </td>
                         <td>
                           <span
@@ -411,20 +384,8 @@ export default function ProductCardManageClient({
                     {isSelected && (
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 10, paddingTop: 8, borderTop: "1px solid #f3f4f6" }}>
                         <span style={{ fontSize: 12.5, fontWeight: 700, color: "#065f46" }}>
-                          Selected (Pos {selectedMap[p.productId]})
+                          Selected (Position {selectedMap[p.productId]})
                         </span>
-                        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 700 }}>
-                          Position (1–6):
-                          <input
-                            type="number"
-                            min={1}
-                            max={6}
-                            value={selectedMap[p.productId]}
-                            onChange={(e) => updateOrder(p.productId, Number(e.target.value))}
-                            className="pm-input"
-                            style={{ width: 72, height: 32, padding: "4px 8px" }}
-                          />
-                        </label>
                       </div>
                     )}
                   </div>

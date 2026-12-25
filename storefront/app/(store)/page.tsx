@@ -65,7 +65,7 @@ export default async function HomePage() {
     : null
 
   return (
-    <div style={{ paddingTop: 76 }}>
+    <div className="claspo-home-offset">
       <MaintenanceNotice />
 
       {/* 1. Full-Width Hero Carousel */}

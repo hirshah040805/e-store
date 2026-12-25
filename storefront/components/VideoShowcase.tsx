@@ -27,15 +27,28 @@ export default function VideoShowcase({ products = [], items }: VideoShowcasePro
 
   const displayItems: ActionCardItem[] = useMemo(() => {
     if (items !== undefined) {
-      return items.map((item) => ({
-        id: item.id,
-        title: item.title,
-        caption: item.caption || "",
-        mediaType: item.mediaType,
-        mediaUrl: item.mediaUrl,
-        posterUrl: item.posterUrl || "",
-        productHref: item.productHref || "/products",
-      }))
+      return items.map((item) => {
+        let safeHref = item.productHref || "/products"
+        if (safeHref.startsWith("/products/") && products.length > 0) {
+          const slugOrId = decodeURIComponent(safeHref.slice("/products/".length).split(/[?#]/)[0] || "")
+          const exists = products.some(
+            (p) =>
+              p &&
+              p.status !== "Inactive" &&
+              (p.slug === slugOrId || p.handle === slugOrId || p.id === slugOrId || p.productId === slugOrId)
+          )
+          if (!exists) safeHref = "/products"
+        }
+        return {
+          id: item.id,
+          title: item.title,
+          caption: item.caption || "",
+          mediaType: item.mediaType,
+          mediaUrl: item.mediaUrl,
+          posterUrl: item.posterUrl || "",
+          productHref: safeHref,
+        }
+      })
     }
 
     return products

@@ -1,4 +1,36 @@
 import { prisma } from "@/lib/prisma"
+import {
+  getLowestAvailablePosition,
+  MAX_HOMEPAGE_ITEMS,
+  validateSelectionEntries,
+} from "@/lib/selection-positions"
+
+export async function validateProductRedirectHref(rawHref: string): Promise<string | null> {
+  const trimmed = rawHref.trim()
+  if (trimmed === "/products") return "/products"
+  if (!trimmed.startsWith("/products/")) return null
+
+  const slugOrIdRaw = trimmed.slice("/products/".length).split(/[?#]/)[0]
+  if (!slugOrIdRaw) return null
+
+  let slugOrId = slugOrIdRaw
+  try {
+    slugOrId = decodeURIComponent(slugOrIdRaw)
+  } catch {
+    return null
+  }
+
+  const product = await prisma.product.findFirst({
+    where: {
+      status: "Active",
+      OR: [{ slug: slugOrId }, { productId: slugOrId }],
+    },
+    select: { productId: true, slug: true },
+  })
+  if (!product) return null
+
+  return `/products/${encodeURIComponent(product.slug || product.productId)}`
+}
 
 export async function isCloudinaryAssetReferenced(
   publicId: string,
@@ -8,7 +40,7 @@ export async function isCloudinaryAssetReferenced(
   const u = url.trim()
   if (!pid) return true
 
-  const [banners, shopBy, inAction, products, pImages, pVideos, blogs, coupons] =
+  const [banners, shopBy, inAction, products, pImages, pVideos, blogs, coupons, headerConfigs] =
     await Promise.all([
       prisma.heroBannerConfig.count({
         where: { OR: [{ imagePublicId: pid }, ...(u ? [{ imageUrl: u }] : [])] },
@@ -34,9 +66,12 @@ export async function isCloudinaryAssetReferenced(
       prisma.coupon.count({
         where: { bannerImagePublicId: pid },
       }),
+      prisma.headerConfig.count({
+        where: { OR: [{ mediaPublicId: pid }, ...(u ? [{ mediaUrl: u }] : [])] },
+      }),
     ])
 
-  return banners + shopBy + inAction + products + pImages + pVideos + blogs + coupons > 0
+  return banners + shopBy + inAction + products + pImages + pVideos + blogs + coupons + headerConfigs > 0
 }
 
 /* ── 1. Shop by Products ─────────────────────────────────────────────────── */
@@ -84,6 +119,7 @@ export async function getActiveShopByProducts(): Promise<ShopByProductData[]> {
     const rows = await prisma.shopByProductItem.findMany({
       where: { isActive: true },
       orderBy: [{ displayOrder: "asc" }, { updatedAt: "desc" }],
+      take: MAX_HOMEPAGE_ITEMS,
     })
     return rows.map(mapShopByRow)
   } catch {
@@ -98,8 +134,41 @@ export async function listShopByProducts(): Promise<ShopByProductData[]> {
   return rows.map(mapShopByRow)
 }
 
+async function resolveActiveShopByOrder(
+  requestedOrder: number,
+  excludeId?: string
+): Promise<number> {
+  const activeRows = await prisma.shopByProductItem.findMany({
+    where: { isActive: true, ...(excludeId ? { id: { not: excludeId } } : {}) },
+    select: { id: true, displayOrder: true },
+  })
+  if (activeRows.length >= MAX_HOMEPAGE_ITEMS) {
+    throw new Error("You can select a maximum of 6 active items for the homepage.")
+  }
+  const map: Record<string, number> = {}
+  for (const r of activeRows) map[r.id] = r.displayOrder
+  const used = new Set(Object.values(map))
+  if (
+    Number.isInteger(requestedOrder) &&
+    requestedOrder >= 1 &&
+    requestedOrder <= MAX_HOMEPAGE_ITEMS &&
+    !used.has(requestedOrder)
+  ) {
+    return requestedOrder
+  }
+  const next = getLowestAvailablePosition(map)
+  if (next === null) {
+    throw new Error("You can select a maximum of 6 active items for the homepage.")
+  }
+  return next
+}
+
 export async function createShopByProduct(input: ShopByProductInput): Promise<ShopByProductData> {
-  const saved = await prisma.shopByProductItem.create({ data: { ...input } })
+  const data = { ...input }
+  if (data.isActive) {
+    data.displayOrder = await resolveActiveShopByOrder(data.displayOrder)
+  }
+  const saved = await prisma.shopByProductItem.create({ data })
   return mapShopByRow(saved)
 }
 
@@ -109,7 +178,11 @@ export async function updateShopByProduct(
 ): Promise<ShopByProductData | null> {
   const existing = await prisma.shopByProductItem.findUnique({ where: { id } })
   if (!existing) return null
-  const saved = await prisma.shopByProductItem.update({ where: { id }, data: { ...input } })
+  const data = { ...input }
+  if (data.isActive) {
+    data.displayOrder = await resolveActiveShopByOrder(data.displayOrder, id)
+  }
+  const saved = await prisma.shopByProductItem.update({ where: { id }, data })
   return mapShopByRow(saved)
 }
 
@@ -119,8 +192,37 @@ export async function setShopByProductStatus(
 ): Promise<ShopByProductData | null> {
   const existing = await prisma.shopByProductItem.findUnique({ where: { id } })
   if (!existing) return null
-  const saved = await prisma.shopByProductItem.update({ where: { id }, data: { isActive } })
+  const displayOrder = isActive
+    ? await resolveActiveShopByOrder(existing.displayOrder, id)
+    : existing.displayOrder
+  const saved = await prisma.shopByProductItem.update({
+    where: { id },
+    data: { isActive, displayOrder },
+  })
   return mapShopByRow(saved)
+}
+
+export async function saveShopByProductSelection(
+  entries: Array<{ id: string; displayOrder: number }>
+): Promise<ShopByProductData[]> {
+  const validationError = validateSelectionEntries(entries)
+  if (validationError) throw new Error(validationError)
+
+  const selectedIds = entries.map((e) => e.id.trim())
+  await prisma.$transaction(async (tx) => {
+    await tx.shopByProductItem.updateMany({
+      where: selectedIds.length > 0 ? { id: { notIn: selectedIds } } : {},
+      data: { isActive: false },
+    })
+    for (const entry of entries) {
+      await tx.shopByProductItem.update({
+        where: { id: entry.id.trim() },
+        data: { isActive: true, displayOrder: entry.displayOrder },
+      })
+    }
+  })
+
+  return listShopByProducts()
 }
 
 export async function deleteShopByProduct(id: string): Promise<{
@@ -438,6 +540,7 @@ export async function getActiveClaspoInAction(): Promise<ClaspoInActionData[]> {
     const rows = await prisma.claspoInActionItem.findMany({
       where: { isActive: true },
       orderBy: [{ displayOrder: "asc" }, { updatedAt: "desc" }],
+      take: MAX_HOMEPAGE_ITEMS,
     })
     return rows.map(mapActionRow)
   } catch {
@@ -452,19 +555,69 @@ export async function listClaspoInAction(): Promise<ClaspoInActionData[]> {
   return rows.map(mapActionRow)
 }
 
+async function resolveActiveActionOrder(
+  requestedOrder: number,
+  excludeId?: string
+): Promise<number> {
+  const activeRows = await prisma.claspoInActionItem.findMany({
+    where: { isActive: true, ...(excludeId ? { id: { not: excludeId } } : {}) },
+    select: { id: true, displayOrder: true },
+  })
+  if (activeRows.length >= MAX_HOMEPAGE_ITEMS) {
+    throw new Error("You can select a maximum of 6 active items for the homepage.")
+  }
+  const map: Record<string, number> = {}
+  for (const r of activeRows) map[r.id] = r.displayOrder
+  const used = new Set(Object.values(map))
+  if (
+    Number.isInteger(requestedOrder) &&
+    requestedOrder >= 1 &&
+    requestedOrder <= MAX_HOMEPAGE_ITEMS &&
+    !used.has(requestedOrder)
+  ) {
+    return requestedOrder
+  }
+  const next = getLowestAvailablePosition(map)
+  if (next === null) {
+    throw new Error("You can select a maximum of 6 active items for the homepage.")
+  }
+  return next
+}
+
 export async function createClaspoInAction(input: ClaspoInActionInput): Promise<ClaspoInActionData> {
-  const saved = await prisma.claspoInActionItem.create({ data: { ...input } })
+  const data = { ...input }
+  if (data.isActive) {
+    data.displayOrder = await resolveActiveActionOrder(data.displayOrder)
+  }
+  const saved = await prisma.claspoInActionItem.create({ data })
   return mapActionRow(saved)
 }
 
 export async function updateClaspoInAction(
   id: string,
   input: ClaspoInActionInput
-): Promise<ClaspoInActionData | null> {
+): Promise<{
+  item: ClaspoInActionData | null
+  replacedPublicId: string | null
+  replacedMediaType: "image" | "video"
+}> {
   const existing = await prisma.claspoInActionItem.findUnique({ where: { id } })
-  if (!existing) return null
-  const saved = await prisma.claspoInActionItem.update({ where: { id }, data: { ...input } })
-  return mapActionRow(saved)
+  if (!existing) return { item: null, replacedPublicId: null, replacedMediaType: "video" }
+  const data = { ...input }
+  if (data.isActive) {
+    data.displayOrder = await resolveActiveActionOrder(data.displayOrder, id)
+  }
+  const saved = await prisma.claspoInActionItem.update({ where: { id }, data })
+
+  const oldPid = existing.mediaPublicId.trim()
+  const oldType = existing.mediaType === "image" ? "image" : "video"
+  let replacedPublicId: string | null = null
+  if (oldPid && oldPid !== (data.mediaPublicId || "").trim()) {
+    const stillUsed = await isCloudinaryAssetReferenced(oldPid, existing.mediaUrl)
+    if (!stillUsed) replacedPublicId = oldPid
+  }
+
+  return { item: mapActionRow(saved), replacedPublicId, replacedMediaType: oldType }
 }
 
 export async function setClaspoInActionStatus(
@@ -473,8 +626,37 @@ export async function setClaspoInActionStatus(
 ): Promise<ClaspoInActionData | null> {
   const existing = await prisma.claspoInActionItem.findUnique({ where: { id } })
   if (!existing) return null
-  const saved = await prisma.claspoInActionItem.update({ where: { id }, data: { isActive } })
+  const displayOrder = isActive
+    ? await resolveActiveActionOrder(existing.displayOrder, id)
+    : existing.displayOrder
+  const saved = await prisma.claspoInActionItem.update({
+    where: { id },
+    data: { isActive, displayOrder },
+  })
   return mapActionRow(saved)
+}
+
+export async function saveClaspoInActionSelection(
+  entries: Array<{ id: string; displayOrder: number }>
+): Promise<ClaspoInActionData[]> {
+  const validationError = validateSelectionEntries(entries)
+  if (validationError) throw new Error(validationError)
+
+  const selectedIds = entries.map((e) => e.id.trim())
+  await prisma.$transaction(async (tx) => {
+    await tx.claspoInActionItem.updateMany({
+      where: selectedIds.length > 0 ? { id: { notIn: selectedIds } } : {},
+      data: { isActive: false },
+    })
+    for (const entry of entries) {
+      await tx.claspoInActionItem.update({
+        where: { id: entry.id.trim() },
+        data: { isActive: true, displayOrder: entry.displayOrder },
+      })
+    }
+  })
+
+  return listClaspoInAction()
 }
 
 export async function deleteClaspoInAction(id: string): Promise<{

@@ -8,8 +8,10 @@ import {
   createShopByProduct,
   deleteShopByProduct,
   listShopByProducts,
+  saveShopByProductSelection,
   setShopByProductStatus,
   updateShopByProduct,
+  validateProductRedirectHref,
 } from "@/lib/db/manage-sections"
 
 function sanitizeText(raw: string): string {
@@ -74,7 +76,11 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 })
     }
-    const item = await createShopByProduct(parsed.data)
+    const normalizedHref = await validateProductRedirectHref(parsed.data.href)
+    if (!normalizedHref) {
+      return NextResponse.json({ error: "Please select a valid product or Product Page." }, { status: 400 })
+    }
+    const item = await createShopByProduct({ ...parsed.data, href: normalizedHref })
     revalidatePath("/")
     return NextResponse.json({ success: true, item }, { status: 201 })
   } catch (err) {
@@ -93,7 +99,11 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 })
     }
     const { id, ...data } = parsed.data
-    const item = await updateShopByProduct(id, data)
+    const normalizedHref = await validateProductRedirectHref(data.href)
+    if (!normalizedHref) {
+      return NextResponse.json({ error: "Please select a valid product or Product Page." }, { status: 400 })
+    }
+    const item = await updateShopByProduct(id, { ...data, href: normalizedHref })
     if (!item) return NextResponse.json({ error: "Entry not found" }, { status: 404 })
     revalidatePath("/")
     return NextResponse.json({ success: true, item })
@@ -103,12 +113,36 @@ export async function PUT(request: Request) {
   }
 }
 
+const batchSelectionSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(100),
+        displayOrder: z.coerce.number().int().min(1).max(6),
+      })
+    )
+    .max(6, "You can select a maximum of 6 items for the homepage.")
+    .refine((arr) => new Set(arr.map((i) => i.id)).size === arr.length, "Duplicate selections are not allowed.")
+    .refine((arr) => new Set(arr.map((i) => i.displayOrder)).size === arr.length, "Each selected item must have a unique display position."),
+})
+
 export async function PATCH(request: Request) {
   if (!(await requirePM())) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 401 })
   }
   try {
-    const parsed = statusSchema.safeParse(await request.json())
+    const body = await request.json()
+    if (Array.isArray(body?.items)) {
+      const parsed = batchSelectionSchema.safeParse(body)
+      if (!parsed.success) {
+        return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid selection" }, { status: 400 })
+      }
+      const items = await saveShopByProductSelection(parsed.data.items)
+      revalidatePath("/")
+      return NextResponse.json({ success: true, items })
+    }
+
+    const parsed = statusSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid status" }, { status: 400 })
     }
@@ -117,6 +151,10 @@ export async function PATCH(request: Request) {
     revalidatePath("/")
     return NextResponse.json({ success: true, item })
   } catch (err) {
+    const msg = err instanceof Error ? err.message : ""
+    if (msg.includes("maximum of 6") || msg.includes("unique display position") || msg.includes("between 1 and 6")) {
+      return NextResponse.json({ error: msg }, { status: 400 })
+    }
     console.error("[ShopByProducts PATCH Error]", err)
     return NextResponse.json({ error: "Failed to update status" }, { status: 500 })
   }

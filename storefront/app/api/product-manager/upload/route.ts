@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { getProductManagerSession } from "@/lib/pm-auth"
 import { uploadProductMedia } from "@/lib/cloudinary"
 
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"]
 const ALLOWED_VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"]
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024 // 10MB
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const ext = (file.name || "").split(".").pop()?.toLowerCase() || ""
     const isImage =
       ALLOWED_IMAGE_TYPES.includes(mimeType) ||
-      (!mimeType && ["jpg", "jpeg", "png", "webp"].includes(ext))
+      (!mimeType && ["jpg", "jpeg", "png", "webp", "gif"].includes(ext))
     const isVideo =
       ALLOWED_VIDEO_TYPES.includes(mimeType) ||
       (["mp4", "mov", "webm"].includes(ext) && (!mimeType || mimeType === "application/octet-stream"))

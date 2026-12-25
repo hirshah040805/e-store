@@ -784,6 +784,7 @@ model HeroBannerConfig {
   ctaTextColor  String   @default("#ffffff")
   ctaBgColor    String   @default("#d40027")
   ctaHref       String   @default("/products")
+  textAlign     String   @default("left")
   position      String   @default("hero")
   displayOrder  Int      @default(0)
   isActive      Boolean  @default(true)
@@ -837,4 +838,13 @@ model ClaspoInActionItem {
   updatedAt     DateTime @updatedAt
 
   @@index([isActive, displayOrder])
+}
+
+model HeaderConfig {
+  id            String   @id @default("default")
+  mediaType     String   @default("none")
+  mediaUrl      String   @default("")
+  mediaPublicId String   @default("")
+  textColor     String   @default("#ffffff")
+  updatedAt     DateTime @updatedAt
 }

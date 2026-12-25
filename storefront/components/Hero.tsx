@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import Image from "next/image"
 import { useState, useEffect } from "react"
 import { formatBannerValidityRange } from "@/lib/coupons"
 import { DEFAULT_HERO_BANNER, type HeroBannerData } from "@/lib/db/hero-banner"
@@ -29,6 +28,7 @@ export interface HeroProductItem {
 
 export default function Hero({
   activeCoupon = null,
+  products = [],
   heroBanners = [],
 }: {
   activeCoupon?: ActiveHeroCoupon | null
@@ -100,8 +100,23 @@ export default function Hero({
     line4Color: activeBanner.line4Color || "#51463f",
     ctaTextColor: activeBanner.ctaTextColor || "#ffffff",
     ctaBgColor: activeBanner.ctaBgColor || "#d40027",
+    textAlign: activeBanner.textAlign === "right" ? ("right" as const) : ("left" as const),
   }
-  const currentProductHref = activeBanner.ctaHref || "/products"
+  const isRightAligned = !showingCouponSlide && current.textAlign === "right"
+  const rawHref = activeBanner.ctaHref || "/products"
+  let currentProductHref = rawHref
+  if (rawHref.startsWith("/products/") && products.length > 0) {
+    const slugOrId = decodeURIComponent(rawHref.slice("/products/".length).split(/[?#]/)[0] || "")
+    const exists = products.some(
+      (p) =>
+        p &&
+        p.status !== "Inactive" &&
+        (p.slug === slugOrId || p.handle === slugOrId || p.id === slugOrId || p.productId === slugOrId)
+    )
+    if (!exists) {
+      currentProductHref = "/products"
+    }
+  }
 
   const handleCopyCoupon = () => {
     if (!liveCoupon?.couponCode) return
@@ -117,161 +132,181 @@ export default function Hero({
       style={{
         position: "relative",
         width: "100%",
-        minHeight: "clamp(380px, 42vw, 520px)",
-        background: showingCouponSlide ? "#211c1d" : current.bg,
+        containerType: "inline-size",
+        background: showingCouponSlide ? "#211c1d" : "transparent",
         overflow: "hidden",
-        display: "flex",
-        alignItems: "center",
-        transition: "background 0.4s ease",
       }}
     >
-      {/* Full-bleed background visual */}
-      <Image
+      {/* Full-width responsive poster preserving natural aspect ratio */}
+      <img
         key={showingCouponSlide && liveCoupon ? liveCoupon.bannerImageUrl : current.img}
         src={showingCouponSlide && liveCoupon ? liveCoupon.bannerImageUrl : current.img}
         alt={showingCouponSlide && liveCoupon ? `Save ${liveCoupon.discountPercentage}%` : `${current.line1} ${current.line2}`}
-        fill
-        priority
-        unoptimized
-        sizes="100vw"
+        loading="eager"
+        decoding="async"
         style={{
-          objectFit: "cover",
-          objectPosition: "right center",
+          width: "100%",
+          height: "auto",
+          display: "block",
           opacity: showingCouponSlide ? 0.6 : 1,
         }}
       />
 
-      {/* Editorial left-to-right gradient wash matching reference hero */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: showingCouponSlide
-            ? "linear-gradient(90deg, rgba(33, 28, 29, 0.92) 0%, rgba(33, 28, 29, 0.65) 55%, rgba(33, 28, 29, 0.25) 100%)"
-            : `linear-gradient(90deg, ${current.bg} 0%, ${current.bg}dc 36%, transparent 68%)`,
-          zIndex: 1,
-        }}
-      />
+      {showingCouponSlide && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "linear-gradient(90deg, rgba(33, 28, 29, 0.92) 0%, rgba(33, 28, 29, 0.65) 55%, rgba(33, 28, 29, 0.25) 100%)",
+            zIndex: 1,
+          }}
+        />
+      )}
 
       {/* Unified Content Container */}
       <div
-        className="W"
         style={{
-          position: "relative",
+          position: "absolute",
+          inset: 0,
           zIndex: 2,
-          width: "100%",
-          paddingTop: "clamp(40px, 5vw, 68px)",
-          paddingBottom: "clamp(54px, 6vw, 76px)",
+          display: "flex",
+          alignItems: "center",
         }}
       >
-        <div style={{ maxWidth: 620 }}>
-          {(showingCouponSlide || current.eyebrow) && (
-            <div
-              style={{
-                fontSize: 13,
-                fontWeight: 700,
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
-                color: showingCouponSlide ? "#ff99a3" : current.line1Color,
-                marginBottom: 12,
-              }}
-            >
-              {showingCouponSlide && liveCoupon
-                ? `Special Offer • ${liveCoupon.discountPercentage}% Off`
-                : current.eyebrow}
-            </div>
-          )}
-
-          <h1
+        <div
+          className="W"
+          style={{
+            width: "100%",
+            paddingTop: "clamp(12px, 3cqi, 48px)",
+            paddingBottom: "clamp(20px, 3.8cqi, 56px)",
+          }}
+        >
+          <div
             style={{
-              fontSize: "clamp(34px, 5vw, 56px)",
-              fontWeight: 800,
-              lineHeight: 1.06,
-              letterSpacing: "-0.03em",
-              color: showingCouponSlide ? "#ffffff" : current.line2Color,
-              marginBottom: 14,
+              maxWidth: "clamp(260px, 46cqi, 620px)",
+              marginLeft: isRightAligned ? "auto" : 0,
+              textAlign: isRightAligned ? "right" : "left",
             }}
           >
-            {showingCouponSlide && liveCoupon ? (
-              <>
-                Save {liveCoupon.discountPercentage}% today.
-                <br />
-                <span style={{ color: "#ff99a3" }}>Limited time offer.</span>
-              </>
-            ) : (
-              <>
-                {current.line1 && <span style={{ color: current.line2Color, display: "block" }}>{current.line1}</span>}
-                {current.line2 && <span style={{ color: current.line3Color, display: "block" }}>{current.line2}</span>}
-              </>
+            {(showingCouponSlide || current.eyebrow) && (
+              <div
+                style={{
+                  fontSize: "clamp(10px, 1cqi, 14px)",
+                  fontWeight: 700,
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase",
+                  color: showingCouponSlide ? "#ff99a3" : current.line1Color,
+                  marginBottom: "clamp(4px, 0.8cqi, 12px)",
+                }}
+              >
+                {showingCouponSlide && liveCoupon
+                  ? `Special Offer • ${liveCoupon.discountPercentage}% Off`
+                  : current.eyebrow}
+              </div>
             )}
-          </h1>
 
-          {(showingCouponSlide || current.subtitle) && (
-            <p
+            <h1
               style={{
-                fontSize: "clamp(15px, 1.6vw, 17px)",
-                lineHeight: 1.6,
-                color: showingCouponSlide ? "rgba(255,255,255,0.88)" : current.line4Color,
-                marginBottom: 26,
-                maxWidth: 480,
+                fontSize: "clamp(18px, 3.8cqi, 54px)",
+                fontWeight: 800,
+                lineHeight: 1.06,
+                letterSpacing: "-0.03em",
+                color: showingCouponSlide ? "#ffffff" : current.line2Color,
+                margin: "0 0 clamp(6px, 1cqi, 14px)",
               }}
             >
-              {showingCouponSlide && liveCoupon
-                ? `Use code ${liveCoupon.couponCode} at checkout • ${formatBannerValidityRange(liveCoupon.validFrom, liveCoupon.validTill)}`
-                : current.subtitle}
-            </p>
-          )}
+              {showingCouponSlide && liveCoupon ? (
+                <>
+                  Save {liveCoupon.discountPercentage}% today.
+                  <br />
+                  <span style={{ color: "#ff99a3" }}>Limited time offer.</span>
+                </>
+              ) : (
+                <>
+                  {current.line1 && <span style={{ color: current.line2Color, display: "block" }}>{current.line1}</span>}
+                  {current.line2 && <span style={{ color: current.line3Color, display: "block" }}>{current.line2}</span>}
+                </>
+              )}
+            </h1>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            {showingCouponSlide && liveCoupon ? (
-              <>
+            {(showingCouponSlide || current.subtitle) && (
+              <p
+                style={{
+                  fontSize: "clamp(11px, 1.25cqi, 17px)",
+                  lineHeight: 1.5,
+                  color: showingCouponSlide ? "rgba(255,255,255,0.88)" : current.line4Color,
+                  marginTop: 0,
+                  marginBottom: "clamp(10px, 1.8cqi, 26px)",
+                  maxWidth: "clamp(220px, 36cqi, 480px)",
+                  marginLeft: isRightAligned ? "auto" : 0,
+                  marginRight: isRightAligned ? 0 : "auto",
+                }}
+              >
+                {showingCouponSlide && liveCoupon
+                  ? `Use code ${liveCoupon.couponCode} at checkout • ${formatBannerValidityRange(liveCoupon.validFrom, liveCoupon.validTill)}`
+                  : current.subtitle}
+              </p>
+            )}
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: isRightAligned ? "flex-end" : "flex-start",
+                gap: "clamp(8px, 0.9cqi, 12px)",
+                flexWrap: "wrap",
+              }}
+            >
+              {showingCouponSlide && liveCoupon ? (
+                <>
+                  <Link
+                    href="/products"
+                    style={{
+                      background: "#d40027",
+                      color: "#ffffff",
+                      padding: "clamp(7px, 0.9cqi, 13px) clamp(14px, 1.9cqi, 26px)",
+                      borderRadius: 6,
+                      fontSize: "clamp(11px, 1.05cqi, 14.5px)",
+                      fontWeight: 700,
+                      boxShadow: "0 2px 6px rgba(96, 34, 6, 0.14)",
+                    }}
+                  >
+                    Shop now
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleCopyCoupon}
+                    style={{
+                      background: "#ffffff",
+                      color: "#211c1d",
+                      padding: "clamp(6px, 0.85cqi, 12px) clamp(12px, 1.5cqi, 20px)",
+                      borderRadius: 6,
+                      fontSize: "clamp(10.5px, 1cqi, 13.5px)",
+                      fontWeight: 800,
+                      fontFamily: "var(--font-mono), monospace",
+                    }}
+                  >
+                    {copiedCode ? "✓ Copied" : `Copy: ${liveCoupon.couponCode}`}
+                  </button>
+                </>
+              ) : (
                 <Link
-                  href="/products"
+                  href={currentProductHref}
                   style={{
-                    background: "#d40027",
-                    color: "#ffffff",
-                    padding: "13px 26px",
+                    background: current.ctaBgColor,
+                    color: current.ctaTextColor,
+                    padding: "clamp(7px, 0.9cqi, 13px) clamp(14px, 2cqi, 28px)",
                     borderRadius: 6,
-                    fontSize: 14.5,
+                    fontSize: "clamp(11px, 1.05cqi, 14.5px)",
                     fontWeight: 700,
                     boxShadow: "0 2px 6px rgba(96, 34, 6, 0.14)",
                   }}
                 >
-                  Shop now
+                  {current.ctaLabel}
                 </Link>
-                <button
-                  type="button"
-                  onClick={handleCopyCoupon}
-                  style={{
-                    background: "#ffffff",
-                    color: "#211c1d",
-                    padding: "12px 20px",
-                    borderRadius: 6,
-                    fontSize: 13.5,
-                    fontWeight: 800,
-                    fontFamily: "var(--font-mono), monospace",
-                  }}
-                >
-                  {copiedCode ? "✓ Copied" : `Copy: ${liveCoupon.couponCode}`}
-                </button>
-              </>
-            ) : (
-              <Link
-                href={currentProductHref}
-                style={{
-                  background: current.ctaBgColor,
-                  color: current.ctaTextColor,
-                  padding: "13px 28px",
-                  borderRadius: 6,
-                  fontSize: 14.5,
-                  fontWeight: 700,
-                  boxShadow: "0 2px 6px rgba(96, 34, 6, 0.14)",
-                }}
-              >
-                {current.ctaLabel}
-              </Link>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -281,12 +316,12 @@ export default function Hero({
         <div
           style={{
             position: "absolute",
-            bottom: 18,
+            bottom: "clamp(8px, 1.2cqi, 18px)",
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 3,
             display: "flex",
-            gap: 8,
+            gap: "clamp(5px, 0.6cqi, 8px)",
           }}
         >
           {Array.from({ length: totalSlides }).map((_, idx) => (
@@ -296,8 +331,8 @@ export default function Hero({
               onClick={() => setActiveSlide(idx)}
               aria-label={`Slide ${idx + 1}`}
               style={{
-                width: activeSlide === idx ? 26 : 8,
-                height: 8,
+                width: activeSlide === idx ? "clamp(18px, 1.8cqi, 26px)" : "clamp(6px, 0.6cqi, 8px)",
+                height: "clamp(6px, 0.6cqi, 8px)",
                 borderRadius: 9999,
                 background: activeSlide === idx ? "#d40027" : "rgba(33, 28, 29, 0.25)",
                 transition: "all 0.25s ease",
@@ -312,11 +347,11 @@ export default function Hero({
         <div
           style={{
             position: "absolute",
-            bottom: 16,
-            right: 24,
+            bottom: "clamp(8px, 1.1cqi, 16px)",
+            right: "clamp(10px, 1.8cqi, 24px)",
             zIndex: 3,
             display: "flex",
-            gap: 8,
+            gap: "clamp(5px, 0.6cqi, 8px)",
           }}
         >
           <button
@@ -324,12 +359,12 @@ export default function Hero({
             onClick={() => setActiveSlide((prev) => (prev - 1 + totalSlides) % totalSlides)}
             aria-label="Previous feature"
             style={{
-              width: 34,
-              height: 34,
+              width: "clamp(24px, 2.4cqi, 34px)",
+              height: "clamp(24px, 2.4cqi, 34px)",
               borderRadius: "50%",
               background: "rgba(255,255,255,0.88)",
               color: "#211c1d",
-              fontSize: 16,
+              fontSize: "clamp(12px, 1.2cqi, 16px)",
               fontWeight: 700,
               boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
             }}
@@ -341,12 +376,12 @@ export default function Hero({
             onClick={() => setActiveSlide((prev) => (prev + 1) % totalSlides)}
             aria-label="Next feature"
             style={{
-              width: 34,
-              height: 34,
+              width: "clamp(24px, 2.4cqi, 34px)",
+              height: "clamp(24px, 2.4cqi, 34px)",
               borderRadius: "50%",
               background: "rgba(255,255,255,0.88)",
               color: "#211c1d",
-              fontSize: 16,
+              fontSize: "clamp(12px, 1.2cqi, 16px)",
               fontWeight: 700,
               boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
             }}
@@ -358,12 +393,12 @@ export default function Hero({
             onClick={() => setPaused((p) => !p)}
             aria-label={paused ? "Play slides" : "Pause slides"}
             style={{
-              width: 34,
-              height: 34,
+              width: "clamp(24px, 2.4cqi, 34px)",
+              height: "clamp(24px, 2.4cqi, 34px)",
               borderRadius: "50%",
               background: "rgba(255,255,255,0.88)",
               color: "#211c1d",
-              fontSize: 11,
+              fontSize: "clamp(9px, 0.85cqi, 11px)",
               fontWeight: 800,
               boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
             }}

@@ -8,8 +8,10 @@ import {
   createClaspoInAction,
   deleteClaspoInAction,
   listClaspoInAction,
+  saveClaspoInActionSelection,
   setClaspoInActionStatus,
   updateClaspoInAction,
+  validateProductRedirectHref,
 } from "@/lib/db/manage-sections"
 
 function sanitizeText(raw: string): string {
@@ -84,7 +86,11 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 })
     }
-    const item = await createClaspoInAction(parsed.data)
+    const normalizedHref = await validateProductRedirectHref(parsed.data.productHref || "/products")
+    if (!normalizedHref) {
+      return NextResponse.json({ error: "Please select a valid product or Product Page." }, { status: 400 })
+    }
+    const item = await createClaspoInAction({ ...parsed.data, productHref: normalizedHref })
     revalidatePath("/")
     return NextResponse.json({ success: true, item }, { status: 201 })
   } catch (err) {
@@ -103,22 +109,57 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 })
     }
     const { id, ...data } = parsed.data
-    const item = await updateClaspoInAction(id, data)
-    if (!item) return NextResponse.json({ error: "Media item not found" }, { status: 404 })
+    const normalizedHref = await validateProductRedirectHref(data.productHref || "/products")
+    if (!normalizedHref) {
+      return NextResponse.json({ error: "Please select a valid product or Product Page." }, { status: 400 })
+    }
+    const res = await updateClaspoInAction(id, { ...data, productHref: normalizedHref })
+    if (!res.item) return NextResponse.json({ error: "Media item not found" }, { status: 404 })
+    if (res.replacedPublicId) {
+      try {
+        await deleteProductMedia(res.replacedPublicId, res.replacedMediaType)
+      } catch (e) {
+        console.warn("[ClaspoInAction PUT Cloudinary Cleanup Warning]", e)
+      }
+    }
     revalidatePath("/")
-    return NextResponse.json({ success: true, item })
+    return NextResponse.json({ success: true, item: res.item })
   } catch (err) {
     console.error("[ClaspoInAction PUT Error]", err)
     return NextResponse.json({ error: "Failed to update media item" }, { status: 500 })
   }
 }
 
+const batchSelectionSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(100),
+        displayOrder: z.coerce.number().int().min(1).max(6),
+      })
+    )
+    .max(6, "You can select a maximum of 6 items for the homepage.")
+    .refine((arr) => new Set(arr.map((i) => i.id)).size === arr.length, "Duplicate selections are not allowed.")
+    .refine((arr) => new Set(arr.map((i) => i.displayOrder)).size === arr.length, "Each selected item must have a unique display position."),
+})
+
 export async function PATCH(request: Request) {
   if (!(await requirePM())) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 401 })
   }
   try {
-    const parsed = statusSchema.safeParse(await request.json())
+    const body = await request.json()
+    if (Array.isArray(body?.items)) {
+      const parsed = batchSelectionSchema.safeParse(body)
+      if (!parsed.success) {
+        return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid selection" }, { status: 400 })
+      }
+      const items = await saveClaspoInActionSelection(parsed.data.items)
+      revalidatePath("/")
+      return NextResponse.json({ success: true, items })
+    }
+
+    const parsed = statusSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid status" }, { status: 400 })
     }
@@ -127,6 +168,10 @@ export async function PATCH(request: Request) {
     revalidatePath("/")
     return NextResponse.json({ success: true, item })
   } catch (err) {
+    const msg = err instanceof Error ? err.message : ""
+    if (msg.includes("maximum of 6") || msg.includes("unique display position") || msg.includes("between 1 and 6")) {
+      return NextResponse.json({ error: msg }, { status: 400 })
+    }
     console.error("[ClaspoInAction PATCH Error]", err)
     return NextResponse.json({ error: "Failed to update status" }, { status: 500 })
   }

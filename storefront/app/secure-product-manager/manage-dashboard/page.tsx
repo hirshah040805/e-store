@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { getProductManagerSession } from "@/lib/pm-auth"
 import { canAccessPMPath } from "@/lib/pm-roles"
 import { listHeroBanners } from "@/lib/db/hero-banner"
+import { getHeaderConfig } from "@/lib/db/header-config"
 import {
   listClaspoInAction,
   listHomepageProductCards,
@@ -18,12 +19,17 @@ export default async function ManageDashboardHubPage() {
     redirect("/secure-product-manager")
   }
 
-  const [banners, shopBy, cards, inAction] = await Promise.all([
+  const [banners, shopBy, cards, inAction, headerConfig] = await Promise.all([
     listHeroBanners().catch(() => []),
     listShopByProducts().catch(() => []),
     listHomepageProductCards().catch(() => []),
     listClaspoInAction().catch(() => []),
+    getHeaderConfig().catch(() => null),
   ])
+
+  const headerCustomized = Boolean(
+    headerConfig && (headerConfig.mediaType !== "none" || headerConfig.textColor !== "#ffffff")
+  )
 
   const sections = [
     {
@@ -57,6 +63,14 @@ export default async function ManageDashboardHubPage() {
         "Manage CLASPO in Action showcase videos and images, captions, Cloudinary uploads, display order, and status.",
       count: `${inAction.length} item${inAction.length === 1 ? "" : "s"}`,
       activeCount: inAction.filter((a) => a.isActive).length,
+    },
+    {
+      title: "Header Customization",
+      href: "/secure-product-manager/manage-dashboard/header",
+      description:
+        "Customize the storefront header background with an image, animated GIF, or video and set a global Header Text Colour.",
+      count: headerConfig?.mediaType && headerConfig.mediaType !== "none" ? headerConfig.mediaType.toUpperCase() : "Default",
+      activeCount: headerCustomized ? 1 : 0,
     },
   ]
 

@@ -267,37 +267,6 @@ export default function Footer() {
         </div>
       </div>
 
-      <style jsx>{`
-        .ref-footer-link {
-          font-size: 13.5px;
-          color: rgba(255, 255, 255, 0.84);
-          text-decoration: none;
-          transition: opacity 0.15s ease;
-        }
-        .ref-footer-link:hover {
-          opacity: 1;
-          text-decoration: underline;
-        }
-        .ref-footer-social {
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          background: rgba(255, 255, 255, 0.14);
-          border: 1px solid rgba(255, 255, 255, 0.28);
-          color: #ffffff;
-          text-decoration: none;
-          transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
-        }
-        .ref-footer-social:hover {
-          background: #ffffff;
-          color: #e11024;
-          border-color: #ffffff;
-          transform: translateY(-2px);
-        }
-      `}</style>
     </footer>
   )
 }

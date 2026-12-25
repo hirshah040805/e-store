@@ -4,13 +4,42 @@ import { z } from "zod"
 import { getProductManagerSession } from "@/lib/pm-auth"
 import { canAccessPMApiPath } from "@/lib/pm-roles"
 import { deleteProductMedia } from "@/lib/cloudinary"
+import { prisma } from "@/lib/prisma"
 import {
   createHeroBanner,
   deleteHeroBanner,
   listHeroBanners,
+  saveHeroBannerSelection,
   setHeroBannerStatus,
   updateHeroBanner,
 } from "@/lib/db/hero-banner"
+
+async function validateAndNormalizeBannerHref(rawHref: string): Promise<string | null> {
+  const trimmed = rawHref.trim()
+  if (trimmed === "/products") return "/products"
+  if (!trimmed.startsWith("/products/")) return null
+
+  const slugOrIdRaw = trimmed.slice("/products/".length).split(/[?#]/)[0]
+  if (!slugOrIdRaw) return null
+
+  let slugOrId = slugOrIdRaw
+  try {
+    slugOrId = decodeURIComponent(slugOrIdRaw)
+  } catch {
+    return null
+  }
+
+  const product = await prisma.product.findFirst({
+    where: {
+      status: "Active",
+      OR: [{ slug: slugOrId }, { productId: slugOrId }],
+    },
+    select: { productId: true, slug: true },
+  })
+  if (!product) return null
+
+  return `/products/${encodeURIComponent(product.slug || product.productId)}`
+}
 
 const HEX_COLOR_REGEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 
@@ -69,9 +98,11 @@ const bannerPayloadSchema = z.object({
     )
     .optional()
     .default("/products"),
+  textAlign: z.enum(["left", "right"]).optional().default("left"),
   position: z.string().trim().min(1).max(40).optional().default("hero"),
   displayOrder: z.coerce.number().int().min(0).max(9999).optional().default(0),
   isActive: z.boolean().optional().default(true),
+  isPrimary: z.boolean().optional(),
 })
 
 const bannerUpdateSchema = bannerPayloadSchema.extend({
@@ -120,7 +151,16 @@ export async function POST(request: Request) {
       )
     }
 
-    const created = await createHeroBanner(parsed.data)
+    const normalizedHref = await validateAndNormalizeBannerHref(parsed.data.ctaHref)
+    if (!normalizedHref) {
+      return NextResponse.json(
+        { error: "Please select Product Page or an active product from the dropdown." },
+        { status: 400 }
+      )
+    }
+
+    const { isPrimary, ...rest } = parsed.data
+    const created = await createHeroBanner({ ...rest, ctaHref: normalizedHref }, Boolean(isPrimary))
     revalidatePath("/")
 
     return NextResponse.json(
@@ -152,8 +192,16 @@ export async function PUT(request: Request) {
       )
     }
 
-    const { id, ...payload } = parsed.data
-    const updated = await updateHeroBanner(id, payload)
+    const { id, isPrimary, ...payload } = parsed.data
+    const normalizedHref = await validateAndNormalizeBannerHref(payload.ctaHref)
+    if (!normalizedHref) {
+      return NextResponse.json(
+        { error: "Please select Product Page or an active product from the dropdown." },
+        { status: 400 }
+      )
+    }
+
+    const updated = await updateHeroBanner(id, { ...payload, ctaHref: normalizedHref }, isPrimary)
     if (!updated) {
       return NextResponse.json({ error: "Banner not found" }, { status: 404 })
     }
@@ -171,6 +219,19 @@ export async function PUT(request: Request) {
   }
 }
 
+const bannerBatchSelectionSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(100),
+        displayOrder: z.coerce.number().int().min(1).max(6),
+      })
+    )
+    .max(6, "You can select a maximum of 6 items for the homepage.")
+    .refine((arr) => new Set(arr.map((i) => i.id)).size === arr.length, "Duplicate selections are not allowed.")
+    .refine((arr) => new Set(arr.map((i) => i.displayOrder)).size === arr.length, "Each selected item must have a unique display position."),
+})
+
 export async function PATCH(request: Request) {
   if (!(await requireAuthorizedPM())) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 401 })
@@ -178,6 +239,23 @@ export async function PATCH(request: Request) {
 
   try {
     const body = await request.json()
+    if (Array.isArray(body?.items)) {
+      const parsed = bannerBatchSelectionSchema.safeParse(body)
+      if (!parsed.success) {
+        return NextResponse.json(
+          { error: parsed.error.issues[0]?.message || "Invalid selection" },
+          { status: 400 }
+        )
+      }
+      const banners = await saveHeroBannerSelection(parsed.data.items)
+      revalidatePath("/")
+      return NextResponse.json({
+        success: true,
+        message: "Hero banner selection saved.",
+        banners,
+      })
+    }
+
     const parsed = bannerStatusSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json(
@@ -199,6 +277,10 @@ export async function PATCH(request: Request) {
       banner: updated,
     })
   } catch (err) {
+    const msg = err instanceof Error ? err.message : ""
+    if (msg.includes("maximum of 6") || msg.includes("unique display position") || msg.includes("between 1 and 6")) {
+      return NextResponse.json({ error: msg }, { status: 400 })
+    }
     console.error("[ManageDashboard PATCH Error]", err)
     return NextResponse.json({ error: "Failed to update banner status" }, { status: 500 })
   }

@@ -4,7 +4,15 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import PaginationControls from "@/components/PaginationControls"
 import { paginateItems } from "@/lib/pagination"
+import {
+  buildSelectionMap,
+  getLowestAvailablePosition,
+  MAX_HOMEPAGE_ITEMS,
+  serializeSelectionMap,
+  validateSelectionEntries,
+} from "@/lib/selection-positions"
 import { DEFAULT_HERO_BANNER, type HeroBannerData } from "@/lib/db/hero-banner"
+import type { SelectableProductOption } from "@/lib/db/manage-sections"
 
 const HEX_COLOR_REGEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
@@ -13,6 +21,7 @@ const PAGE_SIZE = 5
 
 interface ManageDashboardClientProps {
   initialBanners: HeroBannerData[]
+  products?: SelectableProductOption[]
 }
 
 function normalizeHexInput(val: string): string {
@@ -41,11 +50,46 @@ function makeBlankBanner(): HeroBannerData {
   }
 }
 
-export default function ManageDashboardClient({ initialBanners }: ManageDashboardClientProps) {
+export default function ManageDashboardClient({
+  initialBanners,
+  products = [],
+}: ManageDashboardClientProps) {
+  const productUrlOptions = useMemo(() => {
+    const active = products
+      .filter((p) => p.status === "Active")
+      .map((p) => ({
+        productId: p.productId,
+        slug: p.slug,
+        label: p.productName,
+        href: `/products/${encodeURIComponent(p.slug || p.productId)}`,
+      }))
+    return active
+  }, [products])
+
+  const resolveDropdownHref = (rawHref: string): string => {
+    const trimmed = (rawHref || "").trim()
+    if (!trimmed || trimmed === "/products") return "/products"
+    if (trimmed.startsWith("/products/")) {
+      const slugOrId = decodeURIComponent(trimmed.slice("/products/".length).split(/[?#]/)[0] || "")
+      const matched = productUrlOptions.find(
+        (opt) => opt.href === trimmed || opt.slug === slugOrId || opt.productId === slugOrId
+      )
+      if (matched) return matched.href
+    }
+    return trimmed
+  }
   const [banners, setBanners] = useState<HeroBannerData[]>(initialBanners)
+  const [savedSelectionMap, setSavedSelectionMap] = useState<Record<string, number>>(() =>
+    buildSelectionMap(initialBanners)
+  )
+  const [selectionMap, setSelectionMap] = useState<Record<string, number>>(() =>
+    buildSelectionMap(initialBanners)
+  )
+  const [savingSelection, setSavingSelection] = useState(false)
   const [viewMode, setViewMode] = useState<"list" | "create" | "edit">("list")
   const [editingOriginal, setEditingOriginal] = useState<HeroBannerData>(makeBlankBanner())
   const [draft, setDraft] = useState<HeroBannerData>(makeBlankBanner())
+  const [isPrimary, setIsPrimary] = useState(false)
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop")
   const [page, setPage] = useState(1)
 
@@ -66,10 +110,19 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
     [banners, page]
   )
 
-  const isDirty =
+  const selectedCount = Object.keys(selectionMap).length
+  const limitReached = selectedCount >= MAX_HOMEPAGE_ITEMS
+  const isSelectionDirty =
+    viewMode === "list" &&
+    serializeSelectionMap(selectionMap) !== serializeSelectionMap(savedSelectionMap)
+
+  const initialIsPrimary = Boolean(editingOriginal.id && editingOriginal.isActive && editingOriginal.displayOrder === 1)
+  const isFormDirty =
     viewMode !== "list" &&
-    (draft.name !== editingOriginal.name ||
+    (isPrimary !== initialIsPrimary ||
+      draft.name !== editingOriginal.name ||
       draft.isActive !== editingOriginal.isActive ||
+      draft.textAlign !== editingOriginal.textAlign ||
       draft.displayOrder !== editingOriginal.displayOrder ||
       draft.imageUrl !== editingOriginal.imageUrl ||
       draft.imagePublicId !== editingOriginal.imagePublicId ||
@@ -87,6 +140,8 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
       draft.ctaBgColor !== editingOriginal.ctaBgColor ||
       draft.ctaHref !== editingOriginal.ctaHref)
 
+  const isDirty = isFormDirty || isSelectionDirty
+
   useEffect(() => {
     if (!isDirty) return
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -101,6 +156,7 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
     const blank = makeBlankBanner()
     setEditingOriginal(blank)
     setDraft(blank)
+    setIsPrimary(false)
     setSuccessMsg("")
     setErrorMsg("")
     setViewMode("create")
@@ -109,6 +165,7 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
   const openEdit = (banner: HeroBannerData) => {
     setEditingOriginal(banner)
     setDraft(banner)
+    setIsPrimary(Boolean(banner.isActive && banner.displayOrder === 1))
     setSuccessMsg("")
     setErrorMsg("")
     setViewMode("edit")
@@ -231,9 +288,11 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
         ctaTextColor: draft.ctaTextColor,
         ctaBgColor: draft.ctaBgColor,
         ctaHref: draft.ctaHref,
+        textAlign: draft.textAlign || "left",
         position: draft.position || "hero",
         displayOrder: Number(draft.displayOrder) || 0,
-        isActive: draft.isActive,
+        isActive: isPrimary ? true : draft.isActive,
+        isPrimary,
       }
 
       const res = await fetch("/api/product-manager/manage-dashboard", {
@@ -247,9 +306,17 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
       }
 
       const saved: HeroBannerData = data.banner
-      setBanners((prev) =>
-        isCreate ? [saved, ...prev] : [saved, ...prev.filter((b) => b.id !== saved.id)]
-      )
+      const listRes = await fetch("/api/product-manager/manage-dashboard", { cache: "no-store" })
+      const listData = await listRes.json().catch(() => null)
+      const nextList: HeroBannerData[] = Array.isArray(listData?.banners)
+        ? listData.banners
+        : isCreate
+        ? [saved, ...banners]
+        : banners.map((b) => (b.id === saved.id ? saved : b))
+      setBanners(nextList)
+      const nextMap = buildSelectionMap(nextList)
+      setSavedSelectionMap(nextMap)
+      setSelectionMap(nextMap)
       setPage(1)
       setViewMode("list")
       setSuccessMsg(
@@ -261,6 +328,62 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
       setErrorMsg(err instanceof Error ? err.message : "Failed to save banner")
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleToggleSelect = (id: string) => {
+    setErrorMsg("")
+    setSuccessMsg("")
+    setSelectionMap((prev) => {
+      if (id in prev) {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      }
+      if (Object.keys(prev).length >= MAX_HOMEPAGE_ITEMS) {
+        setErrorMsg("You can select a maximum of 6 items for the homepage.")
+        return prev
+      }
+      const nextPos = getLowestAvailablePosition(prev)
+      if (nextPos === null) {
+        setErrorMsg("You can select a maximum of 6 items for the homepage.")
+        return prev
+      }
+      return { ...prev, [id]: nextPos }
+    })
+  }
+
+  const handleSaveSelection = async () => {
+    setErrorMsg("")
+    setSuccessMsg("")
+    const entries = Object.entries(selectionMap)
+      .sort((a, b) => a[1] - b[1])
+      .map(([id, displayOrder]) => ({ id, displayOrder }))
+    const err = validateSelectionEntries(entries)
+    if (err) {
+      setErrorMsg(err)
+      return
+    }
+    setSavingSelection(true)
+    try {
+      const res = await fetch("/api/product-manager/manage-dashboard", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: entries }),
+      })
+      const data = await res.json()
+      if (!res.ok || !Array.isArray(data?.banners)) {
+        throw new Error(data?.error || "Failed to save hero banner selection")
+      }
+      setBanners(data.banners)
+      const nextMap = buildSelectionMap(data.banners)
+      setSavedSelectionMap(nextMap)
+      setSelectionMap(nextMap)
+      setSuccessMsg(`Saved ${entries.length} active Hero Banner(s) for the homepage.`)
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : "Failed to save selection")
+    } finally {
+      setSavingSelection(false)
     }
   }
 
@@ -280,7 +403,15 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
         throw new Error(data?.error || "Failed to update banner status")
       }
       const updated: HeroBannerData = data.banner
-      setBanners((prev) => [updated, ...prev.filter((b) => b.id !== updated.id)])
+      const listRes = await fetch("/api/product-manager/manage-dashboard", { cache: "no-store" })
+      const listData = await listRes.json().catch(() => null)
+      const nextList: HeroBannerData[] = Array.isArray(listData?.banners)
+        ? listData.banners
+        : banners.map((b) => (b.id === updated.id ? updated : b))
+      setBanners(nextList)
+      const nextMap = buildSelectionMap(nextList)
+      setSavedSelectionMap(nextMap)
+      setSelectionMap(nextMap)
       setSuccessMsg(
         `Banner "${updated.name}" is now ${updated.isActive ? "Active" : "Inactive"}.`
       )
@@ -306,7 +437,15 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
       if (!res.ok) {
         throw new Error(data?.error || "Failed to delete banner")
       }
-      setBanners((prev) => prev.filter((b) => b.id !== target.id))
+      const listRes = await fetch("/api/product-manager/manage-dashboard", { cache: "no-store" })
+      const listData = await listRes.json().catch(() => null)
+      const nextList: HeroBannerData[] = Array.isArray(listData?.banners)
+        ? listData.banners
+        : banners.filter((b) => b.id !== target.id)
+      setBanners(nextList)
+      const nextMap = buildSelectionMap(nextList)
+      setSavedSelectionMap(nextMap)
+      setSelectionMap(nextMap)
       setConfirmDeleteBanner(null)
       setSuccessMsg(`Banner "${target.name}" deleted successfully.`)
     } catch (err) {
@@ -358,10 +497,36 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
             >
               ← Back to Manage Dashboard
             </Link>
-            <button type="button" onClick={openCreate} className="md-btn-primary">
+            <button
+              type="button"
+              onClick={handleSaveSelection}
+              disabled={savingSelection || !isSelectionDirty}
+              className="md-btn-primary"
+            >
+              {savingSelection ? "Saving..." : "Save Selection"}
+            </button>
+            <button type="button" onClick={openCreate} className="md-btn-dark">
               + Add Banner
             </button>
           </div>
+        </div>
+
+        <div className="md-card" style={{ padding: "12px 18px", marginBottom: 16, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+            <span style={{ padding: "5px 12px", borderRadius: 999, fontSize: 12.5, fontWeight: 800, background: limitReached ? "#fff4f5" : "#ecfdf5", color: limitReached ? "#d40027" : "#065f46", border: limitReached ? "1px solid #f5c2c7" : "1px solid #a7f3d0" }}>
+              Selected Items: {selectedCount}/{MAX_HOMEPAGE_ITEMS}
+            </span>
+            {limitReached && (
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#b91c1c" }}>
+                You can select a maximum of 6 items for the homepage.
+              </span>
+            )}
+          </div>
+          {isSelectionDirty && (
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: "#92400e" }}>
+              Unsaved selection changes — click Save Selection.
+            </span>
+          )}
         </div>
 
         {successMsg && <div className="md-alert md-alert-success">{successMsg}</div>}
@@ -385,6 +550,7 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                 <table className="pm-table">
                   <thead>
                     <tr>
+                      <th style={{ width: 48 }}>Select</th>
                       <th>Banner Image</th>
                       <th>Banner Name</th>
                       <th>Banner Text</th>
@@ -396,6 +562,8 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                   </thead>
                   <tbody>
                     {pagedBanners.map((banner) => {
+                      const isSelected = banner.id in selectionMap
+                      const checkboxDisabled = !isSelected && limitReached
                       const lines = [
                         banner.line1Text,
                         banner.line2Text,
@@ -403,7 +571,17 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                         banner.line4Text,
                       ].filter(Boolean)
                       return (
-                        <tr key={banner.id}>
+                        <tr key={banner.id} style={{ background: isSelected ? "#fff4f5" : undefined }}>
+                          <td>
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${banner.name}`}
+                              checked={isSelected}
+                              disabled={checkboxDisabled}
+                              onChange={() => handleToggleSelect(banner.id)}
+                              style={{ width: 18, height: 18, cursor: checkboxDisabled ? "not-allowed" : "pointer", accentColor: "#d40027" }}
+                            />
+                          </td>
                           <td>
                             <div className="md-table-thumb-wrap">
                               <img
@@ -441,8 +619,12 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                             </span>
                           </td>
                           <td>
-                            <span className={`md-status ${banner.isActive ? "is-active" : "is-inactive"}`}>
-                              {banner.isActive ? "Active" : "Inactive"}
+                            <span className={`md-status ${isSelected ? "is-active" : "is-inactive"}`}>
+                              {isSelected
+                                ? selectionMap[banner.id] === 1
+                                  ? "Primary (Pos 1)"
+                                  : `Position ${selectionMap[banner.id]}`
+                                : "Inactive"}
                             </span>
                           </td>
                           <td style={{ whiteSpace: "nowrap", color: "#4b5563" }}>
@@ -489,6 +671,8 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
               {/* Mobile Cards (< 768px) */}
               <div className="pm-mobile-cards" style={{ padding: 14 }}>
                 {pagedBanners.map((banner) => {
+                  const isSelected = banner.id in selectionMap
+                  const checkboxDisabled = !isSelected && limitReached
                   const lines = [
                     banner.line1Text,
                     banner.line2Text,
@@ -496,9 +680,17 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                     banner.line4Text,
                   ].filter(Boolean)
                   return (
-                    <div key={banner.id} className="pm-mobile-card">
+                    <div key={banner.id} className="pm-mobile-card" style={{ background: isSelected ? "#fff4f5" : "#ffffff" }}>
                       <div className="pm-mobile-card-head">
                         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${banner.name}`}
+                            checked={isSelected}
+                            disabled={checkboxDisabled}
+                            onChange={() => handleToggleSelect(banner.id)}
+                            style={{ width: 18, height: 18, flexShrink: 0, accentColor: "#d40027" }}
+                          />
                           <img
                             src={banner.imageUrl}
                             alt={banner.name}
@@ -514,8 +706,12 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                             </div>
                           </div>
                         </div>
-                        <span className={`md-status ${banner.isActive ? "is-active" : "is-inactive"}`}>
-                          {banner.isActive ? "Active" : "Inactive"}
+                        <span className={`md-status ${isSelected ? "is-active" : "is-inactive"}`}>
+                          {isSelected
+                            ? selectionMap[banner.id] === 1
+                              ? "Primary (Pos 1)"
+                              : `Pos ${selectionMap[banner.id]}`
+                            : "Inactive"}
                         </span>
                       </div>
 
@@ -689,11 +885,9 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
             style={{
               position: "relative",
               width: "100%",
-              minHeight: previewMode === "mobile" ? 420 : 440,
-              background: HEX_COLOR_REGEX.test(draft.bgColor) ? draft.bgColor : "#facbad",
+              containerType: "inline-size",
+              background: "transparent",
               overflow: "hidden",
-              display: "flex",
-              alignItems: "center",
               borderRadius: 12,
             }}
           >
@@ -702,43 +896,41 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                 src={draft.imageUrl}
                 alt="Hero Banner Preview"
                 style={{
-                  position: "absolute",
-                  inset: 0,
                   width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  objectPosition: "right center",
+                  height: "auto",
                   display: "block",
                 }}
               />
             )}
             <div
-              aria-hidden="true"
               style={{
-                position: "absolute",
-                inset: 0,
-                background: `linear-gradient(90deg, ${HEX_COLOR_REGEX.test(draft.bgColor) ? draft.bgColor : "#facbad"} 0%, ${(HEX_COLOR_REGEX.test(draft.bgColor) ? draft.bgColor : "#facbad")}dc 36%, transparent 68%)`,
-                zIndex: 1,
-              }}
-            />
-            <div
-              style={{
-                position: "relative",
+                position: draft.imageUrl ? "absolute" : "relative",
+                inset: draft.imageUrl ? 0 : undefined,
                 zIndex: 2,
                 width: "100%",
-                padding: previewMode === "mobile" ? "36px 20px 44px" : "48px 48px 56px",
+                display: "flex",
+                alignItems: "center",
+                padding: "clamp(16px, 4cqi, 48px)",
+                boxSizing: "border-box",
               }}
             >
-              <div style={{ maxWidth: 560 }}>
+              <div
+                style={{
+                  width: "100%",
+                  maxWidth: "clamp(240px, 50cqi, 560px)",
+                  marginLeft: draft.textAlign === "right" ? "auto" : 0,
+                  textAlign: draft.textAlign === "right" ? "right" : "left",
+                }}
+              >
                 {draft.line1Text && (
                   <div
                     style={{
-                      fontSize: 13,
+                      fontSize: "clamp(10px, 1.1cqi, 13px)",
                       fontWeight: 700,
                       letterSpacing: "0.06em",
                       textTransform: "uppercase",
                       color: HEX_COLOR_REGEX.test(draft.line1Color) ? draft.line1Color : "#d92e09",
-                      marginBottom: 12,
+                      marginBottom: "clamp(4px, 0.8cqi, 12px)",
                     }}
                   >
                     {draft.line1Text}
@@ -747,11 +939,11 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                 {(draft.line2Text || draft.line3Text) && (
                   <h2
                     style={{
-                      fontSize: previewMode === "mobile" ? 34 : 48,
+                      fontSize: "clamp(18px, 4cqi, 48px)",
                       fontWeight: 800,
                       lineHeight: 1.06,
                       letterSpacing: "-0.03em",
-                      margin: "0 0 14px",
+                      margin: "0 0 clamp(6px, 1cqi, 14px)",
                     }}
                   >
                     {draft.line2Text && (
@@ -769,11 +961,11 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                 {draft.line4Text && (
                   <p
                     style={{
-                      fontSize: 15,
+                      fontSize: "clamp(11px, 1.3cqi, 15px)",
                       color: HEX_COLOR_REGEX.test(draft.line4Color) ? draft.line4Color : "#51463f",
-                      lineHeight: 1.6,
-                      maxWidth: 440,
-                      margin: "0 0 24px",
+                      lineHeight: 1.5,
+                      maxWidth: "clamp(200px, 38cqi, 440px)",
+                      margin: draft.textAlign === "right" ? "0 0 clamp(10px, 1.8cqi, 24px) auto" : "0 0 clamp(10px, 1.8cqi, 24px)",
                       fontWeight: 400,
                     }}
                   >
@@ -785,12 +977,12 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 8,
-                    height: 44,
-                    padding: "0 24px",
+                    height: "clamp(30px, 3.6cqi, 44px)",
+                    padding: "0 clamp(14px, 2cqi, 24px)",
                     borderRadius: 999,
                     background: HEX_COLOR_REGEX.test(draft.ctaBgColor) ? draft.ctaBgColor : "#d40027",
                     color: HEX_COLOR_REGEX.test(draft.ctaTextColor) ? draft.ctaTextColor : "#ffffff",
-                    fontSize: 14,
+                    fontSize: "clamp(11px, 1.1cqi, 14px)",
                     fontWeight: 600,
                   }}
                 >
@@ -805,7 +997,7 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
       {/* ── Editor Form ── */}
       <form id="hero-banner-form" onSubmit={handleSave} className="md-editor-grid">
         <div className="md-card md-span-2">
-          <h2 className="md-card-title">Banner Identity, Order &amp; Status</h2>
+          <h2 className="md-card-title">Banner Identity &amp; Status</h2>
           <div className="md-color-pair">
             <div className="md-field">
               <label htmlFor="banner-name" className="md-label">Banner Name</label>
@@ -820,42 +1012,39 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
               />
             </div>
             <div className="md-field">
-              <label htmlFor="banner-order" className="md-label">Display Order (0 = First)</label>
-              <input
-                id="banner-order"
-                type="number"
-                min={0}
-                max={9999}
+              <label htmlFor="banner-text-align" className="md-label">Text Alignment</label>
+              <select
+                id="banner-text-align"
                 className="md-input"
-                value={draft.displayOrder}
-                onChange={(e) => updateField("displayOrder", Math.max(0, Number(e.target.value) || 0))}
-              />
+                value={draft.textAlign === "right" ? "right" : "left"}
+                onChange={(e) => updateField("textAlign", e.target.value === "right" ? "right" : "left")}
+              >
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+              </select>
             </div>
-            <div className="md-field">
-              <label htmlFor="banner-bg-color" className="md-label">Banner Background Colour</label>
-              <div className="md-color-row">
+            <div className="md-field" style={{ justifyContent: "flex-end", gap: 8 }}>
+              <label className="md-checkbox-row">
                 <input
-                  type="color"
-                  aria-label="Banner Background Colour Picker"
-                  value={HEX_COLOR_REGEX.test(draft.bgColor) ? draft.bgColor : "#facbad"}
-                  onChange={(e) => updateField("bgColor", e.target.value)}
-                  className="md-color-picker"
+                  type="checkbox"
+                  checked={isPrimary}
+                  onChange={(e) => {
+                    const checked = e.target.checked
+                    setIsPrimary(checked)
+                    if (checked) updateField("isActive", true)
+                  }}
                 />
-                <input
-                  id="banner-bg-color"
-                  className="md-input md-hex"
-                  value={draft.bgColor}
-                  onChange={(e) => updateField("bgColor", normalizeHexInput(e.target.value))}
-                  placeholder="#facbad"
-                />
-              </div>
-            </div>
-            <div className="md-field" style={{ justifyContent: "flex-end" }}>
+                <span>Primary (Always displayed first on homepage)</span>
+              </label>
               <label className="md-checkbox-row">
                 <input
                   type="checkbox"
                   checked={draft.isActive}
-                  onChange={(e) => updateField("isActive", e.target.checked)}
+                  onChange={(e) => {
+                    const checked = e.target.checked
+                    updateField("isActive", checked)
+                    if (!checked) setIsPrimary(false)
+                  }}
                 />
                 <span>Active (eligible for homepage display)</span>
               </label>
@@ -918,16 +1107,27 @@ export default function ManageDashboardClient({ initialBanners }: ManageDashboar
               />
             </div>
             <div className="md-field">
-              <label htmlFor="cta-href" className="md-label">Destination URL</label>
-              <input
+              <label htmlFor="cta-href" className="md-label">Product URL</label>
+              <select
                 id="cta-href"
                 className="md-input"
-                value={draft.ctaHref}
+                value={resolveDropdownHref(draft.ctaHref)}
                 onChange={(e) => updateField("ctaHref", e.target.value)}
-                placeholder="/products"
-                maxLength={300}
                 required
-              />
+              >
+                <option value="/products">Product Page</option>
+                {productUrlOptions.map((opt) => (
+                  <option key={opt.productId} value={opt.href}>
+                    {opt.label}
+                  </option>
+                ))}
+                {resolveDropdownHref(draft.ctaHref) !== "/products" &&
+                  !productUrlOptions.some((opt) => opt.href === resolveDropdownHref(draft.ctaHref)) && (
+                    <option value={resolveDropdownHref(draft.ctaHref)} disabled>
+                      Unavailable / Deleted Product ({draft.ctaHref})
+                    </option>
+                  )}
+              </select>
             </div>
           </div>
 

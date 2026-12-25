@@ -168,30 +168,6 @@ export default function FeaturedProducts({ products = [], cardConfigs }: Feature
           </Link>
         </div>
       </div>
-
-      <style jsx>{`
-        .ref-shop-section {
-          background: #fff8f8;
-          padding: 32px max(4.8%, calc((100vw - 1550px) / 2)) 55px;
-        }
-        .ref-shop-inner {
-          width: 100%;
-        }
-        .ref-shop-grid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 22px;
-        }
-        @media (max-width: 850px) {
-          .ref-shop-section {
-            padding: 22px 3% 28px;
-          }
-          .ref-shop-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-          }
-        }
-      `}</style>
     </section>
   )
 }

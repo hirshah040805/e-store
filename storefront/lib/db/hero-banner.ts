@@ -1,4 +1,10 @@
+import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
+import {
+  getLowestAvailablePosition,
+  MAX_HOMEPAGE_ITEMS,
+  validateSelectionEntries,
+} from "@/lib/selection-positions"
 
 export interface HeroBannerData {
   id: string
@@ -18,6 +24,7 @@ export interface HeroBannerData {
   ctaTextColor: string
   ctaBgColor: string
   ctaHref: string
+  textAlign: string
   position: string
   displayOrder: number
   isActive: boolean
@@ -45,6 +52,7 @@ export const DEFAULT_HERO_BANNER: HeroBannerData = {
   ctaTextColor: "#ffffff",
   ctaBgColor: "#d40027",
   ctaHref: "/products",
+  textAlign: "left",
   position: "hero",
   displayOrder: 0,
   isActive: true,
@@ -68,6 +76,7 @@ function mapBannerRow(row: {
   ctaTextColor: string
   ctaBgColor: string
   ctaHref: string
+  textAlign: string
   position: string
   displayOrder: number
   isActive: boolean
@@ -92,6 +101,7 @@ function mapBannerRow(row: {
     ctaTextColor: row.ctaTextColor || DEFAULT_HERO_BANNER.ctaTextColor,
     ctaBgColor: row.ctaBgColor || DEFAULT_HERO_BANNER.ctaBgColor,
     ctaHref: row.ctaHref || "/products",
+    textAlign: row.textAlign === "right" ? "right" : "left",
     position: row.position || "hero",
     displayOrder: row.displayOrder ?? 0,
     isActive: row.isActive,
@@ -105,6 +115,7 @@ export async function getActiveHeroBanners(position = "hero"): Promise<HeroBanne
     const rows = await prisma.heroBannerConfig.findMany({
       where: { position, isActive: true },
       orderBy: [{ displayOrder: "asc" }, { updatedAt: "desc" }],
+      take: MAX_HOMEPAGE_ITEMS,
     })
     return rows.map(mapBannerRow)
   } catch {
@@ -124,51 +135,244 @@ export async function listHeroBanners(): Promise<HeroBannerData[]> {
   return rows.map(mapBannerRow)
 }
 
-export async function createHeroBanner(input: HeroBannerInput): Promise<HeroBannerData> {
-  const saved = await prisma.heroBannerConfig.create({
-    data: { ...input },
+function buildOrderMap(rows: Array<{ id: string; displayOrder: number }>): Record<string, number> {
+  const map: Record<string, number> = {}
+  for (const r of rows) map[r.id] = r.displayOrder
+  return map
+}
+
+async function promoteFirstRemainingActiveHero(tx: Prisma.TransactionClient, excludeId?: string) {
+  const remaining = await tx.heroBannerConfig.findMany({
+    where: { isActive: true, ...(excludeId ? { id: { not: excludeId } } : {}) },
+    orderBy: [{ displayOrder: "asc" }, { updatedAt: "desc" }],
+    select: { id: true, displayOrder: true },
   })
+  if (remaining.length > 0 && remaining[0].displayOrder !== 1) {
+    await tx.heroBannerConfig.update({
+      where: { id: remaining[0].id },
+      data: { displayOrder: 1 },
+    })
+  }
+}
+
+export async function createHeroBanner(
+  input: HeroBannerInput,
+  isPrimary = false
+): Promise<HeroBannerData> {
+  const saved = await prisma.$transaction(
+    async (tx) => {
+      const data = { ...input }
+      if (isPrimary) data.isActive = true
+
+      if (data.isActive) {
+        const activeRows = await tx.heroBannerConfig.findMany({
+          where: { isActive: true },
+          orderBy: [{ displayOrder: "asc" }, { updatedAt: "desc" }],
+          select: { id: true, displayOrder: true },
+        })
+        if (activeRows.length >= MAX_HOMEPAGE_ITEMS) {
+          throw new Error("You can select a maximum of 6 active items for the homepage.")
+        }
+
+        if (isPrimary) {
+          const oldPrimary = activeRows.find((r) => r.displayOrder === 1)
+          if (oldPrimary) {
+            const map = buildOrderMap(activeRows)
+            const nextPos = getLowestAvailablePosition(map)
+            if (nextPos === null) {
+              throw new Error("You can select a maximum of 6 active items for the homepage.")
+            }
+            await tx.heroBannerConfig.update({
+              where: { id: oldPrimary.id },
+              data: { displayOrder: nextPos },
+            })
+          }
+          data.displayOrder = 1
+        } else {
+          const nextPos = getLowestAvailablePosition(buildOrderMap(activeRows))
+          if (nextPos === null) {
+            throw new Error("You can select a maximum of 6 active items for the homepage.")
+          }
+          data.displayOrder = nextPos
+        }
+      }
+
+      return tx.heroBannerConfig.create({ data })
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+  )
   return mapBannerRow(saved)
 }
 
 export async function updateHeroBanner(
   id: string,
-  input: HeroBannerInput
+  input: HeroBannerInput,
+  isPrimary?: boolean
 ): Promise<HeroBannerData | null> {
-  const existing = await prisma.heroBannerConfig.findUnique({ where: { id } })
-  if (!existing) return null
+  const saved = await prisma.$transaction(
+    async (tx) => {
+      const existing = await tx.heroBannerConfig.findUnique({ where: { id } })
+      if (!existing) return null
 
-  const saved = await prisma.heroBannerConfig.update({
-    where: { id },
-    data: { ...input },
-  })
-  return mapBannerRow(saved)
+      const data = { ...input }
+      if (isPrimary === true) data.isActive = true
+
+      const otherActive = await tx.heroBannerConfig.findMany({
+        where: { isActive: true, id: { not: id } },
+        orderBy: [{ displayOrder: "asc" }, { updatedAt: "desc" }],
+        select: { id: true, displayOrder: true },
+      })
+
+      if (data.isActive) {
+        if (otherActive.length >= MAX_HOMEPAGE_ITEMS) {
+          throw new Error("You can select a maximum of 6 active items for the homepage.")
+        }
+        const wantPrimary = isPrimary !== undefined ? isPrimary : existing.displayOrder === 1
+
+        if (wantPrimary) {
+          const oldPrimary = otherActive.find((r) => r.displayOrder === 1)
+          if (oldPrimary) {
+            const map = buildOrderMap(otherActive)
+            map[id] = 1
+            const nextPos = getLowestAvailablePosition(map)
+            if (nextPos === null) {
+              throw new Error("You can select a maximum of 6 active items for the homepage.")
+            }
+            await tx.heroBannerConfig.update({
+              where: { id: oldPrimary.id },
+              data: { displayOrder: nextPos },
+            })
+          }
+          data.displayOrder = 1
+        } else if (existing.isActive && existing.displayOrder === 1) {
+          if (otherActive.length > 0) {
+            const promotedId = otherActive[0].id
+            await tx.heroBannerConfig.update({
+              where: { id: promotedId },
+              data: { displayOrder: 1 },
+            })
+            const updatedMap = buildOrderMap(
+              otherActive.map((r) => (r.id === promotedId ? { ...r, displayOrder: 1 } : r))
+            )
+            const nextPos = getLowestAvailablePosition(updatedMap)
+            data.displayOrder = nextPos ?? 2
+          } else {
+            data.displayOrder = 1
+          }
+        } else if (!existing.isActive) {
+          const nextPos = getLowestAvailablePosition(buildOrderMap(otherActive))
+          if (nextPos === null) {
+            throw new Error("You can select a maximum of 6 active items for the homepage.")
+          }
+          data.displayOrder = nextPos
+        } else {
+          data.displayOrder = existing.displayOrder
+        }
+      } else if (existing.isActive && existing.displayOrder === 1) {
+        await promoteFirstRemainingActiveHero(tx, id)
+      }
+
+      return tx.heroBannerConfig.update({
+        where: { id },
+        data,
+      })
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+  )
+  return saved ? mapBannerRow(saved) : null
 }
 
 export async function setHeroBannerStatus(
   id: string,
   isActive: boolean
 ): Promise<HeroBannerData | null> {
-  const existing = await prisma.heroBannerConfig.findUnique({ where: { id } })
-  if (!existing) return null
+  const saved = await prisma.$transaction(
+    async (tx) => {
+      const existing = await tx.heroBannerConfig.findUnique({ where: { id } })
+      if (!existing) return null
 
-  const saved = await prisma.heroBannerConfig.update({
-    where: { id },
-    data: { isActive },
-  })
-  return mapBannerRow(saved)
+      let displayOrder = existing.displayOrder
+      if (isActive) {
+        const otherActive = await tx.heroBannerConfig.findMany({
+          where: { isActive: true, id: { not: id } },
+          select: { id: true, displayOrder: true },
+        })
+        if (otherActive.length >= MAX_HOMEPAGE_ITEMS) {
+          throw new Error("You can select a maximum of 6 active items for the homepage.")
+        }
+        const map = buildOrderMap(otherActive)
+        const used = new Set(Object.values(map))
+        if (!(displayOrder >= 1 && displayOrder <= MAX_HOMEPAGE_ITEMS && !used.has(displayOrder))) {
+          const nextPos = getLowestAvailablePosition(map)
+          if (nextPos === null) {
+            throw new Error("You can select a maximum of 6 active items for the homepage.")
+          }
+          displayOrder = nextPos
+        }
+      } else if (existing.isActive && existing.displayOrder === 1) {
+        await promoteFirstRemainingActiveHero(tx, id)
+      }
+
+      return tx.heroBannerConfig.update({
+        where: { id },
+        data: { isActive, displayOrder },
+      })
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+  )
+  return saved ? mapBannerRow(saved) : null
+}
+
+export async function saveHeroBannerSelection(
+  entries: Array<{ id: string; displayOrder: number }>
+): Promise<HeroBannerData[]> {
+  const validationError = validateSelectionEntries(entries)
+  if (validationError) throw new Error(validationError)
+
+  const normalizedEntries = [...entries].sort((a, b) => a.displayOrder - b.displayOrder)
+  if (normalizedEntries.length > 0 && !normalizedEntries.some((e) => e.displayOrder === 1)) {
+    normalizedEntries[0] = { ...normalizedEntries[0], displayOrder: 1 }
+  }
+
+  const selectedIds = normalizedEntries.map((e) => e.id.trim())
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.heroBannerConfig.updateMany({
+        where: selectedIds.length > 0 ? { id: { notIn: selectedIds } } : {},
+        data: { isActive: false },
+      })
+      for (const entry of normalizedEntries) {
+        await tx.heroBannerConfig.update({
+          where: { id: entry.id.trim() },
+          data: { isActive: true, displayOrder: entry.displayOrder },
+        })
+      }
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+  )
+
+  return listHeroBanners()
 }
 
 export async function deleteHeroBanner(id: string): Promise<{
   deleted: boolean
   exclusivePublicId: string | null
 }> {
-  const existing = await prisma.heroBannerConfig.findUnique({ where: { id } })
+  const existing = await prisma.$transaction(
+    async (tx) => {
+      const row = await tx.heroBannerConfig.findUnique({ where: { id } })
+      if (!row) return null
+      await tx.heroBannerConfig.delete({ where: { id } })
+      if (row.isActive && row.displayOrder === 1) {
+        await promoteFirstRemainingActiveHero(tx)
+      }
+      return row
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+  )
   if (!existing) {
     return { deleted: false, exclusivePublicId: null }
   }
-
-  await prisma.heroBannerConfig.delete({ where: { id } })
 
   const publicId = existing.imagePublicId.trim()
   const imageUrl = existing.imageUrl.trim()
