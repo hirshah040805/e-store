@@ -112,19 +112,7 @@ export default function Header() {
 
   return (
     <>
-      <header
-        className="claspo-ref-header"
-        style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 100,
-          background: "#e11024",
-          color: "#ffffff",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.26)",
-        }}
-      >
+      <header className="claspo-ref-header">
         <div className="claspo-ref-header-inner">
           {/* Left Navigation */}
           <nav aria-label="Main" className="claspo-ref-nav">
@@ -165,7 +153,6 @@ export default function Header() {
               width={140}
               height={44}
               className="claspo-ref-logo-img"
-              style={{ height: 44, width: "auto", maxWidth: 175, objectFit: "contain", display: "block" }}
             />
           </Link>
 
