@@ -3328,3 +3328,26 @@ body {
   border-color: #ffffff;
   transform: translateY(-2px);
 }
+
+/* Amazon & Flipkart Ratings Banner */
+.claspo-ratings-banner-section {
+  background: #ffffff;
+  padding: clamp(14px, 2vw, 26px) max(4.8%, calc((100vw - 1550px) / 2)) clamp(4px, 0.8vw, 10px);
+  width: 100%;
+  box-sizing: border-box;
+}
+.claspo-ratings-banner-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.claspo-ratings-banner-img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+@media (max-width: 850px) {
+  .claspo-ratings-banner-section {
+    padding: 12px 4% 4px;
+  }
+}
