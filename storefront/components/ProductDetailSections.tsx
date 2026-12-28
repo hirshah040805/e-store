@@ -351,30 +351,9 @@ export function ProductRightDetails({
       {tab === "specs" && (
         <div>
           {specsText ? (
-            <>
-              <div style={{ fontSize: 14.5, lineHeight: 1.65, color: "#51463f", whiteSpace: "pre-line", marginBottom: 14 }}>
-                {specsText}
-              </div>
-              {([
-                ["Product", product.name],
-                ...(product.category ? [["Category", product.category] as [string, string]] : []),
-              ] as [string, string][]).map(([k, v]) => (
-                <div
-                  key={k}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "30% 1fr",
-                    gap: 12,
-                    padding: "12px 0",
-                    borderBottom: "1px solid #eee",
-                    fontSize: 14.5,
-                  }}
-                >
-                  <b style={{ color: "#211c1d" }}>{k}</b>
-                  <span style={{ color: "#51463f" }}>{v}</span>
-                </div>
-              ))}
-            </>
+            <div style={{ fontSize: 14.5, lineHeight: 1.65, color: "#51463f", whiteSpace: "pre-line" }}>
+              {specsText}
+            </div>
           ) : (
             <p style={{ margin: 0, fontSize: 15, color: "#70625a" }}>
               No specifications available for this product.
