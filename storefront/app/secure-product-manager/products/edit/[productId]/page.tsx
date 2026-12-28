@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { getProductManagerSession } from "@/lib/pm-auth"
-import { getProductById, getProducts, invalidateProductsCache } from "@/lib/sheets"
+import { getBlogs, getProductById, getProducts, invalidateProductsCache } from "@/lib/sheets"
 import ProductForm from "../../../ProductForm"
 
 export const dynamic = "force-dynamic"
@@ -22,9 +22,10 @@ export default async function EditProductPage({
 
   const { productId } = await params
   invalidateProductsCache()
-  const [product, allProducts] = await Promise.all([
+  const [product, allProducts, allBlogs] = await Promise.all([
     getProductById(productId),
     getProducts(true).catch(() => []),
+    getBlogs(true).catch(() => []),
   ])
 
   if (!product) {
@@ -43,5 +44,5 @@ export default async function EditProductPage({
     )
   }
 
-  return <ProductForm initialData={product} isEdit={true} allProducts={allProducts} />
+  return <ProductForm initialData={product} isEdit={true} allProducts={allProducts} allBlogs={allBlogs} />
 }

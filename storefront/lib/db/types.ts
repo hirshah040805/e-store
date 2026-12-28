@@ -312,6 +312,19 @@ export interface ProductEditorialBanner {
   headline?: string
   ctaLabel?: string
   ctaHref?: string
+  bgColor?: string
+  textColor?: string
+}
+
+export interface ProductDeepDiveCard {
+  imageUrl: string
+  caption: string
+}
+
+export interface ProductDeepDive {
+  title?: string
+  body?: string
+  cards?: ProductDeepDiveCard[]
 }
 
 export interface ProductSocialReel {
@@ -349,6 +362,7 @@ export interface Product {
   colors?: ProductColorVariant[]
   packOptions?: ProductPackOption[]
   editorialBanner?: ProductEditorialBanner | null
+  deepDive?: ProductDeepDive | null
   socialReels?: ProductSocialReel[]
   relatedProductIds?: string[]
   averageRating?: number

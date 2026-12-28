@@ -165,6 +165,10 @@ function mapProduct(p: FullProduct): Product {
       if (!p.bannerJson) return null
       try { return JSON.parse(p.bannerJson) } catch { return null }
     })(),
+    deepDive: (() => {
+      if (!p.deepDiveJson) return null
+      try { return JSON.parse(p.deepDiveJson) } catch { return null }
+    })(),
     socialReels: (() => {
       if (!p.socialReelsJson) return undefined
       try { const parsed = JSON.parse(p.socialReelsJson); return Array.isArray(parsed) ? parsed : undefined } catch { return undefined }
@@ -566,6 +570,9 @@ export async function updateProductById(
             ...(updates.status !== undefined ? { status: updates.status } : {}),
             ...(updates.editorialBanner !== undefined
               ? { bannerJson: updates.editorialBanner ? JSON.stringify(updates.editorialBanner) : "" }
+              : {}),
+            ...(updates.deepDive !== undefined
+              ? { deepDiveJson: updates.deepDive ? JSON.stringify(updates.deepDive) : "" }
               : {}),
             ...(updates.socialReels !== undefined
               ? { socialReelsJson: Array.isArray(updates.socialReels) && updates.socialReels.length > 0 ? JSON.stringify(updates.socialReels) : "" }

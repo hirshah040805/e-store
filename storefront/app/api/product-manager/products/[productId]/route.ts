@@ -120,6 +120,24 @@ const updateProductSchema = z
         headline: z.string().max(200).optional(),
         ctaLabel: z.string().max(60).optional(),
         ctaHref: z.string().max(300).optional(),
+        bgColor: z.string().max(30).optional(),
+        textColor: z.string().max(30).optional(),
+      })
+      .nullable()
+      .optional(),
+    deepDive: z
+      .object({
+        title: z.string().max(160).optional(),
+        body: z.string().max(800).optional(),
+        cards: z
+          .array(
+            z.object({
+              imageUrl: z.string().min(1),
+              caption: z.string().max(100),
+            })
+          )
+          .max(3)
+          .optional(),
       })
       .nullable()
       .optional(),

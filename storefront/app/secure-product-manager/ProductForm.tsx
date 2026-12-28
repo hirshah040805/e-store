@@ -13,6 +13,7 @@ import type {
   ProductColorVariant,
   ProductPackOption,
   ProductEditorialBanner,
+  ProductDeepDive,
   ProductSocialReel,
 } from "@/lib/sheets"
 import { calculatePackPricing } from "@/lib/pricing"
@@ -23,9 +24,10 @@ interface ProductFormProps {
   initialData?: Product
   isEdit?: boolean
   allProducts?: Pick<Product, "productId" | "id" | "name">[]
+  allBlogs?: { id?: string; blogId?: string; title: string; slug: string }[]
 }
 
-export default function ProductForm({ initialData, isEdit = false, allProducts = [] }: ProductFormProps) {
+export default function ProductForm({ initialData, isEdit = false, allProducts = [], allBlogs = [] }: ProductFormProps) {
   const router = useRouter()
   const notify = usePmNotification()
 
@@ -65,6 +67,9 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
   )
   const [editorialBanner, setEditorialBanner] = useState<ProductEditorialBanner>(
     initialData?.editorialBanner ?? {}
+  )
+  const [deepDive, setDeepDive] = useState<ProductDeepDive>(
+    initialData?.deepDive ?? {}
   )
   const [socialReels, setSocialReels] = useState<ProductSocialReel[]>(
     Array.isArray(initialData?.socialReels) ? initialData.socialReels : []
@@ -1196,8 +1201,12 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
         reviews,
         howToUse: howToUse.map((s, idx) => ({ ...s, stepNumber: idx + 1 })),
         editorialBanner:
-          editorialBanner.imageUrl || editorialBanner.headline || editorialBanner.eyebrow || editorialBanner.ctaLabel || editorialBanner.ctaHref
+          editorialBanner.imageUrl || editorialBanner.headline || editorialBanner.eyebrow || editorialBanner.ctaLabel || editorialBanner.ctaHref || editorialBanner.bgColor || editorialBanner.textColor
             ? editorialBanner
+            : null,
+        deepDive:
+          deepDive.title || deepDive.body || (deepDive.cards && deepDive.cards.length > 0)
+            ? deepDive
             : null,
         socialReels: socialReels.filter((r) => r.preview.trim() && r.video.trim()),
         relatedProductIds: relatedProductIds.filter(Boolean).slice(0, 3),
@@ -2784,9 +2793,14 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
 
             <ProductMerchandisingSection
               currentProductId={initialData?.productId || initialData?.id || productId}
+              productName={productName}
+              productImages={images}
               allProducts={allProducts}
+              allBlogs={allBlogs}
               banner={editorialBanner}
               setBanner={setEditorialBanner}
+              deepDive={deepDive}
+              setDeepDive={setDeepDive}
               reels={socialReels}
               setReels={setSocialReels}
               relatedIds={relatedProductIds}
