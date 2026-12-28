@@ -90,6 +90,30 @@ const updateProductSchema = z
     category: z.string().trim().min(1).max(60).optional(),
     shortDescription: z.string().trim().max(300).optional(),
     description: z.string().trim().max(5000).optional(),
+    features: z.string().trim().max(5000).optional(),
+    overview: z.string().trim().max(5000).optional(),
+    specifications: z.string().trim().max(5000).optional(),
+    featureHighlights: z
+      .array(
+        z.object({
+          icon: z.string().trim().min(1, "Feature icon is required").max(40),
+          text: z.string().trim().min(1, "Feature text is required").max(120),
+        })
+      )
+      .length(4, "Exactly four product features are required.")
+      .refine(
+        (items) => {
+          const seen = new Set<string>()
+          for (const item of items) {
+            const k = item.text.trim().toLowerCase()
+            if (seen.has(k)) return false
+            seen.add(k)
+          }
+          return true
+        },
+        { message: "Duplicate product feature texts are not allowed." }
+      )
+      .optional(),
     price: z.number().min(0).optional(),
     discountPrice: z.number().min(0).optional().nullable(),
     activeStock: z.number().int().min(0).optional(),

@@ -350,6 +350,11 @@ export interface ProductSocialReel {
   label?: string
 }
 
+export interface ProductFeatureHighlight {
+  icon: string
+  text: string
+}
+
 export interface Product {
   rowIndex?: number
   id: string
@@ -363,6 +368,10 @@ export interface Product {
   category: string
   shortDescription?: string
   description: string
+  features?: string
+  overview?: string
+  specifications?: string
+  featureHighlights?: ProductFeatureHighlight[]
   price: number
   discountPrice?: number | null
   activeStock?: number

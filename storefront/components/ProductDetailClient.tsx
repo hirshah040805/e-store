@@ -30,6 +30,7 @@ import ProductDetailSections, {
   ProductRightFaqs,
   ProductStickySubNav,
 } from "@/components/ProductDetailSections"
+import { DEFAULT_FEATURE_ICON_IDS, FeatureIcon } from "@/lib/feature-icons"
 import { getProductEditorial } from "@/lib/product-editorial"
 
 export interface UnifiedMediaItem {
@@ -47,7 +48,7 @@ interface ReviewEligibility {
   canReview: boolean
 }
 
-type DetailTab = "how-to-use" | "return-policy" | "reviews" | "add-review"
+type DetailTab = "return-policy" | "reviews" | "add-review"
 type ReviewSortOption = "newest" | "highest" | "lowest"
 
 function formatReviewDate(iso?: string): string {
@@ -83,7 +84,7 @@ export default function ProductDetailClient({
   const [videoError, setVideoError] = useState(false)
 
   // Tabbed Content Section state
-  const [activeTab, setActiveTab] = useState<DetailTab>("how-to-use")
+  const [activeTab, setActiveTab] = useState<DetailTab>("reviews")
   const [footerVisible, setFooterVisible] = useState(false)
 
   const targetProductId = product.productId || product.id
@@ -841,7 +842,7 @@ export default function ProductDetailClient({
                     {product.category}
                   </Link>
                 )}
-                {product.partNumber && (
+                {product.partNumber && false && (
                   <span style={{ fontFamily: "monospace", fontSize: 12, color: "#747474", background: "#F5F5F5", padding: "4px 10px", borderRadius: 6 }}>
                     SKU: {product.partNumber}
                   </span>
@@ -926,6 +927,73 @@ export default function ProductDetailClient({
                   Price in INR (₹){selectedPack ? ` • ${selectedPack.label} (${selectedPack.quantity} ${selectedPack.quantity === 1 ? "unit" : "units"})` : ""} • Shipping calculated at checkout by PIN code
                 </div>
               </div>
+
+              {/* Four Product Features (2x2 Icon Grid) */}
+              {(() => {
+                const savedHighlights = Array.isArray(product.featureHighlights)
+                  ? product.featureHighlights.filter((f) => f && f.text?.trim())
+                  : []
+                const fallbackLines =
+                  savedHighlights.length === 0 && product.features
+                    ? product.features
+                        .split(/\r?\n/)
+                        .map((l) => l.replace(/^[-•*]\s*/, "").trim())
+                        .filter(Boolean)
+                        .slice(0, 4)
+                        .map((text, idx) => ({ icon: DEFAULT_FEATURE_ICON_IDS[idx], text }))
+                    : []
+                const displayHighlights = (savedHighlights.length > 0 ? savedHighlights : fallbackLines).slice(0, 4)
+                if (displayHighlights.length === 0) return null
+
+                return (
+                  <div style={{ marginBottom: 22, paddingTop: 14, borderTop: "1px solid #eadfe0" }}>
+                    <div
+                      style={{
+                        fontSize: 14,
+                        fontWeight: 700,
+                        color: "#211c1d",
+                        marginBottom: 12,
+                      }}
+                    >
+                      Features
+                    </div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                        gap: "12px 18px",
+                      }}
+                    >
+                      {displayHighlights.map((feat, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 10,
+                            minWidth: 0,
+                          }}
+                        >
+                          <span style={{ flexShrink: 0, display: "inline-flex", alignItems: "center" }}>
+                            <FeatureIcon name={feat.icon || DEFAULT_FEATURE_ICON_IDS[idx % 4]} size={18} color="#d40027" />
+                          </span>
+                          <span
+                            style={{
+                              fontSize: 14,
+                              fontWeight: 500,
+                              color: "#211c1d",
+                              lineHeight: 1.35,
+                              wordBreak: "break-word",
+                            }}
+                          >
+                            {feat.text}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
 
               {/* Amazon-style Pack / Quantity Selector */}
               {hasPackOptions && (
@@ -1333,7 +1401,6 @@ export default function ProductDetailClient({
             >
               {(
                 [
-                  { id: "how-to-use", label: "How to Use" },
                   { id: "return-policy", label: "Return Policy" },
                   { id: "reviews", label: "Product Reviews" },
                   { id: "add-review", label: "Add Review" },
@@ -1368,80 +1435,6 @@ export default function ProductDetailClient({
 
             {/* Tab Panels */}
             <div style={{ padding: "28px 0" }}>
-              {/* TAB 1: HOW TO USE */}
-              {activeTab === "how-to-use" && (
-                <div>
-                  <div style={{ marginBottom: 24 }}>
-                    <div className="lbl" style={{ marginBottom: 8 }}>STEP-BY-STEP GUIDE</div>
-                    <h2 className="D3" style={{ fontSize: "clamp(20px, 2.5vw, 28px)", color: "#17191C", margin: 0 }}>
-                      How to Use
-                    </h2>
-                  </div>
-
-                  {howToUseSteps.length > 0 ? (
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))",
-                        gap: 18,
-                      }}
-                    >
-                      {howToUseSteps.map((step, idx) => (
-                        <div
-                          key={step.id || idx}
-                          style={{
-                            background: "#FAFAFA",
-                            border: "1px solid #E5E5E5",
-                            borderRadius: 12,
-                            padding: 22,
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: 10,
-                          }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                            <span
-                              style={{
-                                width: 32,
-                                height: 32,
-                                borderRadius: "50%",
-                                background: "#d40027",
-                                color: "#FFFFFF",
-                                fontSize: 14,
-                                fontWeight: 800,
-                                display: "inline-flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                flexShrink: 0,
-                              }}
-                            >
-                              {idx + 1}
-                            </span>
-                            <span style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "#747474" }}>
-                              Step {idx + 1}
-                            </span>
-                          </div>
-
-                          {step.title && (
-                            <h3 style={{ fontSize: 15.5, fontWeight: 700, color: "#17191C", margin: 0 }}>
-                              {step.title}
-                            </h3>
-                          )}
-
-                          <p style={{ fontSize: 14.5, color: "#4B5563", lineHeight: 1.6, margin: 0, whiteSpace: "pre-line" }}>
-                            {step.instruction}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p style={{ color: "#747474", fontSize: 14.5, margin: 0 }}>
-                      Usage instructions for this product will be added soon.
-                    </p>
-                  )}
-                </div>
-              )}
-
               {/* TAB 2: RETURN POLICY */}
               {activeTab === "return-policy" && <ReturnPolicy variant="full" />}
 

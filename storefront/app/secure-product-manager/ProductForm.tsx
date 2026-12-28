@@ -15,8 +15,10 @@ import type {
   ProductEditorialBanner,
   ProductDeepDive,
   ProductSocialReel,
+  ProductFeatureHighlight,
 } from "@/lib/sheets"
 import { calculatePackPricing } from "@/lib/pricing"
+import { DEFAULT_FEATURE_ICON_IDS, FEATURE_ICONS, FeatureIcon } from "@/lib/feature-icons"
 import { usePmNotification } from "./PmPopupNotification"
 import ProductMerchandisingSection from "./ProductMerchandisingSection"
 
@@ -40,7 +42,16 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
   const [sku, setSku] = useState(initialData?.sku || initialData?.partNumber || "")
   const [category] = useState(initialData?.category || "General")
   const [shortDescription, setShortDescription] = useState(initialData?.shortDescription || "")
-  const [description, setDescription] = useState(initialData?.description || "")
+  const [features, setFeatures] = useState(initialData?.features || "")
+  const [overview, setOverview] = useState(initialData?.overview || initialData?.description || "")
+  const [specifications, setSpecifications] = useState(initialData?.specifications || "")
+  const [featureHighlights, setFeatureHighlights] = useState<ProductFeatureHighlight[]>(() => {
+    const saved = Array.isArray(initialData?.featureHighlights) ? initialData.featureHighlights : []
+    return [0, 1, 2, 3].map((idx) => ({
+      icon: saved[idx]?.icon || DEFAULT_FEATURE_ICON_IDS[idx],
+      text: saved[idx]?.text || "",
+    }))
+  })
   const [price, setPrice] = useState(
     initialData?.price != null ? initialData.price.toString() : ""
   )
@@ -1160,6 +1171,26 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
       missingFields.push({ label: "HSN", elementId: "pm-field-hsn" })
     }
 
+    const normalizedFeatureHighlights = featureHighlights.map((f, idx) => ({
+      icon: f.icon.trim() || DEFAULT_FEATURE_ICON_IDS[idx],
+      text: f.text.trim(),
+    }))
+    if (normalizedFeatureHighlights.some((f) => !f.icon || !f.text)) {
+      missingFields.push({ label: "All 4 Product Features", elementId: "pm-field-feature-0" })
+    } else {
+      const seenFeat = new Set<string>()
+      for (const f of normalizedFeatureHighlights) {
+        const key = f.text.toLowerCase()
+        if (seenFeat.has(key)) {
+          notify.error("Duplicate product feature texts are not allowed. Please enter 4 distinct features.", {
+            title: "Duplicate Features",
+          })
+          return
+        }
+        seenFeat.add(key)
+      }
+    }
+
     let parsedGstRate = 0
     if (!gstRate.trim()) {
       missingFields.push({ label: "GST (%)", elementId: "pm-field-gstRate" })
@@ -1256,7 +1287,11 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
         sku: sku.trim(),
         category: finalCategory,
         shortDescription: shortDescription.trim(),
-        description: description.trim(),
+        description: (overview || features || initialData?.description || "").trim(),
+        features: features.trim(),
+        overview: overview.trim(),
+        specifications: specifications.trim(),
+        featureHighlights: normalizedFeatureHighlights,
         price: regularPriceInr,
         discountPrice: discountInr ?? null,
         activeStock: totalActiveStock,
@@ -1434,13 +1469,104 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
               </div>
 
               <div className="pm-field-group">
-                <label className="pm-label">Detailed Full Description</label>
+                <label className="pm-label">
+                  Product Features (4 Required Highlights) <span style={{ color: "#EF4444" }}>*</span>
+                </label>
+                <div style={{ display: "grid", gap: 10 }}>
+                  {featureHighlights.map((feat, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "auto minmax(140px, 180px) minmax(0, 1fr)",
+                        alignItems: "center",
+                        gap: 10,
+                        padding: "8px 10px",
+                        border: "1px solid #E5E7EB",
+                        borderRadius: 8,
+                        background: "#F9FAFB",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 34,
+                          height: 34,
+                          borderRadius: 8,
+                          background: "#FFFFFF",
+                          border: "1px solid #E5E7EB",
+                          display: "grid",
+                          placeItems: "center",
+                        }}
+                      >
+                        <FeatureIcon name={feat.icon} size={18} color="#d40027" />
+                      </div>
+                      <select
+                        className="pm-input"
+                        aria-label={`Feature ${idx + 1} Icon`}
+                        value={feat.icon}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setFeatureHighlights((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, icon: val } : item))
+                          )
+                        }}
+                        style={{ padding: "7px 8px", fontSize: 13 }}
+                      >
+                        {FEATURE_ICONS.map((ic) => (
+                          <option key={ic.id} value={ic.id}>
+                            {ic.label} ({ic.category})
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        id={`pm-field-feature-${idx}`}
+                        type="text"
+                        className="pm-input"
+                        placeholder="Enter product feature"
+                        maxLength={120}
+                        value={feat.text}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setFeatureHighlights((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, text: val } : item))
+                          )
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pm-field-group">
+                <label className="pm-label">Features (Additional Notes)</label>
                 <textarea
                   className="pm-textarea"
-                  rows={6}
-                  placeholder="Detailed technical specifications, features, materials, and usage guidelines…"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  rows={4}
+                  placeholder="Key product benefits, highlights, characteristics, and main selling points…"
+                  value={features}
+                  onChange={(e) => setFeatures(e.target.value)}
+                />
+              </div>
+
+              <div className="pm-field-group">
+                <label className="pm-label">Overview</label>
+                <textarea
+                  className="pm-textarea"
+                  rows={4}
+                  placeholder="General product introduction, purpose, usage context, and detailed explanation…"
+                  value={overview}
+                  onChange={(e) => setOverview(e.target.value)}
+                />
+              </div>
+
+              <div className="pm-field-group">
+                <label className="pm-label">Specifications</label>
+                <textarea
+                  className="pm-textarea"
+                  rows={4}
+                  placeholder="Technical and physical details: material, dimensions, weight, compatibility…"
+                  value={specifications}
+                  onChange={(e) => setSpecifications(e.target.value)}
                 />
               </div>
 

@@ -82,6 +82,11 @@ const packOptionSchema = z.object({
   weightUnit: z.enum(["g", "kg"]).optional().nullable(),
 })
 
+const featureHighlightSchema = z.object({
+  icon: z.string().trim().min(1, "Feature icon is required").max(40),
+  text: z.string().trim().min(1, "Feature text is required").max(120),
+})
+
 const createProductSchema = z
   .object({
     productId: z.string().trim().optional(),
@@ -91,6 +96,24 @@ const createProductSchema = z
     category: z.string().trim().min(1, "Category is required").max(60),
     shortDescription: z.string().trim().max(300).optional(),
     description: z.string().trim().max(5000).optional(),
+    features: z.string().trim().max(5000).optional(),
+    overview: z.string().trim().max(5000).optional(),
+    specifications: z.string().trim().max(5000).optional(),
+    featureHighlights: z
+      .array(featureHighlightSchema)
+      .length(4, "Exactly four product features are required.")
+      .refine(
+        (items) => {
+          const seen = new Set<string>()
+          for (const item of items) {
+            const k = item.text.trim().toLowerCase()
+            if (seen.has(k)) return false
+            seen.add(k)
+          }
+          return true
+        },
+        { message: "Duplicate product feature texts are not allowed." }
+      ),
     price: z.number().min(0, "Price cannot be negative"),
     discountPrice: z.number().min(0, "Discounted price cannot be negative").optional().nullable(),
     activeStock: z.number().int().min(0, "Active stock cannot be negative").optional(),
@@ -344,7 +367,11 @@ export async function POST(request: Request) {
       sku: data.sku,
       category: data.category,
       shortDescription: data.shortDescription,
-      description: data.description,
+      description: data.description || data.overview || data.features || "",
+      features: data.features,
+      overview: data.overview,
+      specifications: data.specifications,
+      featureHighlights: data.featureHighlights,
       price: data.price,
       discountPrice: data.discountPrice != null ? data.discountPrice : undefined,
       activeStock: resolvedActiveStock,

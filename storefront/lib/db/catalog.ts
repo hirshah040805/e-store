@@ -5,6 +5,7 @@ import { DEFAULT_CLASPO_CATEGORIES, type Category } from "@/lib/categories"
 import type {
   Product,
   ProductColorVariant,
+  ProductFeatureHighlight,
   ProductHowToStep,
   ProductMediaItem,
   ProductPackOption,
@@ -13,6 +14,15 @@ import type {
   StockOrderLineInput,
   StockTransactionItem,
 } from "./types"
+
+function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return fallback
+  }
+}
 
 export async function getCategories(): Promise<Category[]> {
   const rows = await prisma.category.findMany({ orderBy: { displayOrder: "asc" } })
@@ -72,6 +82,10 @@ function mapProduct(p: FullProduct): Product {
     category: p.categoryName,
     shortDescription: p.shortDescription,
     description: p.description,
+    features: p.features ?? "",
+    overview: p.overview ?? "",
+    specifications: p.specifications ?? "",
+    featureHighlights: safeJsonParse<ProductFeatureHighlight[]>(p.featuresJson, []),
     price: Number(p.price),
     discountPrice: p.discountPrice != null ? Number(p.discountPrice) : null,
     activeStock: p.activeStock,
@@ -241,6 +255,10 @@ export async function createProduct(product: {
   category: string
   shortDescription?: string
   description?: string
+  features?: string
+  overview?: string
+  specifications?: string
+  featureHighlights?: ProductFeatureHighlight[]
   price: number
   discountPrice?: number
   stock?: number
@@ -291,6 +309,10 @@ export async function createProduct(product: {
       categoryId: cat?.categoryId ?? null,
       shortDescription: product.shortDescription || "",
       description: product.description || "",
+      features: product.features || "",
+      overview: product.overview || "",
+      specifications: product.specifications || "",
+      featuresJson: JSON.stringify(product.featureHighlights || []),
       price: new Prisma.Decimal(product.price.toFixed(2)),
       discountPrice: product.discountPrice != null ? new Prisma.Decimal(product.discountPrice.toFixed(2)) : null,
       stock,
@@ -556,6 +578,12 @@ export async function updateProductById(
             ...(updates.sku !== undefined ? { sku: updates.sku } : {}),
             ...(updates.shortDescription !== undefined ? { shortDescription: updates.shortDescription } : {}),
             ...(updates.description !== undefined ? { description: updates.description } : {}),
+            ...(updates.features !== undefined ? { features: updates.features } : {}),
+            ...(updates.overview !== undefined ? { overview: updates.overview } : {}),
+            ...(updates.specifications !== undefined ? { specifications: updates.specifications } : {}),
+            ...(updates.featureHighlights !== undefined
+              ? { featuresJson: JSON.stringify(updates.featureHighlights || []) }
+              : {}),
             ...(updates.price !== undefined ? { price: new Prisma.Decimal(updates.price.toFixed(2)) } : {}),
             ...(updates.discountPrice !== undefined
               ? { discountPrice: toDecimal(updates.discountPrice) }

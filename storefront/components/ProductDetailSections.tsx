@@ -255,10 +255,15 @@ export function ProductRightDetails({
   const specRows: [string, string][] = [
     ["Product", product.name],
     ["Category", product.category || "Smart Home"],
-    ...(product.sku ? [["SKU", product.sku] as [string, string]] : []),
     ...(editorial?.inTheBox ? [["Contents", editorial.inTheBox] as [string, string]] : []),
-    ...(product.hsn ? [["HSN", product.hsn] as [string, string]] : []),
   ]
+
+  const overviewText =
+    product.overview?.trim() ||
+    product.description?.trim() ||
+    product.shortDescription?.trim() ||
+    ""
+  const specsText = product.specifications?.trim() || ""
 
   return (
     <section
@@ -281,12 +286,12 @@ export function ProductRightDetails({
         Product details
       </h2>
 
-      <div style={{ display: "flex", gap: 22, borderBottom: "1px solid #ddd", marginBottom: 18 }}>
+      <div style={{ display: "flex", gap: 22, borderBottom: "1px solid #ddd", marginBottom: 18, overflowX: "auto" }}>
         {(
           [
             { key: "overview", label: "Overview" },
             { key: "specs", label: "Specifications" },
-            { key: "how", label: "How to use" },
+            { key: "how", label: "How to Use" },
           ] as const
         ).map((t) => {
           const active = tab === t.key
@@ -302,8 +307,10 @@ export function ProductRightDetails({
                 padding: "10px 0",
                 fontSize: 14,
                 fontWeight: active ? 700 : 500,
-                color: "#211c1d",
+                color: active ? "#211c1d" : "#51463f",
                 cursor: "pointer",
+                whiteSpace: "nowrap",
+                transition: "color 0.15s ease, border-color 0.15s ease",
               }}
             >
               {t.label}
@@ -324,6 +331,7 @@ export function ProductRightDetails({
               color: "#70625a",
               cursor: "pointer",
               marginLeft: "auto",
+              whiteSpace: "nowrap",
             }}
           >
             Reviews &amp; Returns
@@ -332,11 +340,13 @@ export function ProductRightDetails({
       </div>
 
       {tab === "overview" && (
-        <div style={{ fontSize: 15, lineHeight: 1.65, color: "#51463f" }}>
-          <p style={{ margin: "0 0 14px" }}>
-            {product.description || product.shortDescription || "Thoughtfully engineered everyday solutions from CLASPO."}
-          </p>
-          {product.shortDescription && (
+        <div style={{ fontSize: 15, lineHeight: 1.65, color: "#51463f", whiteSpace: "pre-line" }}>
+          {overviewText ? (
+            <p style={{ margin: "0 0 14px" }}>{overviewText}</p>
+          ) : (
+            <p style={{ margin: "0 0 14px" }}>Thoughtfully engineered everyday solutions from CLASPO.</p>
+          )}
+          {product.shortDescription && product.shortDescription.trim() !== overviewText && (
             <>
               <div style={{ fontWeight: 700, color: "#211c1d", marginBottom: 6 }}>Best for</div>
               <p style={{ margin: 0 }}>{product.shortDescription}</p>
@@ -347,6 +357,11 @@ export function ProductRightDetails({
 
       {tab === "specs" && (
         <div>
+          {specsText && (
+            <div style={{ fontSize: 14.5, lineHeight: 1.65, color: "#51463f", whiteSpace: "pre-line", marginBottom: 14 }}>
+              {specsText}
+            </div>
+          )}
           {specRows.map(([k, v]) => (
             <div
               key={k}
@@ -373,6 +388,7 @@ export function ProductRightDetails({
               {product.howToUse.map((step, i) => (
                 <li key={i}>
                   <strong style={{ color: "#211c1d" }}>{step.title}</strong>
+                  {step.instruction ? <div style={{ marginTop: 2 }}>{step.instruction}</div> : null}
                 </li>
               ))}
             </ol>
