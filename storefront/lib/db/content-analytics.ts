@@ -254,6 +254,42 @@ export async function recordDailyVisit(options: { isUniqueVisitor: boolean }): P
   })
 }
 
+function formatISTTimestamp(date: Date): string {
+  return date.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  })
+}
+
+function formatOrderProducts(order: {
+  orderItems: Array<{ productName: string; quantity: number; colorName?: string; packLabel?: string }>
+  itemsRaw: string
+}): string {
+  if (order.orderItems && order.orderItems.length > 0) {
+    return order.orderItems
+      .map((it) => {
+        const variant = [it.colorName, it.packLabel].filter(Boolean).join(" / ")
+        return `${it.productName}${variant ? ` (${variant})` : ""} × ${it.quantity}`
+      })
+      .join(", ")
+  }
+  try {
+    const parsed = JSON.parse(order.itemsRaw || "[]")
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed
+        .map((it: any) => `${it.name || it.productName || "Product"} × ${it.quantity || 1}`)
+        .join(", ")
+    }
+  } catch {}
+  return "—"
+}
+
 export async function getTodayBusinessAnalytics(
   _forceRefresh?: boolean
 ): Promise<TodayBusinessAnalytics> {
@@ -286,7 +322,7 @@ export async function getTodayBusinessAnalytics(
   let wishlistRemovals = 0
   for (const a of activities) {
     if (a.activityType === "CART_ADD") cartAdditions++
-    else if (a.activityType === "CART_REMOVE") cartRemovals++
+    else if (a.activityType === "CART_REMOVE" || a.activityType === "CART_CLEAR") cartRemovals++
     else if (a.activityType === "WISHLIST_ADD") wishlistAdditions++
     else if (a.activityType === "WISHLIST_REMOVE") wishlistRemovals++
   }
@@ -319,55 +355,139 @@ export async function getTodayAnalyticsDetails(params: {
 }): Promise<TodayAnalyticsDetailsResponse> {
   const { dateIST, startUtc, endUtc, now } = getTodayISTBounds()
   const page = Math.max(1, params.page ?? 1)
-  const limit = Math.max(1, Math.min(100, params.limit ?? 20))
+  const limit = Math.max(1, Math.min(50, params.limit ?? 5))
+  const skip = (page - 1) * limit
   const rows: Record<string, string | number>[] = []
+  let total = 0
 
   if (params.metric === "cartActivity" || params.metric === "wishlistActivity") {
     const types =
       params.metric === "cartActivity"
-        ? ["CART_ADD", "CART_REMOVE"]
+        ? ["CART_ADD", "CART_REMOVE", "CART_UPDATE", "CART_CLEAR"]
         : ["WISHLIST_ADD", "WISHLIST_REMOVE"]
-    const acts = await prisma.userActivity.findMany({
-      where: { createdAt: { gte: startUtc, lt: endUtc }, activityType: { in: types } },
-      orderBy: { createdAt: "desc" },
-    })
+
+    const where = { createdAt: { gte: startUtc, lt: endUtc }, activityType: { in: types } }
+    const [acts, count] = await Promise.all([
+      prisma.userActivity.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+      }),
+      prisma.userActivity.count({ where }),
+    ])
+    total = count
+
+    const missingUserIds = [...new Set(acts.filter((a) => !a.customerEmail && a.userId && a.userId !== "guest").map((a) => a.userId))]
+    const missingProdIds = [...new Set(acts.filter((a) => !a.productName && a.productId).map((a) => a.productId))]
+
+    const [usersMap, prodsMap] = await Promise.all([
+      missingUserIds.length > 0
+        ? prisma.user
+            .findMany({ where: { userId: { in: missingUserIds } }, select: { userId: true, email: true, fullName: true } })
+            .then((list) => new Map(list.map((u) => [u.userId, u])))
+        : Promise.resolve(new Map<string, { userId: string; email: string; fullName: string }>()),
+      missingProdIds.length > 0
+        ? prisma.product
+            .findMany({ where: { productId: { in: missingProdIds } }, select: { productId: true, productName: true } })
+            .then((list) => new Map(list.map((p) => [p.productId, p.productName])))
+        : Promise.resolve(new Map<string, string>()),
+    ])
+
     for (const a of acts) {
+      const userFallback = usersMap.get(a.userId)
+      const email = a.customerEmail || userFallback?.email || ""
+      const name = a.customerName || userFallback?.fullName || ""
+      const prodName = a.productName || prodsMap.get(a.productId) || a.description || "—"
+      const actionLabel =
+        a.action ||
+        (a.activityType.endsWith("_ADD")
+          ? "Added"
+          : a.activityType === "CART_CLEAR"
+            ? "Cleared"
+            : a.activityType === "CART_UPDATE"
+              ? "Updated"
+              : "Removed")
+
       rows.push({
         activityId: a.activityId,
-        userId: a.userId,
-        activityType: a.activityType,
-        description: a.description,
+        customerEmail: email || (a.userId === "guest" ? "Anonymous" : "—"),
+        customerName: name || (a.userId === "guest" ? "Guest Visitor" : "—"),
+        productName: prodName,
+        variant: a.variant || "—",
+        action: actionLabel,
+        quantity: a.quantity ?? 1,
+        activityDate: formatISTTimestamp(a.createdAt),
         createdAt: a.createdAt.toISOString(),
       })
     }
   } else {
-    const orders = await prisma.order.findMany({
-      where: { createdAt: { gte: startUtc, lt: endUtc } },
-      orderBy: { createdAt: "desc" },
-    })
+    const baseWhere: Record<string, unknown> = { createdAt: { gte: startUtc, lt: endUtc } }
+    if (params.metric === "successfulPayments" || params.metric === "revenue") {
+      baseWhere.orderStatus = { notIn: ["Cancelled", "Rejected", "cancelled", "rejected"] }
+      baseWhere.paymentStatus = { in: ["Paid", "paid", "Captured", "captured"] }
+    } else if (params.metric === "cancelledOrders") {
+      baseWhere.orderStatus = { in: ["Cancelled", "Rejected", "cancelled", "rejected"] }
+    } else if (params.metric === "pendingOrders") {
+      baseWhere.orderStatus = { notIn: ["Cancelled", "Rejected", "cancelled", "rejected"] }
+      baseWhere.paymentStatus = { notIn: ["Paid", "paid", "Captured", "captured"] }
+    }
+
+    const [orders, count] = await Promise.all([
+      prisma.order.findMany({
+        where: baseWhere,
+        include: {
+          orderItems: { select: { productName: true, quantity: true, colorName: true, packLabel: true } },
+          payments: { orderBy: { createdAt: "desc" }, take: 1 },
+        },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+      }),
+      prisma.order.count({ where: baseWhere }),
+    ])
+    total = count
+
     for (const o of orders) {
+      const latestPayment = o.payments[0]
+      const productsSummary = formatOrderProducts(o)
+      const orderAmt = Number(o.totalAmount)
+      const paidAmt = Number(latestPayment?.amount ?? o.totalAmount)
+      const paymentTime = latestPayment?.createdAt || o.createdAt
+      const cancelTime = o.rejectedAt || o.lastStatusUpdatedAt || o.updatedAt
+
       rows.push({
         orderId: o.orderId,
-        customerName: o.customerName,
-        email: o.email,
-        totalAmount: Number(o.totalAmount),
-        paymentStatus: o.paymentStatus,
+        paymentId: latestPayment?.transactionId || o.transactionId || latestPayment?.id || o.orderId,
+        customerName: o.customerName || "—",
+        customerEmail: o.email || "—",
+        products: productsSummary,
+        paymentMethod: latestPayment?.paymentMethod || o.paymentMethod || "—",
+        orderAmount: orderAmt,
+        paymentAmount: paidAmt,
+        confirmedAmount: paidAmt,
         orderStatus: o.orderStatus,
+        paymentStatus: o.paymentStatus,
+        currentStatus: `${o.orderStatus} (${o.paymentStatus})`,
+        cancellationReason: o.rejectionReason || "—",
+        refundStatus: latestPayment?.refundStatus || "—",
+        cancellationStatus: o.orderStatus,
+        orderDate: formatISTTimestamp(o.createdAt),
+        paymentDate: formatISTTimestamp(paymentTime),
+        cancellationDate: formatISTTimestamp(cancelTime),
         createdAt: o.createdAt.toISOString(),
       })
     }
   }
 
-  const total = rows.length
   const totalPages = Math.max(1, Math.ceil(total / limit))
-  const paged = rows.slice((page - 1) * limit, page * limit)
 
   return {
     metric: params.metric,
     dateIST,
     displayDate: dateIST,
     lastUpdatedIST: now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
-    rows: paged,
+    rows,
     pagination: { page, limit, total, totalPages },
   }
 }

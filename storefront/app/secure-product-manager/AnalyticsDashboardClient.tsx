@@ -36,20 +36,24 @@ const TABLE_COLUMNS: Record<AnalyticsMetricKey, { title: string; columns: Column
     columns: [
       { key: "orderId", label: "Order ID" },
       { key: "customerName", label: "Customer Name" },
-      { key: "orderDate", label: "Order Date" },
+      { key: "customerEmail", label: "Customer Email" },
+      { key: "products", label: "Products" },
+      { key: "orderAmount", label: "Order Total", isCurrency: true },
       { key: "orderStatus", label: "Order Status", isBadge: true },
-      { key: "orderAmount", label: "Order Amount", isCurrency: true },
+      { key: "orderDate", label: "Order Time" },
     ],
   },
   successfulPayments: {
     title: "Successful Payments Today",
     columns: [
-      { key: "paymentId", label: "Payment / Transaction ID" },
-      { key: "orderId", label: "Order ID" },
+      { key: "paymentId", label: "Payment / Order ID" },
       { key: "customerName", label: "Customer Name" },
-      { key: "paymentAmount", label: "Payment Amount", isCurrency: true },
+      { key: "customerEmail", label: "Customer Email" },
+      { key: "products", label: "Products" },
+      { key: "paymentAmount", label: "Amount Paid", isCurrency: true },
+      { key: "paymentMethod", label: "Method" },
       { key: "paymentStatus", label: "Payment Status", isBadge: true },
-      { key: "paymentDate", label: "Payment Date" },
+      { key: "paymentDate", label: "Confirmed Time" },
     ],
   },
   pendingOrders: {
@@ -57,9 +61,11 @@ const TABLE_COLUMNS: Record<AnalyticsMetricKey, { title: string; columns: Column
     columns: [
       { key: "orderId", label: "Order ID" },
       { key: "customerName", label: "Customer Name" },
-      { key: "orderDate", label: "Order Date" },
-      { key: "orderAmount", label: "Order Amount", isCurrency: true },
+      { key: "customerEmail", label: "Customer Email" },
+      { key: "products", label: "Products" },
+      { key: "orderAmount", label: "Amount", isCurrency: true },
       { key: "currentStatus", label: "Current Status", isBadge: true },
+      { key: "orderDate", label: "Created Time" },
     ],
   },
   cancelledOrders: {
@@ -67,10 +73,12 @@ const TABLE_COLUMNS: Record<AnalyticsMetricKey, { title: string; columns: Column
     columns: [
       { key: "orderId", label: "Order ID" },
       { key: "customerName", label: "Customer Name" },
-      { key: "cancellationDate", label: "Cancellation Date" },
-      { key: "cancellationReason", label: "Cancellation Reason" },
-      { key: "orderAmount", label: "Order Amount", isCurrency: true },
-      { key: "cancellationStatus", label: "Cancellation Status", isBadge: true },
+      { key: "customerEmail", label: "Customer Email" },
+      { key: "products", label: "Products" },
+      { key: "cancellationReason", label: "Reason" },
+      { key: "refundStatus", label: "Refund Status" },
+      { key: "cancellationStatus", label: "Status", isBadge: true },
+      { key: "cancellationDate", label: "Cancelled Time" },
     ],
   },
   revenue: {
@@ -78,28 +86,36 @@ const TABLE_COLUMNS: Record<AnalyticsMetricKey, { title: string; columns: Column
     columns: [
       { key: "orderId", label: "Order ID" },
       { key: "customerName", label: "Customer Name" },
-      { key: "paymentDate", label: "Payment Date" },
+      { key: "customerEmail", label: "Customer Email" },
+      { key: "products", label: "Products" },
       { key: "confirmedAmount", label: "Confirmed Amount", isCurrency: true },
+      { key: "paymentMethod", label: "Method" },
       { key: "paymentStatus", label: "Payment Status", isBadge: true },
+      { key: "paymentDate", label: "Confirmed Time" },
     ],
   },
   wishlistActivity: {
     title: "Wishlist Activity Today",
     columns: [
-      { key: "customer", label: "Customer Name / Email" },
-      { key: "productName", label: "Product Name" },
-      { key: "activityType", label: "Activity Type", isBadge: true },
-      { key: "activityDate", label: "Activity Date" },
+      { key: "customerEmail", label: "Customer Email" },
+      { key: "customerName", label: "Customer Name" },
+      { key: "productName", label: "Product" },
+      { key: "variant", label: "Variant" },
+      { key: "action", label: "Action", isBadge: true },
+      { key: "quantity", label: "Quantity" },
+      { key: "activityDate", label: "Date & Time" },
     ],
   },
   cartActivity: {
     title: "Cart Activity Today",
     columns: [
-      { key: "customer", label: "Customer Name / Email" },
-      { key: "productName", label: "Product Name" },
+      { key: "customerEmail", label: "Customer Email" },
+      { key: "customerName", label: "Customer Name" },
+      { key: "productName", label: "Product" },
+      { key: "variant", label: "Variant" },
+      { key: "action", label: "Action", isBadge: true },
       { key: "quantity", label: "Quantity" },
-      { key: "activityType", label: "Activity Type", isBadge: true },
-      { key: "activityDate", label: "Activity Date" },
+      { key: "activityDate", label: "Date & Time" },
     ],
   },
 }
@@ -163,7 +179,7 @@ export default function AnalyticsDashboardClient({
         const params = new URLSearchParams({
           metric,
           page: String(page),
-          limit: "10",
+          limit: "5",
         })
         if (forceRefresh) params.set("refresh", "1")
         const res = await fetch(`/api/product-manager/analytics/today/details?${params.toString()}`, {
@@ -709,7 +725,7 @@ export default function AnalyticsDashboardClient({
                               padding: "11px 12px",
                               color: "#17191C",
                               fontWeight: col.key === "orderId" || col.isCurrency ? 600 : 400,
-                              whiteSpace: col.key === "cancellationReason" ? "normal" : "nowrap",
+                              whiteSpace: col.key === "cancellationReason" || col.key === "products" ? "normal" : "nowrap",
                             }}
                           >
                             {renderCellValue(col, row[col.key])}

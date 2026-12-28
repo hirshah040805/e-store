@@ -387,22 +387,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return next
     })
 
-    // Log important business activity to server / Google Sheets when authenticated
-    if (status === "authenticated") {
-      fetch("/api/activity", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          activityType: "CART_ADD",
-          description: `Added ${product.name} (Qty: ${quantity}) to cart`,
-          productId: product.productId || product.id,
-          productName: product.name,
-        }),
-      }).catch(() => {})
-    }
+    const variantLabel = [product.selectedColor?.name, product.selectedPack].filter(Boolean).join(" / ")
+    fetch("/api/activity", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        activityType: "CART_ADD",
+        action: "Added",
+        description: `Added ${product.name} (Qty: ${quantity}) to cart`,
+        productId: product.productId || product.id,
+        productName: product.name,
+        variant: variantLabel || undefined,
+        quantity,
+        idempotencyKey: `CART_ADD:${product.productId || product.id}:${variantLabel}:${quantity}:${Math.floor(Date.now() / 1000)}`,
+      }),
+    }).catch(() => {})
 
     return { ok: true }
-  }, [status])
+  }, [])
 
   const removeItem = useCallback((id: string, colorName?: string | null, packKey?: string | null) => {
     const targetColorKey = normalizeColorKey(colorName)
@@ -429,21 +431,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     })
     setPriceChanges((prev) => prev.filter((c) => c.id !== id && c.productId !== id))
 
-    // Log important business activity to server / Google Sheets when authenticated
-    if (status === "authenticated") {
-      fetch("/api/activity", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          activityType: "CART_REMOVE",
-          description: `Removed ${removedItem.name} (Qty: ${removedItem.quantity}) from cart`,
-          productId: removedItem.productId || removedItem.id,
-          productName: removedItem.name,
-          idempotencyKey: `CART_REMOVE:${id}:${Date.now()}`,
-        }),
-      }).catch(() => {})
-    }
-  }, [status])
+    const variantLabel = [removedItem.selectedColor?.name, removedItem.selectedPack].filter(Boolean).join(" / ")
+    fetch("/api/activity", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        activityType: "CART_REMOVE",
+        action: "Removed",
+        description: `Removed ${removedItem.name} (Qty: ${removedItem.quantity}) from cart`,
+        productId: removedItem.productId || removedItem.id,
+        productName: removedItem.name,
+        variant: variantLabel || undefined,
+        quantity: removedItem.quantity,
+        idempotencyKey: `CART_REMOVE:${id}:${variantLabel}:${Math.floor(Date.now() / 1000)}`,
+      }),
+    }).catch(() => {})
+  }, [])
 
   const updateQuantity = useCallback((id: string, quantity: number, colorName?: string | null, packKey?: string | null): CartActionResult => {
     const targetColorKey = normalizeColorKey(colorName)
@@ -468,16 +471,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         persistCartNow(next)
         return next
       })
-      if (status === "authenticated" && existing) {
+      if (existing) {
+        const variantLabel = [existing.selectedColor?.name, existing.selectedPack].filter(Boolean).join(" / ")
         fetch("/api/activity", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             activityType: "CART_REMOVE",
+            action: "Removed",
             description: `Removed ${existing.name} (Qty: ${existing.quantity}) from cart`,
             productId: existing.productId || existing.id,
             productName: existing.name,
-            idempotencyKey: `CART_REMOVE:${id}:${Date.now()}`,
+            variant: variantLabel || undefined,
+            quantity: existing.quantity,
+            idempotencyKey: `CART_REMOVE:${id}:${variantLabel}:${Math.floor(Date.now() / 1000)}`,
           }),
         }).catch(() => {})
       }
@@ -519,27 +526,49 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         persistCartNow(next)
         return next
       })
-      if (status === "authenticated" && existing && cappedNext !== existing.quantity) {
+      if (existing && cappedNext !== existing.quantity) {
         const diff = cappedNext - existing.quantity
         const activityType = diff > 0 ? "CART_ADD" : "CART_REMOVE"
         const absDiff = Math.abs(diff)
+        const variantLabel = [existing.selectedColor?.name, existing.selectedPack].filter(Boolean).join(" / ")
         fetch("/api/activity", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             activityType,
+            action: "Updated",
             description: `${diff > 0 ? "Added" : "Removed"} ${existing.name} (Qty: ${absDiff}) ${diff > 0 ? "to" : "from"} cart`,
             productId: existing.productId || existing.id,
             productName: existing.name,
-            idempotencyKey: `${activityType}:${id}:${Date.now()}`,
+            variant: variantLabel || undefined,
+            quantity: absDiff,
+            idempotencyKey: `${activityType}:${id}:${variantLabel}:${cappedNext}:${Math.floor(Date.now() / 1000)}`,
           }),
         }).catch(() => {})
       }
       return { ok: true }
     }
-  }, [status])
+  }, [])
 
   const clearCart = useCallback(() => {
+    const prevItems = itemsRef.current
+    if (prevItems.length > 0) {
+      const totalQty = prevItems.reduce((s, i) => s + (i.quantity || 1), 0)
+      const names = prevItems.map((i) => i.name).slice(0, 3).join(", ")
+      fetch("/api/activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          activityType: "CART_REMOVE",
+          action: "Cleared",
+          description: `Cleared cart (${prevItems.length} item${prevItems.length === 1 ? "" : "s"}: ${names})`,
+          productId: prevItems[0]?.productId || prevItems[0]?.id,
+          productName: prevItems.length === 1 ? prevItems[0]?.name : `${prevItems.length} items (${names})`,
+          quantity: totalQty,
+          idempotencyKey: `CART_CLEAR:${totalQty}:${Math.floor(Date.now() / 1000)}`,
+        }),
+      }).catch(() => {})
+    }
     cartVersionRef.current += 1
     setItems([])
     setPriceChanges([])

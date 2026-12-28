@@ -192,29 +192,126 @@ export async function upsertProductManager(
   return mapManager(res)
 }
 
+export interface UserActivityMeta {
+  customerEmail?: string
+  customerName?: string
+  action?: string
+  productId?: string
+  productName?: string
+  variant?: string
+  quantity?: number
+  orderId?: string
+  paymentRef?: string
+  sessionId?: string
+}
+
+function mapUserActivityRow(r: {
+  activityId: string
+  userId: string
+  customerEmail: string
+  customerName: string
+  activityType: string
+  action: string
+  productId: string
+  productName: string
+  variant: string
+  quantity: number
+  orderId: string
+  paymentRef: string
+  sessionId: string
+  description: string
+  createdAt: Date
+}): UserActivityRecord {
+  return {
+    activityId: r.activityId,
+    userId: r.userId,
+    customerEmail: r.customerEmail,
+    customerName: r.customerName,
+    activityType: r.activityType,
+    action: r.action,
+    productId: r.productId,
+    productName: r.productName,
+    variant: r.variant,
+    quantity: r.quantity,
+    orderId: r.orderId,
+    paymentRef: r.paymentRef,
+    sessionId: r.sessionId,
+    description: r.description,
+    createdAt: r.createdAt.toISOString(),
+  }
+}
+
 export async function logUserActivity(
   userId: string,
   activityType: string,
   description: string,
-  _idempotencyKey?: string
+  idempotencyKey?: string,
+  meta?: UserActivityMeta
 ): Promise<UserActivityRecord> {
+  const cleanKey = idempotencyKey?.trim() || undefined
+  if (cleanKey) {
+    const existing = await prisma.userActivity.findUnique({
+      where: { idempotencyKey: cleanKey },
+    })
+    if (existing) {
+      return mapUserActivityRow(existing)
+    }
+  }
+
   const activityId = `act_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`
-  const created = await prisma.userActivity.create({
+  try {
+    const created = await prisma.userActivity.create({
+      data: {
+        activityId,
+        userId: userId || "guest",
+        customerEmail: meta?.customerEmail?.trim() || "",
+        customerName: meta?.customerName?.trim() || "",
+        activityType,
+        action: meta?.action?.trim() || "",
+        productId: meta?.productId?.trim() || "",
+        productName: meta?.productName?.trim() || "",
+        variant: meta?.variant?.trim() || "",
+        quantity: typeof meta?.quantity === "number" && meta.quantity > 0 ? Math.floor(meta.quantity) : 1,
+        orderId: meta?.orderId?.trim() || "",
+        paymentRef: meta?.paymentRef?.trim() || "",
+        sessionId: meta?.sessionId?.trim() || "",
+        idempotencyKey: cleanKey,
+        description,
+        createdAt: new Date(),
+      },
+    })
+    return mapUserActivityRow(created)
+  } catch (err: any) {
+    if (cleanKey && err?.code === "P2002") {
+      const winner = await prisma.userActivity.findUnique({
+        where: { idempotencyKey: cleanKey },
+      })
+      if (winner) return mapUserActivityRow(winner)
+    }
+    throw err
+  }
+}
+
+export async function claimAnonymousActivities(
+  sessionId: string,
+  user: { userId: string; email: string; fullName?: string }
+): Promise<number> {
+  const sid = sessionId.trim()
+  if (!sid || !user.userId || !user.email) return 0
+
+  const res = await prisma.userActivity.updateMany({
+    where: {
+      sessionId: sid,
+      userId: "guest",
+      customerEmail: "",
+    },
     data: {
-      activityId,
-      userId: userId || "guest",
-      activityType,
-      description,
-      createdAt: new Date(),
+      userId: user.userId,
+      customerEmail: user.email.trim().toLowerCase(),
+      customerName: (user.fullName || "").trim(),
     },
   })
-  return {
-    activityId: created.activityId,
-    userId: created.userId,
-    activityType: created.activityType,
-    description: created.description,
-    createdAt: created.createdAt.toISOString(),
-  }
+  return res.count
 }
 
 export async function getUserActivities(
@@ -225,13 +322,7 @@ export async function getUserActivities(
     where: { userId },
     orderBy: { createdAt: "desc" },
   })
-  return rows.map((r) => ({
-    activityId: r.activityId,
-    userId: r.userId,
-    activityType: r.activityType,
-    description: r.description,
-    createdAt: r.createdAt.toISOString(),
-  }))
+  return rows.map(mapUserActivityRow)
 }
 
 export async function appendPasswordReset(

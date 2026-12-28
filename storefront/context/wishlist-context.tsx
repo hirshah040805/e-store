@@ -94,22 +94,21 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         return next
       })
 
-      // Log important business activity to server / Google Sheets when authenticated
-      if (status === "authenticated") {
-        const activityType = isAdding ? "WISHLIST_ADD" : "WISHLIST_REMOVE"
-        fetch("/api/activity", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            activityType,
-            description: `${isAdding ? "Added" : "Removed"} item (${id}) ${isAdding ? "to" : "from"} wishlist`,
-            productId: id,
-            idempotencyKey: `${activityType}:${id}:${Date.now()}`,
-          }),
-        }).catch(() => {})
-      }
+      const activityType = isAdding ? "WISHLIST_ADD" : "WISHLIST_REMOVE"
+      fetch("/api/activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          activityType,
+          action: isAdding ? "Added" : "Removed",
+          description: `${isAdding ? "Added" : "Removed"} item (${id}) ${isAdding ? "to" : "from"} wishlist`,
+          productId: id,
+          quantity: 1,
+          idempotencyKey: `${activityType}:${id}:${Math.floor(Date.now() / 1000)}`,
+        }),
+      }).catch(() => {})
     },
-    [persist, status]
+    [persist]
   )
 
   const removeFromWishlist = useCallback(
@@ -122,21 +121,20 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         return next
       })
 
-      // Log important business activity to server / Google Sheets when authenticated
-      if (status === "authenticated") {
-        fetch("/api/activity", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            activityType: "WISHLIST_REMOVE",
-            description: `Removed item (${id}) from wishlist`,
-            productId: id,
-            idempotencyKey: `WISHLIST_REMOVE:${id}:${Date.now()}`,
-          }),
-        }).catch(() => {})
-      }
+      fetch("/api/activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          activityType: "WISHLIST_REMOVE",
+          action: "Removed",
+          description: `Removed item (${id}) from wishlist`,
+          productId: id,
+          quantity: 1,
+          idempotencyKey: `WISHLIST_REMOVE:${id}:${Math.floor(Date.now() / 1000)}`,
+        }),
+      }).catch(() => {})
     },
-    [persist, status]
+    [persist]
   )
 
   const isInWishlist = useCallback(

@@ -56,15 +56,29 @@ model Address {
 }
 
 model UserActivity {
-  activityId   String   @id
-  userId       String
-  activityType String
-  description  String   @default("")
-  createdAt    DateTime @default(now())
+  activityId     String   @id
+  userId         String
+  customerEmail  String   @default("")
+  customerName   String   @default("")
+  activityType   String
+  action         String   @default("")
+  productId      String   @default("")
+  productName    String   @default("")
+  variant        String   @default("")
+  quantity       Int      @default(1)
+  orderId        String   @default("")
+  paymentRef     String   @default("")
+  sessionId      String   @default("")
+  idempotencyKey String?  @unique
+  description    String   @default("")
+  createdAt      DateTime @default(now())
 
   @@index([userId])
   @@index([activityType])
   @@index([createdAt])
+  @@index([productId])
+  @@index([sessionId])
+  @@index([activityType, createdAt])
 }
 
 model PasswordReset {

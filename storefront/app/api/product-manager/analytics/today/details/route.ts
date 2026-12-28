@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     }
 
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1)
-    const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "10", 10) || 10))
+    const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "5", 10) || 5))
     const forceRefresh = searchParams.get("refresh") === "1"
 
     const details = await getTodayAnalyticsDetails(metric, page, limit, forceRefresh)

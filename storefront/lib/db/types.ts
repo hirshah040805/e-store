@@ -218,7 +218,17 @@ export interface UserActivityRecord {
   rowIndex?: number
   activityId: string
   userId: string
+  customerEmail?: string
+  customerName?: string
   activityType: string
+  action?: string
+  productId?: string
+  productName?: string
+  variant?: string
+  quantity?: number
+  orderId?: string
+  paymentRef?: string
+  sessionId?: string
   description: string
   createdAt: string
 }
