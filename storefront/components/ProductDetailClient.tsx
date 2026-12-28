@@ -31,7 +31,6 @@ import ProductDetailSections, {
   ProductStickySubNav,
 } from "@/components/ProductDetailSections"
 import { DEFAULT_FEATURE_ICON_IDS, FeatureIcon } from "@/lib/feature-icons"
-import { getProductEditorial } from "@/lib/product-editorial"
 
 export interface UnifiedMediaItem {
   type: "image" | "video"
@@ -930,19 +929,9 @@ export default function ProductDetailClient({
 
               {/* Four Product Features (2x2 Icon Grid) */}
               {(() => {
-                const savedHighlights = Array.isArray(product.featureHighlights)
-                  ? product.featureHighlights.filter((f) => f && f.text?.trim())
+                const displayHighlights = Array.isArray(product.featureHighlights)
+                  ? product.featureHighlights.filter((f) => f && f.text?.trim()).slice(0, 4)
                   : []
-                const fallbackLines =
-                  savedHighlights.length === 0 && product.features
-                    ? product.features
-                        .split(/\r?\n/)
-                        .map((l) => l.replace(/^[-•*]\s*/, "").trim())
-                        .filter(Boolean)
-                        .slice(0, 4)
-                        .map((text, idx) => ({ icon: DEFAULT_FEATURE_ICON_IDS[idx], text }))
-                    : []
-                const displayHighlights = (savedHighlights.length > 0 ? savedHighlights : fallbackLines).slice(0, 4)
                 if (displayHighlights.length === 0) return null
 
                 return (
@@ -1295,45 +1284,6 @@ export default function ProductDetailClient({
                   {quantityError}
                 </div>
               )}
-
-              {/* Features 2x2 Grid & In the box (from editorial data) */}
-              {(() => {
-                const ed = getProductEditorial(productHandle, product.name)
-                if (!ed) return null
-                return (
-                  <>
-                    <div style={{ marginBottom: 16 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 800, color: "#111827", marginBottom: 10 }}>
-                        Features
-                      </div>
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px 16px" }}>
-                        {ed.features.map((f, fIdx) => {
-                          const glyphPaths = [
-                            "M12 2l10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5",
-                            "M4 4h16v16H4zM8 4v4m4-4v2m4-2v4",
-                            "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10",
-                            "M22 11v1a10 10 0 1 1-6-9M8 11l4 4L22 4",
-                          ]
-                          return (
-                            <div key={f.label} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, fontWeight: 600, color: "#374151" }}>
-                              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d40027" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                                <path d={glyphPaths[fIdx % glyphPaths.length]} />
-                              </svg>
-                              <span>{f.label}</span>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </div>
-                    <div style={{ background: "#F5F3FF", borderRadius: 10, padding: "12px 16px", marginBottom: 14 }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 800, color: "#111827", marginBottom: 3 }}>
-                        In the box
-                      </div>
-                      <div style={{ fontSize: 13.5, color: "#4B5563" }}>{ed.inTheBox}</div>
-                    </div>
-                  </>
-                )
-              })()}
 
               {/* Quick Guide & Warranty Links */}
               <div style={{ display: "grid", gap: 8, marginBottom: 18, paddingTop: 4 }}>

@@ -1191,6 +1191,17 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
       }
     }
 
+    if (!overview.trim()) {
+      missingFields.push({ label: "Overview", elementId: "pm-field-overview" })
+    }
+    if (!specifications.trim()) {
+      missingFields.push({ label: "Specifications", elementId: "pm-field-specifications" })
+    }
+    const validHowToSteps = howToUse.filter((s) => (s.title ?? "").trim() || (s.instruction ?? "").trim())
+    if (validHowToSteps.length === 0) {
+      missingFields.push({ label: "How to Use (at least 1 step)", elementId: "pm-field-howToUse" })
+    }
+
     let parsedGstRate = 0
     if (!gstRate.trim()) {
       missingFields.push({ label: "GST (%)", elementId: "pm-field-gstRate" })

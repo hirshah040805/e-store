@@ -97,8 +97,8 @@ const createProductSchema = z
     shortDescription: z.string().trim().max(300).optional(),
     description: z.string().trim().max(5000).optional(),
     features: z.string().trim().max(5000).optional(),
-    overview: z.string().trim().max(5000).optional(),
-    specifications: z.string().trim().max(5000).optional(),
+    overview: z.string().trim().min(1, "Overview is required").max(5000),
+    specifications: z.string().trim().min(1, "Specifications are required").max(5000),
     featureHighlights: z
       .array(featureHighlightSchema)
       .length(4, "Exactly four product features are required.")
@@ -136,7 +136,7 @@ const createProductSchema = z
     primaryVideo: z.string().optional(),
     additionalVideos: z.array(videoItemSchema).default([]),
     reviews: z.array(reviewItemSchema).default([]),
-    howToUse: z.array(howToStepSchema).default([]),
+    howToUse: z.array(howToStepSchema).min(1, "At least one How to Use step is required"),
     colors: z
       .array(colorVariantSchema)
       .default([])

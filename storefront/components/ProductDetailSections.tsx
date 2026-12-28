@@ -250,13 +250,6 @@ export function ProductRightDetails({
   onOpenReviews?: () => void
 }) {
   const [tab, setTab] = useState<"overview" | "specs" | "how">("overview")
-  const editorial = getProductEditorial(product.handle, product.name)
-
-  const specRows: [string, string][] = [
-    ["Product", product.name],
-    ["Category", product.category || "Smart Home"],
-    ...(editorial?.inTheBox ? [["Contents", editorial.inTheBox] as [string, string]] : []),
-  ]
 
   const overviewText =
     product.overview?.trim() ||
@@ -344,7 +337,7 @@ export function ProductRightDetails({
           {overviewText ? (
             <p style={{ margin: "0 0 14px" }}>{overviewText}</p>
           ) : (
-            <p style={{ margin: "0 0 14px" }}>Thoughtfully engineered everyday solutions from CLASPO.</p>
+            <p style={{ margin: "0 0 14px", color: "#70625a" }}>No overview available for this product.</p>
           )}
           {product.shortDescription && product.shortDescription.trim() !== overviewText && (
             <>
@@ -357,27 +350,36 @@ export function ProductRightDetails({
 
       {tab === "specs" && (
         <div>
-          {specsText && (
-            <div style={{ fontSize: 14.5, lineHeight: 1.65, color: "#51463f", whiteSpace: "pre-line", marginBottom: 14 }}>
-              {specsText}
-            </div>
+          {specsText ? (
+            <>
+              <div style={{ fontSize: 14.5, lineHeight: 1.65, color: "#51463f", whiteSpace: "pre-line", marginBottom: 14 }}>
+                {specsText}
+              </div>
+              {([
+                ["Product", product.name],
+                ...(product.category ? [["Category", product.category] as [string, string]] : []),
+              ] as [string, string][]).map(([k, v]) => (
+                <div
+                  key={k}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "30% 1fr",
+                    gap: 12,
+                    padding: "12px 0",
+                    borderBottom: "1px solid #eee",
+                    fontSize: 14.5,
+                  }}
+                >
+                  <b style={{ color: "#211c1d" }}>{k}</b>
+                  <span style={{ color: "#51463f" }}>{v}</span>
+                </div>
+              ))}
+            </>
+          ) : (
+            <p style={{ margin: 0, fontSize: 15, color: "#70625a" }}>
+              No specifications available for this product.
+            </p>
           )}
-          {specRows.map(([k, v]) => (
-            <div
-              key={k}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "30% 1fr",
-                gap: 12,
-                padding: "12px 0",
-                borderBottom: "1px solid #eee",
-                fontSize: 14.5,
-              }}
-            >
-              <b style={{ color: "#211c1d" }}>{k}</b>
-              <span style={{ color: "#51463f" }}>{v}</span>
-            </div>
-          ))}
         </div>
       )}
 
@@ -393,9 +395,8 @@ export function ProductRightDetails({
               ))}
             </ol>
           ) : (
-            <p style={{ margin: 0 }}>
-              {editorial?.faqs.find((f) => /use/i.test(f.q))?.a ||
-                "Follow the included CLASPO care instructions for best results."}
+            <p style={{ margin: 0, color: "#70625a" }}>
+              No usage instructions available for this product.
             </p>
           )}
         </div>
