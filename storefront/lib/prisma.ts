@@ -8,7 +8,8 @@ const cached = globalForPrisma.prisma
 const isStaleDevClient =
   process.env.NODE_ENV !== "production" &&
   cached !== undefined &&
-  typeof (cached as unknown as Record<string, unknown>).headerConfig === "undefined"
+  (typeof (cached as unknown as Record<string, unknown>).headerConfig === "undefined" ||
+    typeof (cached as unknown as Record<string, unknown>).mediaAsset === "undefined")
 
 if (isStaleDevClient && cached) {
   void cached.$disconnect().catch(() => {})

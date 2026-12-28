@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { getProductManagerSession } from "@/lib/pm-auth"
-import { uploadProductMedia } from "@/lib/cloudinary"
+import { uploadOrReuseMedia } from "@/lib/db/media-assets"
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"]
 const ALLOWED_VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"]
@@ -18,7 +18,6 @@ export async function POST(request: Request) {
     const formData = await request.formData()
     const file = formData.get("file") as File | null
     const productId = (formData.get("productId") as string) || "new_product"
-    const requestedType = (formData.get("resourceType") as string) || "image"
 
     if (!file) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 })
@@ -36,7 +35,7 @@ export async function POST(request: Request) {
     if (!isImage && !isVideo) {
       return NextResponse.json(
         {
-          error: `Unsupported file format (${file.type}). Allowed formats: JPG, JPEG, PNG, WebP for images; MP4, MOV, WebM for videos.`,
+          error: `Unsupported file format (${file.type}). Allowed formats: JPG, JPEG, PNG, WebP, GIF for images; MP4, MOV, WebM for videos.`,
         },
         { status: 400 }
       )
@@ -61,14 +60,16 @@ export async function POST(request: Request) {
     const arrayBuffer = await file.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
 
-    const result = await uploadProductMedia(buffer, {
+    const result = await uploadOrReuseMedia(buffer, {
       productId,
       resourceType,
       fileName: file.name,
+      mimeType: mimeType || undefined,
     })
 
     return NextResponse.json({
       success: true,
+      deduplicated: result.deduplicated,
       media: {
         id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         url: result.secureUrl,
@@ -81,6 +82,8 @@ export async function POST(request: Request) {
         duration: result.duration,
         thumbnail: result.thumbnailUrl,
         title: file.name,
+        contentHash: result.contentHash,
+        deduplicated: result.deduplicated,
       },
     })
   } catch (err: any) {

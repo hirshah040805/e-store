@@ -106,7 +106,7 @@ function HeaderPreviewBar({
       >
         <div style={{ display: "flex", alignItems: "center", gap: mobile ? 10 : 22 }}>
           <img
-            src="/images/claspo-latest-logo-white.png"
+            src="https://res.cloudinary.com/kqy4zinu/image/upload/v1798436423/claspo/brand/claspo-latest-logo-white_288f4bc9.png"
             alt="CLASPO"
             style={{
               height: mobile ? 20 : 26,

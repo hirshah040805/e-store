@@ -223,7 +223,7 @@ export default function Header({
           {/* Center Brand Logo */}
           <Link href="/" className="claspo-ref-logo" aria-label="CLASPO Home">
             <img
-              src="/images/claspo-latest-logo-white.png"
+              src="https://res.cloudinary.com/kqy4zinu/image/upload/v1798436423/claspo/brand/claspo-latest-logo-white_288f4bc9.png"
               alt="CLASPO"
               width={140}
               height={44}

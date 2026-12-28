@@ -154,7 +154,7 @@ function LoginFormContent() {
       <div style={{ textAlign: "center", marginBottom: 28 }}>
         <div style={{ position: "relative", width: 150, height: 46, margin: "0 auto 16px" }}>
           <Image
-            src="/images/claspo-latest-logo.png"
+            src="https://res.cloudinary.com/kqy4zinu/image/upload/v1798436425/claspo/brand/claspo-latest-logo_ac540adc.png"
             alt="CLASPO"
             fill
             style={{ objectFit: "contain" }}

@@ -179,7 +179,7 @@ export default function LoginClient() {
           <div style={{ textAlign: "center", marginBottom: 32 }}>
             <Link href="/" style={{ display: "inline-block", position: "relative", width: 160, height: 48, marginBottom: 12 }}>
               <Image
-                src="/images/claspo-latest-logo.png"
+                src="https://res.cloudinary.com/kqy4zinu/image/upload/v1798436425/claspo/brand/claspo-latest-logo_ac540adc.png"
                 alt="CLASPO™ - SMART HOME SOLUTIONS"
                 fill
                 style={{ objectFit: "contain" }}

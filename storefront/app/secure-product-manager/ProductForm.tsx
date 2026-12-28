@@ -333,10 +333,21 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
     }
   }
 
-  // Upload a single video directly from browser to Cloudinary with XHR progress
+  // Upload a single video directly from browser to Cloudinary with XHR progress & SHA-256 deduplication
   const uploadSingleVideoDirect = (file: File): Promise<ProductVideoItem> => {
     return new Promise(async (resolve, reject) => {
       try {
+        let contentHash: string | undefined
+        try {
+          if (typeof window !== "undefined" && window.crypto?.subtle) {
+            const buf = await file.arrayBuffer()
+            const digest = await window.crypto.subtle.digest("SHA-256", buf)
+            contentHash = Array.from(new Uint8Array(digest))
+              .map((b) => b.toString(16).padStart(2, "0"))
+              .join("")
+          }
+        } catch {}
+
         const sigRes = await fetch("/api/product-manager/upload/signature", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -346,6 +357,7 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
             fileName: file.name,
             fileSize: file.size,
             mimeType: file.type || "",
+            ...(contentHash ? { contentHash } : {}),
           }),
         })
 
@@ -360,6 +372,18 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
           )
           err.status = sigRes.status
           return reject(err)
+        }
+
+        if (sigData.deduplicated && sigData.media?.url) {
+          setVideoUploadProgress(100)
+          return resolve({
+            id: `v_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            url: sigData.media.url,
+            publicId: sigData.media.publicId,
+            thumbnail: sigData.media.thumbnail,
+            duration: sigData.media.duration,
+            title: file.name,
+          })
         }
 
         // Local dev fallback when Cloudinary credentials are not set
@@ -426,15 +450,59 @@ export default function ProductForm({ initialData, isEdit = false, allProducts =
 
           if (xhr.status >= 200 && xhr.status < 300 && parsed.secure_url) {
             setVideoUploadProgress(100)
-            const thumbnail = parsed.public_id
+            let finalUrl = parsed.secure_url
+            let finalPublicId = parsed.public_id
+            let finalDuration = parsed.duration
+            let finalThumbnail = parsed.public_id
               ? `https://res.cloudinary.com/${encodeURIComponent(sigData.cloudName)}/video/upload/w_640,c_scale/${parsed.public_id}.jpg`
               : undefined
+
+            if (contentHash) {
+              fetch("/api/product-manager/upload/signature", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  contentHash,
+                  publicId: parsed.public_id,
+                  secureUrl: parsed.secure_url,
+                  resourceType: "video",
+                  format: parsed.format || "",
+                  mimeType: file.type || "",
+                  bytes: parsed.bytes || file.size,
+                  width: typeof parsed.width === "number" ? parsed.width : undefined,
+                  height: typeof parsed.height === "number" ? parsed.height : undefined,
+                  duration: typeof parsed.duration === "number" ? parsed.duration : undefined,
+                }),
+              })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((reg) => {
+                  if (reg?.media?.url) {
+                    finalUrl = reg.media.url
+                    finalPublicId = reg.media.publicId
+                    finalThumbnail = reg.media.thumbnail || finalThumbnail
+                    finalDuration = reg.media.duration ?? finalDuration
+                  }
+                })
+                .catch(() => {})
+                .finally(() => {
+                  resolve({
+                    id: `v_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                    url: finalUrl,
+                    publicId: finalPublicId,
+                    thumbnail: finalThumbnail,
+                    duration: finalDuration,
+                    title: file.name,
+                  })
+                })
+              return
+            }
+
             return resolve({
               id: `v_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              url: parsed.secure_url,
-              publicId: parsed.public_id,
-              thumbnail,
-              duration: parsed.duration,
+              url: finalUrl,
+              publicId: finalPublicId,
+              thumbnail: finalThumbnail,
+              duration: finalDuration,
               title: file.name,
             })
           }

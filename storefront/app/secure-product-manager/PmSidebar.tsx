@@ -241,7 +241,7 @@ export default function PmSidebar({
         <div className="pm-mobile-brand">
           <div style={{ position: "relative", width: 96, height: 28 }}>
             <Image
-              src="/images/claspo-latest-logo-white.png"
+              src="https://res.cloudinary.com/kqy4zinu/image/upload/v1798436423/claspo/brand/claspo-latest-logo-white_288f4bc9.png"
               alt="CLASPO"
               fill
               style={{ objectFit: "contain" }}
@@ -290,7 +290,7 @@ export default function PmSidebar({
         <div className="pm-sidebar-header">
           <div style={{ position: "relative", width: 110, height: 32 }}>
             <Image
-              src="/images/claspo-latest-logo-white.png"
+              src="https://res.cloudinary.com/kqy4zinu/image/upload/v1798436423/claspo/brand/claspo-latest-logo-white_288f4bc9.png"
               alt="CLASPO"
               fill
               style={{ objectFit: "contain" }}
