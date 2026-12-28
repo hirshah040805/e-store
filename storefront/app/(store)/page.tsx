@@ -71,7 +71,20 @@ export default async function HomePage() {
       {/* 1. Full-Width Hero Carousel */}
       <Hero activeCoupon={activeCoupon} products={products} heroBanners={heroBanners} />
 
-      {/* 2. Shop by Product (Circular Shortcuts) */}
+      {/* 2. Amazon & Flipkart Ratings Banner */}
+      <section aria-label="Customer ratings on Amazon and Flipkart" className="claspo-ratings-banner-section">
+        <div className="claspo-ratings-banner-wrap">
+          <img
+            src="https://res.cloudinary.com/kqy4zinu/image/upload/v1798433309/claspo/banners/amazon-flipkart-ratings.png"
+            alt="CLASPO rated 4.5/5 on Amazon and 4.6/5 on Flipkart"
+            width={1024}
+            height={341}
+            className="claspo-ratings-banner-img"
+          />
+        </div>
+      </section>
+
+      {/* 3. Shop by Product (Circular Shortcuts) */}
       <CategoryShowcase products={products} items={shopByProducts} />
 
       {/* 3. All Products (Category Pills + Sort + Product Grid) */}
