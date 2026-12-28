@@ -60,11 +60,27 @@ export async function POST(request: Request) {
     const arrayBuffer = await file.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
 
+    const cx = Number(formData.get("cropX"))
+    const cy = Number(formData.get("cropY"))
+    const cw = Number(formData.get("cropWidth"))
+    const ch = Number(formData.get("cropHeight"))
+    const crop =
+      resourceType === "image" &&
+      Number.isFinite(cx) &&
+      Number.isFinite(cy) &&
+      Number.isFinite(cw) &&
+      Number.isFinite(ch) &&
+      cw > 0 &&
+      ch > 0
+        ? { x: Math.max(0, cx), y: Math.max(0, cy), width: cw, height: ch }
+        : undefined
+
     const result = await uploadOrReuseMedia(buffer, {
       productId,
       resourceType,
       fileName: file.name,
       mimeType: mimeType || undefined,
+      crop,
     })
 
     return NextResponse.json({

@@ -407,7 +407,7 @@ export function ProductRightFaqs({ product }: { product: Omit<Product, "activeSt
           FAQs
         </h2>
         <Link href="/contact" style={{ fontSize: 14, fontWeight: 600, color: "#211c1d", textDecoration: "underline" }}>
-          Ask CLASPO &nearr;
+          Ask CLASPO
         </Link>
       </div>
 

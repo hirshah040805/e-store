@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import type { PmNotificationRecord } from "@/lib/sheets"
+import { usePmNotification } from "../PmPopupNotification"
 
 function formatIstFull(iso: string): string {
   if (!iso) return "—"
@@ -28,14 +29,21 @@ function getNotificationHref(n: PmNotificationRecord): string {
     : "/secure-product-manager/orders"
 }
 
-export default function NotificationsClient() {
+export default function NotificationsClient({ canSend = false }: { canSend?: boolean }) {
   const router = useRouter()
+  const notify = usePmNotification()
   const [notifications, setNotifications] = useState<PmNotificationRecord[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [composeOpen, setComposeOpen] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [draftTitle, setDraftTitle] = useState("")
+  const [draftMessage, setDraftMessage] = useState("")
+  const [draftType, setDraftType] = useState<"ADMIN_ALERT" | "ORDER_ALERT" | "SYSTEM_ALERT">("ADMIN_ALERT")
+  const [draftOrderId, setDraftOrderId] = useState("")
 
   const loadNotifications = useCallback(async () => {
     setLoading(true)
@@ -91,14 +99,58 @@ export default function NotificationsClient() {
   const handleDelete = async (notificationId: string) => {
     setBusyId(notificationId)
     try {
-      await fetch(
+      const res = await fetch(
         `/api/product-manager/notifications?notificationId=${encodeURIComponent(notificationId)}`,
         { method: "DELETE" }
       )
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        notify.error(data.error || "Failed to delete notification.")
+        return
+      }
+      notify.success("Notification deleted.")
       window.dispatchEvent(new Event("pm-notifications-updated"))
       await loadNotifications()
     } finally {
       setBusyId(null)
+    }
+  }
+
+  const handleSendNotification = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!canSend) return
+    if (draftTitle.trim().length < 2 || draftMessage.trim().length < 2) {
+      notify.warning("Please enter both a title and a message (min 2 characters).")
+      return
+    }
+    setSending(true)
+    try {
+      const res = await fetch("/api/product-manager/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: draftType,
+          title: draftTitle.trim(),
+          message: draftMessage.trim(),
+          orderId: draftOrderId.trim(),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        notify.error(data.error || "Failed to send notification.")
+        return
+      }
+      notify.success("Notification sent to admin panel.")
+      setDraftTitle("")
+      setDraftMessage("")
+      setDraftOrderId("")
+      setComposeOpen(false)
+      window.dispatchEvent(new Event("pm-notifications-updated"))
+      await loadNotifications()
+    } catch {
+      notify.error("Network error while sending notification.")
+    } finally {
+      setSending(false)
     }
   }
 
@@ -140,6 +192,15 @@ export default function NotificationsClient() {
         </div>
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          {canSend && (
+            <button
+              type="button"
+              className="pm-btn pm-btn-primary"
+              onClick={() => setComposeOpen((o) => !o)}
+            >
+              {composeOpen ? "Close Composer" : "+ Send Notification"}
+            </button>
+          )}
           <button
             type="button"
             className="pm-btn pm-btn-secondary"
@@ -150,7 +211,7 @@ export default function NotificationsClient() {
           {unreadCount > 0 && (
             <button
               type="button"
-              className="pm-btn pm-btn-primary"
+              className="pm-btn pm-btn-secondary"
               onClick={handleMarkAllRead}
             >
               Mark All as Read
@@ -158,6 +219,102 @@ export default function NotificationsClient() {
           )}
         </div>
       </div>
+
+      {canSend && composeOpen && (
+        <form
+          onSubmit={handleSendNotification}
+          className="pm-card"
+          style={{
+            padding: 18,
+            marginBottom: 20,
+            borderRadius: 12,
+            border: "1px solid #e5e7eb",
+            background: "#ffffff",
+            display: "grid",
+            gap: 12,
+          }}
+        >
+          <div style={{ fontSize: 15, fontWeight: 800, color: "#111827" }}>
+            Send Admin Notification
+          </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
+              gap: 12,
+            }}
+          >
+            <div>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}>
+                Title
+              </label>
+              <input
+                type="text"
+                value={draftTitle}
+                onChange={(e) => setDraftTitle(e.target.value)}
+                placeholder="e.g. Dispatch Priority"
+                maxLength={120}
+                required
+                style={{ width: "100%", padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: 8, fontSize: 13.5 }}
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}>
+                Category
+              </label>
+              <select
+                value={draftType}
+                onChange={(e) => setDraftType(e.target.value as "ADMIN_ALERT" | "ORDER_ALERT" | "SYSTEM_ALERT")}
+                style={{ width: "100%", padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: 8, fontSize: 13.5, background: "#fff" }}
+              >
+                <option value="ADMIN_ALERT">Admin Alert</option>
+                <option value="ORDER_ALERT">Order Alert</option>
+                <option value="SYSTEM_ALERT">System Alert</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}>
+                Order ID (optional)
+              </label>
+              <input
+                type="text"
+                value={draftOrderId}
+                onChange={(e) => setDraftOrderId(e.target.value)}
+                placeholder="e.g. ORD-..."
+                maxLength={80}
+                style={{ width: "100%", padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: 8, fontSize: 13.5 }}
+              />
+            </div>
+          </div>
+          <div>
+            <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}>
+              Message
+            </label>
+            <textarea
+              value={draftMessage}
+              onChange={(e) => setDraftMessage(e.target.value)}
+              placeholder="Write a concise operational message without private customer details..."
+              maxLength={500}
+              rows={2}
+              required
+              style={{ width: "100%", padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: 8, fontSize: 13.5, resize: "vertical" }}
+            />
+          </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+            <button
+              type="button"
+              className="pm-btn pm-btn-secondary"
+              onClick={() => setComposeOpen(false)}
+              disabled={sending}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="pm-btn pm-btn-primary" disabled={sending}>
+              {sending ? "Sending..." : "Send Notification"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Filter Tabs */}
       <div className="pm-card" style={{ padding: "12px 16px", marginBottom: 18, display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -242,15 +399,17 @@ export default function NotificationsClient() {
               </div>
 
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  className="pm-btn pm-btn-secondary"
-                  disabled={busyId === n.notificationId}
-                  style={{ padding: "6px 12px", fontSize: 12.5 }}
-                  onClick={() => void handleOpenNotification(n)}
-                >
-                  View Order
-                </button>
+                {n.orderId && (
+                  <button
+                    type="button"
+                    className="pm-btn pm-btn-secondary"
+                    disabled={busyId === n.notificationId}
+                    style={{ padding: "6px 12px", fontSize: 12.5 }}
+                    onClick={() => void handleOpenNotification(n)}
+                  >
+                    View Order
+                  </button>
+                )}
                 <button
                   type="button"
                   className="pm-btn pm-btn-secondary"
@@ -260,15 +419,17 @@ export default function NotificationsClient() {
                 >
                   {n.isRead ? "Mark as Unread" : "Mark as Read"}
                 </button>
-                <button
-                  type="button"
-                  className="pm-btn pm-btn-secondary"
-                  disabled={busyId === n.notificationId}
-                  style={{ padding: "6px 12px", fontSize: 12.5, color: "#DC2626", borderColor: "#FECACA" }}
-                  onClick={() => void handleDelete(n.notificationId)}
-                >
-                  Delete
-                </button>
+                {canSend && (
+                  <button
+                    type="button"
+                    className="pm-btn pm-btn-secondary"
+                    disabled={busyId === n.notificationId}
+                    style={{ padding: "6px 12px", fontSize: 12.5, color: "#DC2626", borderColor: "#FECACA" }}
+                    onClick={() => void handleDelete(n.notificationId)}
+                  >
+                    Delete
+                  </button>
+                )}
               </div>
             </div>
           ))}

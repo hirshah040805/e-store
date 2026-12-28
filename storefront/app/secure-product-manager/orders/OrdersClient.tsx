@@ -6,6 +6,7 @@ import type { Order } from "@/lib/sheets"
 import type { PaginationMeta } from "@/lib/pagination"
 import PaginationControls from "@/components/PaginationControls"
 import { formatPrice } from "@/lib/format"
+import { usePmNotification } from "../PmPopupNotification"
 import {
   countOrderProducts,
   formatDateTime,
@@ -48,12 +49,12 @@ export default function OrdersClient({
   const [rejectModalOrder, setRejectModalOrder] = useState<Order | null>(null)
   const [rejectionReason, setRejectionReason] = useState("")
   const [refundOnReject, setRefundOnReject] = useState(false)
-  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null)
+  const notify = usePmNotification()
   const isFirstRender = useRef(true)
 
   const showToast = (type: "success" | "error", message: string) => {
-    setToast({ type, message })
-    setTimeout(() => setToast(null), 5000)
+    if (type === "success") notify.success(message)
+    else notify.error(message)
   }
 
   const fetchOrdersPage = useCallback(async (targetPage: number, search: string, status: string) => {
@@ -260,42 +261,6 @@ export default function OrdersClient({
           </Link>
         </div>
       </div>
-
-      {/* Toast Notification */}
-      {toast && (
-        <div
-          style={{
-            padding: "12px 18px",
-            background: toast.type === "success" ? "#ECFDF5" : "#FEF2F2",
-            border: `1px solid ${toast.type === "success" ? "#A7F3D0" : "#FECACA"}`,
-            borderRadius: 8,
-            color: toast.type === "success" ? "#065F46" : "#991B1B",
-            fontSize: 14,
-            fontWeight: 600,
-            marginBottom: 24,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-          }}
-        >
-          <span>{toast.message}</span>
-          <button
-            onClick={() => setToast(null)}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              color: "inherit",
-              fontWeight: 700,
-              fontSize: 16,
-            }}
-            aria-label="Close notification"
-          >
-            ×
-          </button>
-        </div>
-      )}
 
       {/* Stat Cards */}
       <div className="pm-stats-grid">

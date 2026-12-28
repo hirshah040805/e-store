@@ -2,7 +2,9 @@
 
 import { useState, useRef } from "react"
 import Link from "next/link"
-import type { HeaderConfigData, HeaderMediaType } from "@/lib/db/header-config"
+import type { HeaderConfigData, HeaderMediaFit, HeaderMediaType } from "@/lib/db/header-config"
+import HeaderCropModal, { type CropConfirmResult } from "./HeaderCropModal"
+import { usePmNotification } from "../../PmPopupNotification"
 
 const ALLOWED_IMAGE_MIMES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"])
 const ALLOWED_VIDEO_MIMES = new Set(["video/mp4", "video/quicktime", "video/webm"])
@@ -24,22 +26,89 @@ function detectMediaType(file: File): HeaderMediaType | null {
   return null
 }
 
+function clamp(n: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(n * 100) / 100))
+}
+
 function HeaderPreviewBar({
   mediaType,
   mediaUrl,
+  mediaPosX,
+  mediaPosY,
+  mediaZoom,
+  mediaFit,
   textColor,
   mobile = false,
+  onDragPosition,
 }: {
   mediaType: HeaderMediaType
   mediaUrl: string
+  mediaPosX: number
+  mediaPosY: number
+  mediaZoom: number
+  mediaFit: HeaderMediaFit
   textColor: string
   mobile?: boolean
+  onDragPosition?: (nextX: number, nextY: number) => void
 }) {
   const [mediaError, setMediaError] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const dragStartRef = useRef<{ x: number; y: number; posX: number; posY: number; w: number; h: number } | null>(null)
   const hasMedia = mediaType !== "none" && Boolean(mediaUrl) && !mediaError
+
+  const mediaStyle: React.CSSProperties = {
+    position: "absolute",
+    inset: 0,
+    width: "100%",
+    height: "100%",
+    objectFit: mediaFit,
+    objectPosition: `${mediaPosX}% ${mediaPosY}%`,
+    transform: mediaZoom !== 1 ? `scale(${mediaZoom})` : undefined,
+    transformOrigin: `${mediaPosX}% ${mediaPosY}%`,
+    zIndex: 0,
+    pointerEvents: "none",
+    userSelect: "none",
+  }
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!hasMedia || !onDragPosition) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    dragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      posX: mediaPosX,
+      posY: mediaPosY,
+      w: Math.max(rect.width, 1),
+      h: Math.max(rect.height, 1),
+    }
+    setDragging(true)
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging || !dragStartRef.current || !onDragPosition) return
+    const start = dragStartRef.current
+    const dx = ((e.clientX - start.x) / start.w) * 100
+    const dy = ((e.clientY - start.y) / start.h) * 100
+    // Dragging image right/down moves the focal point left/up for natural panning
+    onDragPosition(clamp(start.posX - dx, 0, 100), clamp(start.posY - dy, 0, 100))
+  }
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging) return
+    setDragging(false)
+    dragStartRef.current = null
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+  }
 
   return (
     <div
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
       style={{
         position: "relative",
         width: mobile ? 375 : "100%",
@@ -51,6 +120,9 @@ function HeaderPreviewBar({
         overflow: "hidden",
         border: "1px solid rgba(0,0,0,0.12)",
         boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
+        cursor: hasMedia && onDragPosition ? (dragging ? "grabbing" : "grab") : "default",
+        touchAction: hasMedia ? "none" : "auto",
+        userSelect: "none",
       }}
     >
       {hasMedia && mediaType === "video" && (
@@ -63,15 +135,7 @@ function HeaderPreviewBar({
           playsInline
           preload="metadata"
           onError={() => setMediaError(true)}
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            zIndex: 0,
-            pointerEvents: "none",
-          }}
+          style={mediaStyle}
         />
       )}
       {hasMedia && (mediaType === "image" || mediaType === "gif") && (
@@ -79,16 +143,9 @@ function HeaderPreviewBar({
           key={mediaUrl}
           src={mediaUrl}
           alt="Header background preview"
+          draggable={false}
           onError={() => setMediaError(true)}
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            zIndex: 0,
-            pointerEvents: "none",
-          }}
+          style={mediaStyle}
         />
       )}
 
@@ -102,6 +159,7 @@ function HeaderPreviewBar({
           alignItems: "center",
           justifyContent: "space-between",
           gap: 12,
+          pointerEvents: "none",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: mobile ? 10 : 22 }}>
@@ -169,14 +227,24 @@ export default function HeaderManageClient({
   const [mediaType, setMediaType] = useState<HeaderMediaType>(initialConfig.mediaType)
   const [mediaUrl, setMediaUrl] = useState<string>(initialConfig.mediaUrl)
   const [mediaPublicId, setMediaPublicId] = useState<string>(initialConfig.mediaPublicId)
+  const [mediaPosX, setMediaPosX] = useState<number>(initialConfig.mediaPosX ?? 50)
+  const [mediaPosY, setMediaPosY] = useState<number>(initialConfig.mediaPosY ?? 50)
+  const [mediaZoom, setMediaZoom] = useState<number>(initialConfig.mediaZoom ?? 1)
+  const [mediaFit, setMediaFit] = useState<HeaderMediaFit>(initialConfig.mediaFit ?? "cover")
   const [textColor, setTextColor] = useState<string>(initialConfig.textColor || "#ffffff")
   const [hexInput, setHexInput] = useState<string>(initialConfig.textColor || "#ffffff")
 
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop")
+  const [pendingCrop, setPendingCrop] = useState<{ file: File; mediaType: "image" | "gif" } | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
+  const pmNotify = usePmNotification()
   const [saving, setSaving] = useState(false)
-  const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const setStatusMsg = (msg: { type: "success" | "error"; text: string } | null) => {
+    if (!msg) return
+    if (msg.type === "success") pmNotify.success(msg.text)
+    else pmNotify.error(msg.text)
+  }
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const handleColorPickerChange = (val: string) => {
@@ -189,6 +257,86 @@ export default function HeaderManageClient({
     if (/^#[0-9a-fA-F]{6}$/.test(val)) {
       setTextColor(val)
     }
+  }
+
+  const handleResetCrop = () => {
+    setMediaPosX(50)
+    setMediaPosY(50)
+    setMediaZoom(1)
+    setMediaFit("cover")
+  }
+
+  const uploadMediaToCloudinary = (
+    file: File,
+    detected: HeaderMediaType,
+    crop?: { x: number; y: number; width: number; height: number }
+  ) => {
+    setUploading(true)
+    setUploadProgress(0)
+
+    const formData = new FormData()
+    formData.append("file", file)
+    formData.append("productId", "header-banner")
+    formData.append("resourceType", detected === "video" ? "video" : "image")
+    if (crop) {
+      formData.append("cropX", String(crop.x))
+      formData.append("cropY", String(crop.y))
+      formData.append("cropWidth", String(crop.width))
+      formData.append("cropHeight", String(crop.height))
+    }
+
+    const xhr = new XMLHttpRequest()
+    xhr.open("POST", "/api/product-manager/upload")
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable) {
+        setUploadProgress(Math.round((ev.loaded / ev.total) * 100))
+      }
+    }
+
+    xhr.onload = () => {
+      setUploading(false)
+      try {
+        const res = JSON.parse(xhr.responseText || "{}")
+        if (xhr.status >= 200 && xhr.status < 300 && res.media?.url) {
+          const nextUrl = res.media.url as string
+          const nextPid = (res.media.publicId as string) || ""
+          setMediaType(detected)
+          setMediaUrl(nextUrl)
+          setMediaPublicId(nextPid)
+          handleResetCrop()
+          void persistConfig(
+            {
+              mediaType: detected,
+              mediaUrl: nextUrl,
+              mediaPublicId: nextPid,
+              mediaPosX: 50,
+              mediaPosY: 50,
+              mediaZoom: 1,
+              mediaFit: "cover",
+              textColor,
+            },
+            res.deduplicated
+              ? "Reused existing identical Cloudinary media and saved header configuration."
+              : "Cropped media uploaded to Cloudinary and saved to header."
+          )
+        } else {
+          setStatusMsg({
+            type: "error",
+            text: res.error || "Upload failed. Existing header background was not changed.",
+          })
+        }
+      } catch {
+        setStatusMsg({ type: "error", text: "Invalid server response during upload." })
+      }
+    }
+
+    xhr.onerror = () => {
+      setUploading(false)
+      setStatusMsg({ type: "error", text: "Network error while uploading media." })
+    }
+
+    xhr.send(formData)
   }
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -218,60 +366,33 @@ export default function HeaderManageClient({
       return
     }
 
-    setUploading(true)
-    setUploadProgress(0)
-
-    const formData = new FormData()
-    formData.append("file", file)
-    formData.append("productId", "header-banner")
-    formData.append("resourceType", detected === "video" ? "video" : "image")
-
-    const xhr = new XMLHttpRequest()
-    xhr.open("POST", "/api/product-manager/upload")
-
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable) {
-        setUploadProgress(Math.round((ev.loaded / ev.total) * 100))
-      }
+    // For images & animated GIFs, open the crop popup immediately before any upload
+    if (detected === "image" || detected === "gif") {
+      setPendingCrop({ file, mediaType: detected })
+      return
     }
 
-    xhr.onload = () => {
-      setUploading(false)
-      try {
-        const res = JSON.parse(xhr.responseText || "{}")
-        if (xhr.status >= 200 && xhr.status < 300 && res.media?.url) {
-          setMediaType(detected)
-          setMediaUrl(res.media.url)
-          setMediaPublicId(res.media.publicId || "")
-          setStatusMsg({
-            type: "success",
-            text: "Media uploaded to Cloudinary. Click Save Changes to apply it to the live header.",
-          })
-        } else {
-          setStatusMsg({
-            type: "error",
-            text: res.error || "Upload failed. Please try again.",
-          })
-        }
-      } catch {
-        setStatusMsg({ type: "error", text: "Invalid server response during upload." })
-      }
-    }
-
-    xhr.onerror = () => {
-      setUploading(false)
-      setStatusMsg({ type: "error", text: "Network error while uploading media." })
-    }
-
-    xhr.send(formData)
+    uploadMediaToCloudinary(file, detected)
   }
 
-  const persistConfig = async (payload: {
-    mediaType: HeaderMediaType
-    mediaUrl: string
-    mediaPublicId: string
-    textColor: string
-  }, successText: string) => {
+  const handleCropConfirm = (result: CropConfirmResult) => {
+    setPendingCrop(null)
+    uploadMediaToCloudinary(result.file, result.mediaType, result.crop)
+  }
+
+  const persistConfig = async (
+    payload: {
+      mediaType: HeaderMediaType
+      mediaUrl: string
+      mediaPublicId: string
+      mediaPosX: number
+      mediaPosY: number
+      mediaZoom: number
+      mediaFit: HeaderMediaFit
+      textColor: string
+    },
+    successText: string
+  ) => {
     setSaving(true)
     setStatusMsg(null)
     try {
@@ -288,6 +409,10 @@ export default function HeaderManageClient({
       setMediaType(data.config.mediaType)
       setMediaUrl(data.config.mediaUrl)
       setMediaPublicId(data.config.mediaPublicId)
+      setMediaPosX(data.config.mediaPosX)
+      setMediaPosY(data.config.mediaPosY)
+      setMediaZoom(data.config.mediaZoom)
+      setMediaFit(data.config.mediaFit)
       setTextColor(data.config.textColor)
       setHexInput(data.config.textColor)
       setStatusMsg({ type: "success", text: successText })
@@ -304,14 +429,23 @@ export default function HeaderManageClient({
       return
     }
     void persistConfig(
-      { mediaType, mediaUrl, mediaPublicId, textColor },
+      { mediaType, mediaUrl, mediaPublicId, mediaPosX, mediaPosY, mediaZoom, mediaFit, textColor },
       "Header customization saved and published."
     )
   }
 
   const handleRemoveMedia = () => {
     void persistConfig(
-      { mediaType: "none", mediaUrl: "", mediaPublicId: "", textColor },
+      {
+        mediaType: "none",
+        mediaUrl: "",
+        mediaPublicId: "",
+        mediaPosX: 50,
+        mediaPosY: 50,
+        mediaZoom: 1,
+        mediaFit: "cover",
+        textColor,
+      },
       "Header background media removed."
     )
   }
@@ -331,6 +465,10 @@ export default function HeaderManageClient({
       setMediaType(data.config.mediaType)
       setMediaUrl(data.config.mediaUrl)
       setMediaPublicId(data.config.mediaPublicId)
+      setMediaPosX(data.config.mediaPosX)
+      setMediaPosY(data.config.mediaPosY)
+      setMediaZoom(data.config.mediaZoom)
+      setMediaFit(data.config.mediaFit)
       setTextColor(data.config.textColor)
       setHexInput(data.config.textColor)
       setStatusMsg({ type: "success", text: "Header reset to default CLASPO theme." })
@@ -340,6 +478,8 @@ export default function HeaderManageClient({
       setSaving(false)
     }
   }
+
+  const hasActiveMedia = mediaType !== "none" && Boolean(mediaUrl)
 
   return (
     <div style={{ width: "100%", maxWidth: 1120, padding: "24px 20px 56px", boxSizing: "border-box" }}>
@@ -374,27 +514,9 @@ export default function HeaderManageClient({
           Storefront Header Bar
         </h1>
         <p style={{ fontSize: 13.5, color: "#6b7280", margin: 0, maxWidth: 680 }}>
-          Upload a seasonal image, animated GIF, or video background for the header bar and set a global Header Text Colour.
+          Upload a seasonal image, animated GIF, or video background for the header bar, adjust its crop and position, and set a global Header Text Colour.
         </p>
       </div>
-
-      {statusMsg && (
-        <div
-          role="alert"
-          style={{
-            marginBottom: 18,
-            padding: "12px 16px",
-            borderRadius: 10,
-            fontSize: 13.5,
-            fontWeight: 600,
-            background: statusMsg.type === "success" ? "#ecfdf5" : "#fef2f2",
-            color: statusMsg.type === "success" ? "#065f46" : "#991b1b",
-            border: `1px solid ${statusMsg.type === "success" ? "#a7f3d0" : "#fecaca"}`,
-          }}
-        >
-          {statusMsg.text}
-        </div>
-      )}
 
       {/* Live Preview */}
       <div
@@ -421,7 +543,9 @@ export default function HeaderManageClient({
               Live Preview
             </h2>
             <span style={{ fontSize: 12.5, color: "#6b7280" }}>
-              {mediaType === "none" ? "Default CLASPO red background" : `Active media type: ${mediaType.toUpperCase()}`}
+              {hasActiveMedia
+                ? `Active media: ${mediaType.toUpperCase()} • Drag the preview bar to reposition (${Math.round(mediaPosX)}%, ${Math.round(mediaPosY)}%, ${mediaZoom.toFixed(2)}x)`
+                : "Default CLASPO red background"}
             </span>
           </div>
           <div style={{ display: "inline-flex", gap: 6, background: "#f3f4f6", padding: 4, borderRadius: 8 }}>
@@ -464,11 +588,195 @@ export default function HeaderManageClient({
           <HeaderPreviewBar
             mediaType={mediaType}
             mediaUrl={mediaUrl}
+            mediaPosX={mediaPosX}
+            mediaPosY={mediaPosY}
+            mediaZoom={mediaZoom}
+            mediaFit={mediaFit}
             textColor={textColor}
             mobile={previewMode === "mobile"}
+            onDragPosition={(x, y) => {
+              setMediaPosX(x)
+              setMediaPosY(y)
+            }}
           />
         </div>
       </div>
+
+      {/* Crop & Position Editor */}
+      {hasActiveMedia && (
+        <div
+          style={{
+            background: "#ffffff",
+            border: "1px solid #e5e7eb",
+            borderRadius: 14,
+            padding: 20,
+            marginBottom: 20,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              marginBottom: 14,
+            }}
+          >
+            <div>
+              <h2 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: 0 }}>
+                Crop & Position
+              </h2>
+              <span style={{ fontSize: 12.5, color: "#6b7280" }}>
+                Preserves original Cloudinary file & GIF animation; adjusts display framing only.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleResetCrop}
+              disabled={saving}
+              style={{
+                padding: "7px 14px",
+                borderRadius: 8,
+                border: "1px solid #d1d5db",
+                background: "#ffffff",
+                color: "#374151",
+                fontSize: 12.5,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Reset Crop
+            </button>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
+              gap: 16,
+            }}
+          >
+            {/* Display Mode */}
+            <div>
+              <label style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: "#374151", marginBottom: 8 }}>
+                Display Mode
+              </label>
+              <div style={{ display: "flex", gap: 8 }}>
+                {(["cover", "contain"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setMediaFit(mode)}
+                    style={{
+                      flex: 1,
+                      padding: "8px 10px",
+                      borderRadius: 8,
+                      border: mediaFit === mode ? "1.5px solid #d40027" : "1px solid #d1d5db",
+                      background: mediaFit === mode ? "#fff4f5" : "#ffffff",
+                      color: mediaFit === mode ? "#d40027" : "#374151",
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Zoom */}
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700, color: "#374151", marginBottom: 6 }}>
+                <span>Zoom</span>
+                <span>{mediaZoom.toFixed(2)}x</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  onClick={() => setMediaZoom((z) => clamp(z - 0.1, 1, 3))}
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 6,
+                    border: "1px solid #d1d5db",
+                    background: "#f9fafb",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  −
+                </button>
+                <input
+                  type="range"
+                  aria-label="Zoom level"
+                  min={1}
+                  max={3}
+                  step={0.05}
+                  value={mediaZoom}
+                  onChange={(e) => setMediaZoom(parseFloat(e.target.value))}
+                  style={{ flex: 1, accentColor: "#d40027" }}
+                />
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  onClick={() => setMediaZoom((z) => clamp(z + 0.1, 1, 3))}
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 6,
+                    border: "1px solid #d1d5db",
+                    background: "#f9fafb",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            {/* Horizontal Position */}
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700, color: "#374151", marginBottom: 6 }}>
+                <span>Horizontal Position</span>
+                <span>{Math.round(mediaPosX)}%</span>
+              </div>
+              <input
+                type="range"
+                aria-label="Horizontal position"
+                min={0}
+                max={100}
+                step={1}
+                value={mediaPosX}
+                onChange={(e) => setMediaPosX(parseFloat(e.target.value))}
+                style={{ width: "100%", accentColor: "#d40027" }}
+              />
+            </div>
+
+            {/* Vertical Position */}
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700, color: "#374151", marginBottom: 6 }}>
+                <span>Vertical Position</span>
+                <span>{Math.round(mediaPosY)}%</span>
+              </div>
+              <input
+                type="range"
+                aria-label="Vertical position"
+                min={0}
+                max={100}
+                step={1}
+                value={mediaPosY}
+                onChange={(e) => setMediaPosY(parseFloat(e.target.value))}
+                style={{ width: "100%", accentColor: "#d40027" }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Controls Grid */}
       <div
@@ -527,7 +835,7 @@ export default function HeaderManageClient({
                   : "Upload Image / GIF / Video"}
             </button>
 
-            {mediaType !== "none" && mediaUrl && (
+            {hasActiveMedia && (
               <button
                 type="button"
                 disabled={uploading || saving}
@@ -688,6 +996,15 @@ export default function HeaderManageClient({
           Reset to Default
         </button>
       </div>
+
+      {pendingCrop && (
+        <HeaderCropModal
+          file={pendingCrop.file}
+          mediaType={pendingCrop.mediaType}
+          onCancel={() => setPendingCrop(null)}
+          onConfirm={handleCropConfirm}
+        />
+      )}
     </div>
   )
 }

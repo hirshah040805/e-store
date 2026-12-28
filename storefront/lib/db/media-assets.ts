@@ -4,6 +4,7 @@ import {
   buildCloudinaryVideoThumbnailUrl,
   deleteProductMedia,
   uploadProductMedia,
+  type MediaCropRect,
   type UploadResult,
 } from "@/lib/cloudinary"
 
@@ -128,9 +129,19 @@ export async function uploadOrReuseMedia(
     resourceType: "image" | "video"
     fileName?: string
     mimeType?: string
+    crop?: MediaCropRect
   }
 ): Promise<DeduplicatedUploadResult> {
-  const contentHash = computeSha256(buffer)
+  const baseHash = computeSha256(buffer)
+  const contentHash =
+    options.crop && options.crop.width > 0 && options.crop.height > 0
+      ? crypto
+          .createHash("sha256")
+          .update(
+            `${baseHash}:crop:${Math.round(options.crop.x)},${Math.round(options.crop.y)},${Math.round(options.crop.width)},${Math.round(options.crop.height)}`
+          )
+          .digest("hex")
+      : baseHash
 
   const existing = await findMediaAssetByHash(contentHash)
   if (existing) {
@@ -150,6 +161,7 @@ export async function uploadOrReuseMedia(
       productId: options.productId,
       resourceType: options.resourceType,
       fileName: options.fileName,
+      crop: options.crop,
     })
 
     return recordMediaAsset({

@@ -22,7 +22,13 @@ export interface EmailVerificationRecord {
   createdAt: string
 }
 
-export type PmNotificationType = "ORDER_PLACED" | "CANCELLATION_REQUESTED" | "ORDER_CANCELLED"
+export type PmNotificationType =
+  | "ORDER_PLACED"
+  | "CANCELLATION_REQUESTED"
+  | "ORDER_CANCELLED"
+  | "ADMIN_ALERT"
+  | "ORDER_ALERT"
+  | "SYSTEM_ALERT"
 
 export interface PmNotificationRecord {
   rowIndex?: number

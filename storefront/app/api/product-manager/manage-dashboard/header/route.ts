@@ -14,6 +14,10 @@ const updateSchema = z
     mediaType: z.enum(["none", "image", "gif", "video"]),
     mediaUrl: z.string().trim().max(2048).default(""),
     mediaPublicId: z.string().trim().max(512).default(""),
+    mediaPosX: z.number().min(0).max(100).default(50),
+    mediaPosY: z.number().min(0).max(100).default(50),
+    mediaZoom: z.number().min(1).max(3).default(1),
+    mediaFit: z.enum(["cover", "contain"]).default("cover"),
     textColor: z
       .string()
       .trim()

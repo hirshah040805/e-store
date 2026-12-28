@@ -1,12 +1,21 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { getProductManagerSession } from "@/lib/pm-auth"
+import { canSendAdminNotifications } from "@/lib/pm-roles"
 import {
+  createPmNotification,
   deletePmNotification,
   getPmNotifications,
   markAllPmNotificationsRead,
   updatePmNotificationReadStatus,
 } from "@/lib/sheets"
+
+const createSchema = z.object({
+  type: z.enum(["ADMIN_ALERT", "ORDER_ALERT", "SYSTEM_ALERT"]).default("ADMIN_ALERT"),
+  title: z.string().trim().min(2, "Title must be at least 2 characters").max(120, "Title cannot exceed 120 characters"),
+  message: z.string().trim().min(2, "Message must be at least 2 characters").max(500, "Message cannot exceed 500 characters"),
+  orderId: z.string().trim().max(80).optional().default(""),
+})
 
 const patchSchema = z.union([
   z.object({
@@ -49,12 +58,50 @@ export async function GET(request: Request) {
         notifications,
         unreadCount,
         totalCount: all.length,
+        canSend: canSendAdminNotifications(session.roles),
       },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     )
   } catch (err) {
     console.error("[PM] GET /api/product-manager/notifications:", err)
     return NextResponse.json({ error: "Failed to load notifications" }, { status: 500 })
+  }
+}
+
+export async function POST(request: Request) {
+  const session = await getProductManagerSession()
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized access" }, { status: 401 })
+  }
+  if (!canSendAdminNotifications(session.roles)) {
+    return NextResponse.json(
+      { error: "Forbidden: Only Main Admin, Full Access, or Order Status Manager can send notifications." },
+      { status: 403 }
+    )
+  }
+
+  try {
+    const body = await request.json().catch(() => ({}))
+    const parsed = createSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid notification payload" },
+        { status: 400 }
+      )
+    }
+
+    const notification = await createPmNotification({
+      type: parsed.data.type,
+      title: parsed.data.title,
+      message: parsed.data.message,
+      orderId: parsed.data.orderId,
+      customerName: "",
+    })
+
+    return NextResponse.json({ success: true, notification }, { status: 201 })
+  } catch (err) {
+    console.error("[PM] POST /api/product-manager/notifications:", err)
+    return NextResponse.json({ error: "Failed to create notification" }, { status: 500 })
   }
 }
 
@@ -98,6 +145,12 @@ export async function DELETE(request: Request) {
   const session = await getProductManagerSession()
   if (!session) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 401 })
+  }
+  if (!canSendAdminNotifications(session.roles)) {
+    return NextResponse.json(
+      { error: "Forbidden: You do not have permission to delete notifications." },
+      { status: 403 }
+    )
   }
 
   try {

@@ -862,6 +862,10 @@ model HeaderConfig {
   mediaType     String   @default("none")
   mediaUrl      String   @default("")
   mediaPublicId String   @default("")
+  mediaPosX     Float    @default(50)
+  mediaPosY     Float    @default(50)
+  mediaZoom     Float    @default(1)
+  mediaFit      String   @default("cover")
   textColor     String   @default("#ffffff")
   updatedAt     DateTime @updatedAt
 }

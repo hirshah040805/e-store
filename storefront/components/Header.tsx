@@ -84,11 +84,24 @@ export default function Header({
 
   const mediaType = headerConfig?.mediaType || "none"
   const mediaUrl = headerConfig?.mediaUrl || ""
+  const mediaPosX = typeof headerConfig?.mediaPosX === "number" ? headerConfig.mediaPosX : 50
+  const mediaPosY = typeof headerConfig?.mediaPosY === "number" ? headerConfig.mediaPosY : 50
+  const mediaZoom = typeof headerConfig?.mediaZoom === "number" ? headerConfig.mediaZoom : 1
+  const mediaFit = headerConfig?.mediaFit === "contain" ? "contain" : "cover"
   const headerTextColor =
     headerConfig?.textColor && /^#[0-9a-fA-F]{6}$/.test(headerConfig.textColor)
       ? headerConfig.textColor
       : "#ffffff"
   const showBgMedia = mediaType !== "none" && Boolean(mediaUrl) && !bgMediaError
+  const bgMediaStyle: React.CSSProperties = {
+    width: "100%",
+    height: "100%",
+    objectFit: mediaFit,
+    objectPosition: `${mediaPosX}% ${mediaPosY}%`,
+    transform: mediaZoom !== 1 ? `scale(${mediaZoom})` : undefined,
+    transformOrigin: `${mediaPosX}% ${mediaPosY}%`,
+    display: "block",
+  }
 
   useEffect(() => {
     setBgMediaError(false)
@@ -165,12 +178,7 @@ export default function Header({
                 playsInline
                 preload="metadata"
                 onError={() => setBgMediaError(true)}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  display: "block",
-                }}
+                style={bgMediaStyle}
               />
             ) : (
               <img
@@ -178,12 +186,7 @@ export default function Header({
                 src={mediaUrl}
                 alt=""
                 onError={() => setBgMediaError(true)}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  display: "block",
-                }}
+                style={bgMediaStyle}
               />
             )}
           </div>

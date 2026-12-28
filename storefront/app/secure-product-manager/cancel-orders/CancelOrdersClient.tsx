@@ -7,6 +7,7 @@ import { buildPaginationMeta, type PaginationMeta } from "@/lib/pagination"
 import PaginationControls from "@/components/PaginationControls"
 import { hasPMRole, type PMRole } from "@/lib/pm-roles"
 import type { AdminRefundStatus, EnrichedAdminCancelledOrder } from "@/lib/admin-cancel-orders"
+import { usePmNotification } from "../PmPopupNotification"
 
 const REFUND_STATUS_BADGE: Record<
   AdminRefundStatus,
@@ -52,10 +53,8 @@ export default function CancelOrdersClient({
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const notify = usePmNotification()
   const [busyKey, setBusyKey] = useState<string | null>(null)
-  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(
-    null
-  )
 
   // Manual UPI Refund Modal state
   const [upiModalOrder, setUpiModalOrder] = useState<EnrichedAdminCancelledOrder | null>(null)
@@ -68,8 +67,8 @@ export default function CancelOrdersClient({
   const [upiBusy, setUpiBusy] = useState(false)
 
   const showToast = (type: "success" | "error", message: string) => {
-    setToast({ type, message })
-    setTimeout(() => setToast(null), 6000)
+    if (type === "success") notify.success(message)
+    else notify.error(message)
   }
 
   const loadCancelOrders = useCallback(
@@ -363,40 +362,6 @@ export default function CancelOrdersClient({
           </select>
         </div>
       </div>
-
-      {toast && (
-        <div
-          style={{
-            padding: "12px 16px",
-            background: toast.type === "success" ? "#ECFDF5" : "#FEF2F2",
-            border: `1px solid ${toast.type === "success" ? "#A7F3D0" : "#FECACA"}`,
-            borderRadius: 10,
-            color: toast.type === "success" ? "#065F46" : "#991B1B",
-            fontSize: 13.5,
-            fontWeight: 600,
-            marginBottom: 18,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
-          <span>{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              color: "inherit",
-              fontWeight: 800,
-            }}
-          >
-            ×
-          </button>
-        </div>
-      )}
 
       {error && (
         <div

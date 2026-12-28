@@ -101,6 +101,14 @@ export function getPMRoleLabel(role: PMRole): string {
   return PM_ROLE_DEFINITIONS.find((d) => d.id === role)?.shortLabel ?? role
 }
 
+export function canSendAdminNotifications(userRoles: readonly PMRole[] | undefined): boolean {
+  return hasPMRole(userRoles, ["super_admin", "order_status_manager"])
+}
+
+export function canExportDatabaseBackup(userRoles: readonly PMRole[] | undefined): boolean {
+  return hasPMRole(userRoles, ["super_admin"])
+}
+
 export function canAccessPMPath(userRoles: readonly PMRole[] | undefined, pathname: string): boolean {
   if (!userRoles || userRoles.length === 0) return false
   if (userRoles.includes("super_admin")) return true

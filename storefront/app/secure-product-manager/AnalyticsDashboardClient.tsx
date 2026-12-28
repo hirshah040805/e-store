@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { formatPrice } from "@/lib/format"
 import { getISTDateKey } from "@/lib/ist"
+import { usePmNotification } from "./PmPopupNotification"
 import type {
   AnalyticsMetricKey,
   TodayAnalyticsDetailsResponse,
@@ -11,6 +12,7 @@ import type {
 
 interface AnalyticsDashboardClientProps {
   initialAnalytics: TodayBusinessAnalytics
+  canBackup?: boolean
 }
 
 interface StatCardConfig {
@@ -160,10 +162,100 @@ function renderCellValue(col: ColumnDef, raw: string | number | undefined) {
 
 export default function AnalyticsDashboardClient({
   initialAnalytics,
+  canBackup = false,
 }: AnalyticsDashboardClientProps) {
+  const notify = usePmNotification()
   const [analytics, setAnalytics] = useState<TodayBusinessAnalytics>(initialAnalytics)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [backupMenuOpen, setBackupMenuOpen] = useState(false)
+  const [backupMode, setBackupMode] = useState<"csv" | "sheets" | null>(null)
+  const backupMenuRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!backupMenuOpen) return
+    const onDocClick = (e: MouseEvent) => {
+      if (backupMenuRef.current && !backupMenuRef.current.contains(e.target as Node)) {
+        setBackupMenuOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", onDocClick)
+    return () => document.removeEventListener("mousedown", onDocClick)
+  }, [backupMenuOpen])
+
+  const handleDownloadCsvBackup = async () => {
+    if (backupMode) return
+    setBackupMenuOpen(false)
+    setBackupMode("csv")
+    try {
+      const res = await fetch("/api/product-manager/backup", { method: "GET" })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        notify.error(err.error || "Failed to generate CSV backup.")
+        return
+      }
+      const tables = res.headers.get("X-Backup-Tables") || "?"
+      const records = res.headers.get("X-Backup-Records") || "?"
+      const durationMs = res.headers.get("X-Backup-Duration-Ms") || "?"
+      const disp = res.headers.get("Content-Disposition") || ""
+      const match = disp.match(/filename="([^"]+)"/)
+      const filename = match?.[1] || `claspo-db-backup-${new Date().toISOString().slice(0, 10)}.zip`
+
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+
+      notify.success(
+        `Exported ${tables} tables (${records} records) in ${durationMs}ms.`,
+        "CSV Backup Downloaded"
+      )
+    } catch {
+      notify.error("Network error while downloading CSV backup.")
+    } finally {
+      setBackupMode(null)
+    }
+  }
+
+  const handleExportGoogleSheets = async () => {
+    if (backupMode) return
+    setBackupMenuOpen(false)
+    setBackupMode("sheets")
+    try {
+      const res = await fetch("/api/product-manager/backup", { method: "POST" })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        if (data.configured === false) {
+          notify.warning(data.error, "Google Sheets Not Configured")
+        } else {
+          notify.error(data.error || "Failed to export to Google Sheets.")
+        }
+        return
+      }
+      const s = data.summary
+      const partials = Array.isArray(data.partialTables) ? data.partialTables : []
+      if (partials.length > 0) {
+        notify.warning(
+          `Exported ${s?.tableCount ?? 0} tables (${s?.totalRecords ?? 0} records), but ${partials.length} table(s) had partial/truncated cells: ${partials.map((p: any) => p.name).join(", ")}.`,
+          "Google Sheets Export Partial"
+        )
+      } else {
+        notify.success(
+          `Exported ${s?.tableCount ?? 0} tables (${s?.totalRecords ?? 0} records) in ${s?.durationMs ?? 0}ms.`,
+          "Exported to Google Sheets"
+        )
+      }
+    } catch {
+      notify.error("Network error while exporting to Google Sheets.")
+    } finally {
+      setBackupMode(null)
+    }
+  }
 
   const [selectedMetric, setSelectedMetric] = useState<AnalyticsMetricKey | null>(null)
   const [detailData, setDetailData] = useState<TodayAnalyticsDetailsResponse | null>(null)
@@ -412,31 +504,121 @@ export default function AnalyticsDashboardClient({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void fetchTodayAnalytics(true)}
-          disabled={loading}
-          className="pm-btn pm-btn-primary"
-          style={{ opacity: loading ? 0.75 : 1, cursor: loading ? "wait" : "pointer" }}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            style={{
-              transform: loading ? "rotate(180deg)" : "none",
-              transition: "transform 0.3s ease",
-            }}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {canBackup && (
+            <div ref={backupMenuRef} style={{ position: "relative" }}>
+              <button
+                type="button"
+                onClick={() => setBackupMenuOpen((o) => !o)}
+                disabled={Boolean(backupMode)}
+                className="pm-btn pm-btn-secondary"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "8px 13px",
+                  fontSize: 13,
+                  opacity: backupMode ? 0.75 : 1,
+                  cursor: backupMode ? "wait" : "pointer",
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <ellipse cx="12" cy="5" rx="9" ry="3" />
+                  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                  <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
+                </svg>
+                <span>
+                  {backupMode === "csv"
+                    ? "Preparing ZIP…"
+                    : backupMode === "sheets"
+                      ? "Exporting…"
+                      : "Database Backup"}
+                </span>
+              </button>
+
+              {backupMenuOpen && !backupMode && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "calc(100% + 6px)",
+                    right: 0,
+                    width: 220,
+                    background: "#FFFFFF",
+                    border: "1px solid #E5E7EB",
+                    borderRadius: 10,
+                    boxShadow: "0 12px 28px rgba(15, 23, 42, 0.14)",
+                    padding: 6,
+                    zIndex: 50,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 4,
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadCsvBackup()}
+                    style={{
+                      textAlign: "left",
+                      padding: "9px 12px",
+                      borderRadius: 7,
+                      border: "none",
+                      background: "transparent",
+                      color: "#111827",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Download CSV Backup (.zip)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportGoogleSheets()}
+                    style={{
+                      textAlign: "left",
+                      padding: "9px 12px",
+                      borderRadius: 7,
+                      border: "none",
+                      background: "transparent",
+                      color: "#111827",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Export to Google Sheets
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void fetchTodayAnalytics(true)}
+            disabled={loading}
+            className="pm-btn pm-btn-primary"
+            style={{ opacity: loading ? 0.75 : 1, cursor: loading ? "wait" : "pointer" }}
           >
-            <polyline points="23 4 23 10 17 10" />
-            <polyline points="1 20 1 14 7 14" />
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-          </svg>
-          <span>{loading ? "Refreshing…" : "Refresh Data"}</span>
-        </button>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              style={{
+                transform: loading ? "rotate(180deg)" : "none",
+                transition: "transform 0.3s ease",
+              }}
+            >
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+            <span>{loading ? "Refreshing…" : "Refresh Data"}</span>
+          </button>
+        </div>
       </div>
 
       {/* ── Error State ── */}

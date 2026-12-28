@@ -120,6 +120,13 @@ export interface UploadResult {
   thumbnailUrl?: string
 }
 
+export interface MediaCropRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 /**
  * Upload an image or video buffer to Cloudinary
  */
@@ -129,9 +136,10 @@ export async function uploadProductMedia(
     productId: string
     resourceType: "image" | "video"
     fileName?: string
+    crop?: MediaCropRect
   }
 ): Promise<UploadResult> {
-  const { productId, resourceType, fileName } = options
+  const { productId, resourceType, fileName, crop } = options
   const cleanId = (productId || "temp").replace(/[^a-zA-Z0-9_-]/g, "_")
   const folder = `claspo/products/${cleanId}/${resourceType}s`
 
@@ -161,14 +169,26 @@ export async function uploadProductMedia(
   }
 
   return new Promise((resolve, reject) => {
+    const uploadOptions: Record<string, unknown> = {
+      folder,
+      resource_type: resourceType,
+      overwrite: true,
+      use_filename: true,
+      unique_filename: true,
+    }
+    if (crop && crop.width > 0 && crop.height > 0) {
+      uploadOptions.transformation = [
+        {
+          crop: "crop",
+          x: Math.max(0, Math.round(crop.x)),
+          y: Math.max(0, Math.round(crop.y)),
+          width: Math.max(1, Math.round(crop.width)),
+          height: Math.max(1, Math.round(crop.height)),
+        },
+      ]
+    }
     const uploadStream = cloudinary.uploader.upload_stream(
-      {
-        folder,
-        resource_type: resourceType,
-        overwrite: true,
-        use_filename: true,
-        unique_filename: true,
-      },
+      uploadOptions,
       (error, result) => {
         if (error || !result) {
           return reject(error || new Error("Cloudinary upload returned empty response"))

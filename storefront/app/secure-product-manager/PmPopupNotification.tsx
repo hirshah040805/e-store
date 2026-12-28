@@ -1,6 +1,7 @@
 "use client"
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
+import { usePathname, useRouter } from "next/navigation"
 
 export type PmNotificationType = "success" | "error" | "warning" | "info"
 
@@ -13,9 +14,11 @@ export interface PmNotificationOptions {
   type: PmNotificationType
   title?: string
   message: string
+  timestamp?: string
   durationMs?: number
   requireAction?: boolean
   action?: PmNotificationAction
+  dedupeKey?: string
 }
 
 interface PmNotificationItem extends PmNotificationOptions {
@@ -28,7 +31,7 @@ interface PmNotificationContextValue {
   error: (message: string, options?: Omit<PmNotificationOptions, "type" | "message">) => void
   warning: (message: string, title?: string) => void
   info: (message: string, title?: string) => void
-  dismiss: () => void
+  dismiss: (id?: string) => void
 }
 
 const PmNotificationContext = createContext<PmNotificationContextValue | null>(null)
@@ -47,19 +50,19 @@ const TYPE_STYLES: Record<
     accent: "#DC2626",
     bg: "#FEF2F2",
     border: "#FECACA",
-    defaultTitle: "Action Failed",
+    defaultTitle: "Error",
   },
   warning: {
-    accent: "#d40027",
-    bg: "#fff8f8",
-    border: "#f5c2c7",
-    defaultTitle: "Attention",
+    accent: "#D97706",
+    bg: "#FFFBEB",
+    border: "#FDE68A",
+    defaultTitle: "Warning",
   },
   info: {
     accent: "#2563EB",
     bg: "#EFF6FF",
     border: "#BFDBFE",
-    defaultTitle: "Information",
+    defaultTitle: "Notification",
   },
 }
 
@@ -67,7 +70,7 @@ function NotificationIcon({ type }: { type: PmNotificationType }) {
   const color = TYPE_STYLES[type].accent
   if (type === "success") {
     return (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="10" />
         <path d="m9 12 2 2 4-4" />
       </svg>
@@ -75,7 +78,7 @@ function NotificationIcon({ type }: { type: PmNotificationType }) {
   }
   if (type === "error") {
     return (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="10" />
         <line x1="15" y1="9" x2="9" y2="15" />
         <line x1="9" y1="9" x2="15" y2="15" />
@@ -84,7 +87,7 @@ function NotificationIcon({ type }: { type: PmNotificationType }) {
   }
   if (type === "warning") {
     return (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
         <line x1="12" y1="9" x2="12" y2="13" />
         <line x1="12" y1="17" x2="12.01" y2="17" />
@@ -92,7 +95,7 @@ function NotificationIcon({ type }: { type: PmNotificationType }) {
     )
   }
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
       <line x1="12" y1="16" x2="12" y2="12" />
       <line x1="12" y1="8" x2="12.01" y2="8" />
@@ -100,219 +103,355 @@ function NotificationIcon({ type }: { type: PmNotificationType }) {
   )
 }
 
+function formatToastTime(iso?: string): string {
+  if (!iso) return ""
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ""
+  return d.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  })
+}
+
 export function PmNotificationProvider({ children }: { children: React.ReactNode }) {
-  const [current, setCurrent] = useState<PmNotificationItem | null>(null)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const router = useRouter()
+  const pathname = usePathname()
+  const [items, setItems] = useState<PmNotificationItem[]>([])
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+  const seenNotifIdsRef = useRef<Set<string>>(new Set())
+  const initializedPollRef = useRef(false)
 
-  const clearTimer = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current)
-      timerRef.current = null
+  const dismiss = useCallback((id?: string) => {
+    if (!id) {
+      timersRef.current.forEach((t) => clearTimeout(t))
+      timersRef.current.clear()
+      setItems([])
+      return
     }
+    const timer = timersRef.current.get(id)
+    if (timer) {
+      clearTimeout(timer)
+      timersRef.current.delete(id)
+    }
+    setItems((prev) => prev.filter((item) => item.id !== id))
   }, [])
-
-  const dismiss = useCallback(() => {
-    clearTimer()
-    setCurrent(null)
-  }, [clearTimer])
 
   const notify = useCallback(
     (options: PmNotificationOptions) => {
       const cleanMessage = (options.message || "").trim()
       if (!cleanMessage) return
 
-      setCurrent((prev) => {
-        if (prev && prev.type === options.type && prev.message === cleanMessage) {
-          return prev
-        }
-        return {
-          ...options,
-          message: cleanMessage,
-          id: `pm_notif_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        }
+      const id = `pm_notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+      const dedupeKey = options.dedupeKey || `${options.type}:${options.title || ""}:${cleanMessage}`
+
+      let added = false
+      setItems((prev) => {
+        const exists = prev.some(
+          (t) => (t.dedupeKey || `${t.type}:${t.title || ""}:${t.message}`) === dedupeKey
+        )
+        if (exists) return prev
+        added = true
+        const next = [...prev, { ...options, message: cleanMessage, dedupeKey, id }]
+        return next.slice(-5)
       })
 
-      clearTimer()
-      const shouldPersist = Boolean(options.requireAction || options.action)
-      const duration =
-        options.durationMs !== undefined
-          ? options.durationMs
-          : options.type === "error" || options.type === "warning"
-            ? 6500
-            : 4500
+      if (!added) return
 
-      if (!shouldPersist && duration > 0) {
-        timerRef.current = setTimeout(() => {
-          setCurrent(null)
-        }, duration)
+      if (!options.requireAction) {
+        const duration =
+          options.durationMs !== undefined
+            ? options.durationMs
+            : options.type === "error" || options.type === "warning"
+              ? 6500
+              : 4500
+
+        if (duration > 0) {
+          const timer = setTimeout(() => {
+            dismiss(id)
+          }, duration)
+          timersRef.current.set(id, timer)
+        }
       }
     },
-    [clearTimer]
+    [dismiss]
   )
 
   useEffect(() => {
-    if (!current) return
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dismiss()
+    return () => {
+      timersRef.current.forEach((t) => clearTimeout(t))
+      timersRef.current.clear()
     }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [current, dismiss])
+  }, [])
 
-  useEffect(() => () => clearTimer(), [clearTimer])
+  // Poll for newly created admin notifications in real time (without page refresh)
+  useEffect(() => {
+    if (!pathname?.startsWith("/secure-product-manager")) return
 
-  const value = useMemo<PmNotificationContextValue>(
-    () => ({
-      notify,
-      success: (message, title) => notify({ type: "success", message, title }),
-      error: (message, opts) => notify({ type: "error", message, ...opts }),
-      warning: (message, title) => notify({ type: "warning", message, title }),
-      info: (message, title) => notify({ type: "info", message, title }),
-      dismiss,
-    }),
-    [notify, dismiss]
+    let active = true
+    const checkUnread = async () => {
+      if (!active || document.visibilityState === "hidden") return
+      try {
+        const res = await fetch("/api/product-manager/notifications?status=unread&limit=5", {
+          cache: "no-store",
+        })
+        if (!res.ok) return
+        const data = await res.json().catch(() => null)
+        const list = Array.isArray(data?.notifications) ? data.notifications : []
+
+        if (!initializedPollRef.current) {
+          for (const n of list) {
+            if (n?.notificationId) seenNotifIdsRef.current.add(n.notificationId)
+          }
+          initializedPollRef.current = true
+          return
+        }
+
+        for (const n of list) {
+          if (!n?.notificationId || seenNotifIdsRef.current.has(n.notificationId)) continue
+          seenNotifIdsRef.current.add(n.notificationId)
+
+          const dest =
+            n.type === "CANCELLATION_REQUESTED"
+              ? "/secure-product-manager/returns"
+              : n.orderId
+                ? `/secure-product-manager/orders/${encodeURIComponent(n.orderId)}`
+                : "/secure-product-manager/notifications"
+
+          const toastType: PmNotificationType =
+            n.type === "ORDER_CANCELLED" || n.type === "CANCELLATION_REQUESTED"
+              ? "warning"
+              : n.type === "ORDER_PLACED" || n.type === "ORDER_ALERT"
+                ? "success"
+                : "info"
+
+          notify({
+            type: toastType,
+            title: n.title || "Admin Notification",
+            message: n.message || "",
+            timestamp: n.createdAt,
+            durationMs: 8000,
+            dedupeKey: `db:${n.notificationId}`,
+            action: {
+              label: n.orderId ? "View Order" : "Open",
+              onClick: () => {
+                fetch("/api/product-manager/notifications", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ notificationId: n.notificationId, isRead: true }),
+                }).catch(() => {})
+                router.push(dest)
+              },
+            },
+          })
+        }
+      } catch {
+        // Ignore transient network errors during background poll
+      }
+    }
+
+    void checkUnread()
+    const interval = setInterval(() => void checkUnread(), 15_000)
+    const onUpdated = () => void checkUnread()
+    window.addEventListener("pm-notifications-updated", onUpdated)
+
+    return () => {
+      active = false
+      clearInterval(interval)
+      window.removeEventListener("pm-notifications-updated", onUpdated)
+    }
+  }, [pathname, notify, router])
+
+  const success = useCallback(
+    (message: string, title?: string) => {
+      notify({ type: "success", message, title })
+    },
+    [notify]
   )
 
-  const styleMeta = current ? TYPE_STYLES[current.type] : null
+  const error = useCallback(
+    (message: string, options?: Omit<PmNotificationOptions, "type" | "message">) => {
+      notify({ type: "error", message, ...options })
+    },
+    [notify]
+  )
+
+  const warning = useCallback(
+    (message: string, title?: string) => {
+      notify({ type: "warning", message, title })
+    },
+    [notify]
+  )
+
+  const info = useCallback(
+    (message: string, title?: string) => {
+      notify({ type: "info", message, title })
+    },
+    [notify]
+  )
+
+  const value = useMemo(
+    () => ({ notify, success, error, warning, info, dismiss }),
+    [notify, success, error, warning, info, dismiss]
+  )
 
   return (
     <PmNotificationContext.Provider value={value}>
       {children}
 
-      {current && styleMeta && (
+      {items.length > 0 && (
         <div
-          role={current.type === "error" ? "alertdialog" : "status"}
-          aria-live={current.type === "error" ? "assertive" : "polite"}
-          aria-modal="true"
+          aria-live="polite"
+          aria-atomic="false"
           style={{
             position: "fixed",
-            inset: 0,
-            zIndex: 10050,
+            bottom: 20,
+            right: 20,
+            zIndex: 9999,
             display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-            background: "rgba(17, 24, 39, 0.38)",
-            backdropFilter: "blur(2px)",
+            flexDirection: "column-reverse",
+            gap: 10,
+            width: "min(380px, calc(100vw - 24px))",
+            pointerEvents: "none",
           }}
-          onClick={dismiss}
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: 440,
-              background: "#FFFFFF",
-              borderRadius: 16,
-              border: "1px solid #E5E7EB",
-              borderTop: `4px solid ${current.type === "warning" ? "#d40027" : styleMeta.accent}`,
-              boxShadow: "0 24px 48px rgba(17, 24, 39, 0.22)",
-              padding: "20px 22px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 14,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+          {items.map((item) => {
+            const styleMeta = TYPE_STYLES[item.type]
+            const timeLabel = formatToastTime(item.timestamp)
+
+            return (
               <div
+                key={item.id}
+                role={item.type === "error" ? "alert" : "status"}
                 style={{
-                  width: 42,
-                  height: 42,
+                  pointerEvents: "auto",
+                  background: "#FFFFFF",
                   borderRadius: 12,
-                  background: styleMeta.bg,
                   border: `1px solid ${styleMeta.border}`,
+                  borderLeft: `4px solid ${styleMeta.accent}`,
+                  boxShadow: "0 12px 28px rgba(15, 23, 42, 0.16)",
+                  padding: "12px 14px",
                   display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
+                  flexDirection: "column",
+                  gap: 8,
                 }}
               >
-                <NotificationIcon type={current.type} />
-              </div>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                  <div
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 8,
+                      background: styleMeta.bg,
+                      display: "grid",
+                      placeItems: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <NotificationIcon type={item.type} />
+                  </div>
 
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div
-                  style={{
-                    fontSize: 15,
-                    fontWeight: 800,
-                    color: "#17191C",
-                    marginBottom: 4,
-                  }}
-                >
-                  {current.title || styleMeta.defaultTitle}
+                  <div
+                    onClick={() => {
+                      if (item.action) {
+                        const fn = item.action.onClick
+                        dismiss(item.id)
+                        fn()
+                      }
+                    }}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      cursor: item.action ? "pointer" : "default",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                        marginBottom: 2,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 13.5,
+                          fontWeight: 800,
+                          color: "#111827",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {item.title || styleMeta.defaultTitle}
+                      </span>
+                      {timeLabel && (
+                        <span style={{ fontSize: 11, color: "#6B7280", whiteSpace: "nowrap" }}>
+                          {timeLabel}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        lineHeight: 1.45,
+                        color: "#374151",
+                        wordBreak: "break-word",
+                      }}
+                    >
+                      {item.message}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => dismiss(item.id)}
+                    aria-label="Close notification"
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      color: "#6B7280",
+                      cursor: "pointer",
+                      padding: "2px 4px",
+                      lineHeight: 1,
+                      fontSize: 17,
+                      borderRadius: 4,
+                      flexShrink: 0,
+                    }}
+                  >
+                    ×
+                  </button>
                 </div>
-                <div
-                  style={{
-                    fontSize: 14,
-                    lineHeight: 1.5,
-                    color: "#374151",
-                    wordBreak: "break-word",
-                  }}
-                >
-                  {current.message}
-                </div>
+
+                {item.action && (
+                  <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const fn = item.action?.onClick
+                        dismiss(item.id)
+                        fn?.()
+                      }}
+                      style={{
+                        padding: "5px 11px",
+                        borderRadius: 6,
+                        border: `1px solid ${styleMeta.border}`,
+                        background: styleMeta.bg,
+                        color: styleMeta.accent,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {item.action.label} →
+                    </button>
+                  </div>
+                )}
               </div>
-
-              <button
-                type="button"
-                onClick={dismiss}
-                aria-label="Close notification"
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "#6B7280",
-                  cursor: "pointer",
-                  padding: 4,
-                  lineHeight: 1,
-                  fontSize: 20,
-                  borderRadius: 6,
-                }}
-              >
-                ×
-              </button>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-              {current.action && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const fn = current.action?.onClick
-                    dismiss()
-                    fn?.()
-                  }}
-                  style={{
-                    padding: "8px 16px",
-                    borderRadius: 8,
-                    border: "1px solid #d40027",
-                    background: "#fff8f8",
-                    color: "#ac081b",
-                    fontSize: 13,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  {current.action.label}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={dismiss}
-                style={{
-                  padding: "8px 18px",
-                  borderRadius: 8,
-                  border: "none",
-                  background: "#d40027",
-                  color: "#FFFFFF",
-                  fontSize: 13,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                OK
-              </button>
-            </div>
-          </div>
+            )
+          })}
         </div>
       )}
     </PmNotificationContext.Provider>
