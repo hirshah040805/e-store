@@ -155,19 +155,28 @@ export function ProductRightDeepDive({
   onOpenMediaIndex: (idx: number) => void
 }) {
   const editorial = getProductEditorial(product.handle, product.name)
+  const adminDeepDive = product.deepDive
   const imageMedia = mediaItems.filter((m) => m.type === "image")
-  const deepDiveCards = [0, 1, 2].map((i) => {
-    const img = imageMedia[i + 1] || imageMedia[i] || imageMedia[0]
-    const step = Array.isArray(product.howToUse) ? product.howToUse[i] : undefined
-    return {
-      url: img?.url || product.imageUrl || "",
-      caption:
-        editorial?.deepDiveCaptions[i] ||
-        step?.title ||
-        (i === 0 ? "Built for everyday use" : i === 1 ? "Clean, reliable finish" : "Durable CLASPO quality"),
-      mediaIdx: img ? mediaItems.findIndex((m) => m.url === img.url) : 0,
-    }
-  })
+  const adminCards = Array.isArray(adminDeepDive?.cards) && adminDeepDive.cards.length > 0 ? adminDeepDive.cards : null
+
+  const deepDiveCards = adminCards
+    ? adminCards.slice(0, 3).map((c, i) => ({
+        url: c.imageUrl,
+        caption: c.caption || editorial?.deepDiveCaptions[i] || "",
+        mediaIdx: Math.max(0, mediaItems.findIndex((m) => m.url === c.imageUrl)),
+      }))
+    : [0, 1, 2].map((i) => {
+        const img = imageMedia[i + 1] || imageMedia[i] || imageMedia[0]
+        const step = Array.isArray(product.howToUse) ? product.howToUse[i] : undefined
+        return {
+          url: img?.url || product.imageUrl || "",
+          caption:
+            editorial?.deepDiveCaptions[i] ||
+            step?.title ||
+            (i === 0 ? "Built for everyday use" : i === 1 ? "Clean, reliable finish" : "Durable CLASPO quality"),
+          mediaIdx: img ? mediaItems.findIndex((m) => m.url === img.url) : 0,
+        }
+      })
 
   return (
     <section
@@ -183,10 +192,10 @@ export function ProductRightDeepDive({
         Deep dive
       </div>
       <h2 style={{ fontSize: "clamp(26px, 2.25vw, 38px)", fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.04em", color: "#211c1d", margin: "0 0 14px" }}>
-        {editorial?.deepDiveTitle || "Designed for smarter everyday spaces."}
+        {adminDeepDive?.title || editorial?.deepDiveTitle || "Designed for smarter everyday spaces."}
       </h2>
       <p style={{ fontSize: 16, color: "#51463f", lineHeight: 1.65, margin: "0 0 20px" }}>
-        {editorial?.deepDiveBody || product.shortDescription || product.description}
+        {adminDeepDive?.body || editorial?.deepDiveBody || product.shortDescription || product.description}
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
@@ -474,6 +483,8 @@ export default function ProductDetailSections({
   const bannerHeadline = bannerCfg?.headline || editorial?.blogHeadline || `Get more out of your ${product.name}`
   const bannerCtaLabel = bannerCfg?.ctaLabel || "Read the guide"
   const bannerCtaHref = bannerCfg?.ctaHref || "/blog"
+  const bannerBg = bannerCfg?.bgColor || "#E9DDF8"
+  const bannerText = bannerCfg?.textColor || "#211c1d"
 
   return (
     <>
@@ -484,7 +495,7 @@ export default function ProductDetailSections({
           position: "relative",
           width: "100%",
           minHeight: "clamp(320px, 28vw, 460px)",
-          background: "linear-gradient(105deg, #E9DDF8 0%, #EFE6FB 45%, #F6EEFC 100%)",
+          background: bannerBg,
           overflow: "hidden",
           display: "flex",
           alignItems: "center",
@@ -510,7 +521,7 @@ export default function ProductDetailSections({
           style={{
             position: "absolute",
             inset: 0,
-            background: "linear-gradient(90deg, #E9DDF8 0%, #EFE6FB 42%, rgba(239,230,251,0.7) 58%, rgba(239,230,251,0) 78%)",
+            background: `linear-gradient(90deg, ${bannerBg} 0%, ${bannerBg} 42%, transparent 78%)`,
             pointerEvents: "none",
           }}
         />
@@ -523,10 +534,10 @@ export default function ProductDetailSections({
           }}
         >
           <div style={{ maxWidth: 560 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.14em", color: "#51463f", textTransform: "uppercase", marginBottom: 12 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.14em", color: bannerText, opacity: 0.78, textTransform: "uppercase", marginBottom: 12 }}>
               {bannerEyebrow}
             </div>
-            <h2 style={{ fontSize: "clamp(30px, 3.2vw, 50px)", fontWeight: 800, lineHeight: 1.06, letterSpacing: "-0.04em", color: "#211c1d", margin: "0 0 26px" }}>
+            <h2 style={{ fontSize: "clamp(30px, 3.2vw, 50px)", fontWeight: 800, lineHeight: 1.06, letterSpacing: "-0.04em", color: bannerText, margin: "0 0 26px" }}>
               {bannerHeadline}
             </h2>
             <Link

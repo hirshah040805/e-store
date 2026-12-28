@@ -1290,64 +1290,6 @@ export default function ProductDetailClient({
                   <span>Illustrated usage guide</span>
                   <span>&rarr;</span>
                 </button>
-                <Link
-                  href="/cubeofclarity"
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    borderBottom: "1px solid #F3F4F6",
-                    padding: "6px 0",
-                    color: "#ac081b",
-                    fontSize: 13.5,
-                    fontWeight: 700,
-                    textDecoration: "none",
-                  }}
-                >
-                  <span>Register your warranty</span>
-                  <span>&rarr;</span>
-                </Link>
-              </div>
-
-              {/* Short Product Summary */}
-              {product.shortDescription && (
-                <p style={{ fontSize: 15.5, fontWeight: 600, color: "#17191C", marginBottom: 20, lineHeight: 1.65 }}>
-                  {product.shortDescription}
-                </p>
-              )}
-
-              {/* Product Description (Right Column, Scrolls Naturally Beside Sticky Image) */}
-              <div
-                style={{
-                  padding: "22px 24px",
-                  background: "#FAFAFA",
-                  border: "1px solid #E5E7EB",
-                  borderRadius: 12,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: 800,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
-                    color: "#d40027",
-                    marginBottom: 10,
-                  }}
-                >
-                  Product Description
-                </div>
-                <div
-                  style={{
-                    color: "#4B5563",
-                    fontSize: 15,
-                    lineHeight: 1.75,
-                    whiteSpace: "pre-line",
-                  }}
-                >
-                  {product.description ||
-                    "Thoughtfully engineered everyday solutions from CLASPO. Built for enduring performance, functional convenience, and lasting satisfaction."}
-                </div>
               </div>
 
               <ProductRightDeepDive

@@ -190,6 +190,7 @@ model Product {
   taxableValue     Decimal? @db.Decimal(12, 2)
   gstAmount        Decimal? @db.Decimal(12, 2)
   bannerJson            String @default("")
+  deepDiveJson          String @default("")
   socialReelsJson       String @default("")
   relatedProductIdsJson String @default("")
   createdAt        DateTime @default(now())
