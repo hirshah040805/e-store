@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
@@ -9,7 +9,11 @@ import { useWishlist } from "@/context/wishlist-context"
 import { useCart } from "@/context/cart-context"
 import type { Product } from "@/lib/sheets"
 import { formatPrice } from "@/lib/format"
-import { getProductCardDisplayPricing } from "@/lib/pricing"
+import {
+  getProductCardDisplayPricing,
+  isProductOutOfStock,
+  resolveDefaultWishlistColor,
+} from "@/lib/pricing"
 import BackButton from "@/components/BackButton"
 import ClaspoLoader from "@/components/ClaspoLoader"
 
@@ -18,6 +22,13 @@ export default function WishlistClient({ products }: { products: Product[] }) {
   const { status } = useSession()
   const { wishlist, loading: wishlistLoading, removeFromWishlist } = useWishlist()
   const { addItem } = useCart()
+  const [feedbackMsg, setFeedbackMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
+
+  useEffect(() => {
+    if (!feedbackMsg) return
+    const timer = setTimeout(() => setFeedbackMsg(null), 5000)
+    return () => clearTimeout(timer)
+  }, [feedbackMsg])
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -48,23 +59,43 @@ export default function WishlistClient({ products }: { products: Product[] }) {
 
   const handleMoveToCart = (product: Product) => {
     const pricing = getProductCardDisplayPricing(product)
-    if (pricing.allPacksUnavailable) return
+    if (pricing.allPacksUnavailable) {
+      setFeedbackMsg({ type: "error", text: "This product is currently unavailable." })
+      return
+    }
+    const colorResult = resolveDefaultWishlistColor(product)
+    if (!colorResult.ok) {
+      setFeedbackMsg({
+        type: "error",
+        text: colorResult.reason || "No available colour variants for this product.",
+      })
+      return
+    }
     if (pricing.availablePacks.length > 1) {
-      window.location.href = `/products/${product.handle || product.id}`
+      router.push(`/products/${product.handle || product.id}`)
       return
     }
     const singlePack = pricing.availablePacks.length === 1 ? pricing.availablePacks[0] : null
-    addItem({
+    const selectedColor = colorResult.color
+    const stockCandidates = [product.stock, singlePack?.stock, selectedColor?.stock].filter(
+      (s): s is number => typeof s === "number"
+    )
+    const effectiveStock = stockCandidates.length > 0 ? Math.min(...stockCandidates) : undefined
+
+    const addResult = addItem({
       id: product.handle || product.id,
       productId: product.productId || product.id,
       name: product.name,
       price: pricing.sellingPrice,
       regularPrice: pricing.regularPrice,
       discountPrice: pricing.hasDiscount ? pricing.discountPrice : null,
-      stock: singlePack?.stock != null ? singlePack.stock : product.stock,
+      stock: effectiveStock,
       inStock: product.inStock,
       imageUrl: product.imageUrl || product.primaryImage || "",
       category: product.category,
+      selectedColor: selectedColor
+        ? { id: selectedColor.id, name: selectedColor.name, hex: selectedColor.hex }
+        : null,
       selectedPack: singlePack
         ? {
             id: singlePack.id,
@@ -75,6 +106,12 @@ export default function WishlistClient({ products }: { products: Product[] }) {
           }
         : null,
     })
+
+    if (!addResult.ok) {
+      setFeedbackMsg({ type: "error", text: addResult.error || "Unable to add item to cart." })
+      return
+    }
+    setFeedbackMsg({ type: "success", text: `Added "${product.name}" to cart.` })
   }
 
   return (
@@ -104,6 +141,24 @@ export default function WishlistClient({ products }: { products: Product[] }) {
             Browse All Products
           </Link>
         </div>
+
+        {feedbackMsg && (
+          <div
+            role={feedbackMsg.type === "error" ? "alert" : "status"}
+            style={{
+              marginBottom: 20,
+              padding: "12px 16px",
+              borderRadius: 10,
+              fontSize: 13.5,
+              fontWeight: 600,
+              background: feedbackMsg.type === "success" ? "#F0FDF4" : "#FEF2F2",
+              border: `1px solid ${feedbackMsg.type === "success" ? "#BBF7D0" : "#FCA5A5"}`,
+              color: feedbackMsg.type === "success" ? "#16A34A" : "#DC2626",
+            }}
+          >
+            {feedbackMsg.text}
+          </div>
+        )}
 
         {savedProducts.length === 0 ? (
           <div
@@ -141,10 +196,7 @@ export default function WishlistClient({ products }: { products: Product[] }) {
               const cardPricing = getProductCardDisplayPricing(product)
               const hasDiscount = cardPricing.hasDiscount
               const displayPrice = cardPricing.sellingPrice
-              const outOfStock =
-                !product.inStock ||
-                cardPricing.allPacksUnavailable ||
-                (!cardPricing.hasPackOptions && product.stock !== undefined && product.stock <= 0)
+              const outOfStock = isProductOutOfStock(product)
 
               return (
                 <div

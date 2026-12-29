@@ -206,3 +206,37 @@ export function isProductOutOfStock(
     (!hasPackOptions && effectivePassiveStock !== undefined && effectivePassiveStock <= 0)
   )
 }
+
+/**
+ * Resolves the default available colour when transferring a product from Wishlist to Cart.
+ * Priority:
+ *  1. Configured default colour (if available & in stock)
+ *  2. First available colour variant from database
+ *  3. Null if product has no colour variants configured
+ */
+export function resolveDefaultWishlistColor(
+  product: Pick<Product, "colors">
+): {
+  ok: boolean
+  color: Product["colors"] extends Array<infer T> ? T | null : any
+  reason?: string
+} {
+  const colors = Array.isArray(product.colors) ? product.colors : []
+  if (colors.length === 0) {
+    return { ok: true, color: null }
+  }
+  const availableColors = colors.filter(
+    (c) => c.available !== false && (c.stock == null || c.stock > 0)
+  )
+  if (availableColors.length === 0) {
+    return {
+      ok: false,
+      color: null,
+      reason: "All colour variants for this product are currently unavailable.",
+    }
+  }
+  const defaultColor =
+    availableColors.find((c) => Boolean((c as { isDefault?: boolean }).isDefault)) ??
+    availableColors[0]
+  return { ok: true, color: defaultColor }
+}
