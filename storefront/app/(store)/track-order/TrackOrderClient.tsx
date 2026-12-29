@@ -13,6 +13,7 @@ import PaginationControls from "@/components/PaginationControls"
 import { buildPaginationMeta, type PaginationMeta } from "@/lib/pagination"
 import GstInvoiceModal from "@/components/GstInvoiceModal"
 import PublicTrackLookup from "@/components/PublicTrackLookup"
+import BackButton from "@/components/BackButton"
 
 // Types for Customer Order display
 interface EnrichedCustomerOrder extends Order {
@@ -1012,6 +1013,9 @@ export default function TrackOrderClient() {
       }}
     >
       <div className="W" style={{ maxWidth: 740 }}>
+        <div style={{ marginBottom: 20 }}>
+          <BackButton fallbackRoute="/" />
+        </div>
         {/* Header */}
         <div style={{ marginBottom: 40 }}>
           <div
