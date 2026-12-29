@@ -353,7 +353,10 @@ export default function CartClient() {
                     }}
                   >
                     {/* Thumbnail */}
-                    <div style={{ borderRadius: 8, overflow: "hidden", background: "#F5F5F5", border: "1px solid #E5E5E5", aspectRatio: "1", position: "relative" }}>
+                    <Link
+                      href={`/products/${encodeURIComponent(item.id)}${item.selectedPack?.id ? `?pack=${encodeURIComponent(item.selectedPack.id)}` : ""}`}
+                      style={{ display: "block", borderRadius: 8, overflow: "hidden", background: "#F5F5F5", border: "1px solid #E5E5E5", aspectRatio: "1", position: "relative" }}
+                    >
                       {(() => {
                         const firstUrl = item.imageUrl ? item.imageUrl.split(",")[0].trim() : ""
                         if (!firstUrl || firstUrl === "-") return false
@@ -366,13 +369,16 @@ export default function CartClient() {
                           {item.name}
                         </div>
                       )}
-                    </div>
+                    </Link>
 
                     {/* Details */}
                     <div>
-                      <div style={{ fontFamily: "var(--font-sora)", fontWeight: 700, fontSize: 16, marginBottom: 6, color: "#17191C" }}>
+                      <Link
+                        href={`/products/${encodeURIComponent(item.id)}${item.selectedPack?.id ? `?pack=${encodeURIComponent(item.selectedPack.id)}` : ""}`}
+                        style={{ display: "inline-block", fontFamily: "var(--font-sora)", fontWeight: 700, fontSize: 16, marginBottom: 6, color: "#17191C", textDecoration: "none" }}
+                      >
                         {item.name}
-                      </div>
+                      </Link>
                       {item.selectedPack && (
                         <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 6, marginRight: 8, fontSize: 12, fontWeight: 700, color: "#ac081b", background: "#FFF5EE", border: "1px solid #f5c2c7", padding: "2px 8px", borderRadius: 6 }}>
                           <span>{item.selectedPack.label}</span>
