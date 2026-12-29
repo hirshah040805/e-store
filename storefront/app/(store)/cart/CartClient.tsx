@@ -9,7 +9,8 @@ import { useEffect, useState, useCallback, useRef } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { useCart } from "@/context/cart-context"
+import { useCart, type CartItem } from "@/context/cart-context"
+import { useWishlist } from "@/context/wishlist-context"
 import { formatPrice } from "@/lib/format"
 import { MAX_ORDER_QTY_MESSAGE } from "@/lib/order-limits"
 import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
@@ -54,6 +55,8 @@ export default function CartClient() {
     removeItem,
     updateQuantity,
   } = useCart()
+  const { isInWishlist, toggleWishlist } = useWishlist()
+  const [pendingRemoval, setPendingRemoval] = useState<{ item: CartItem; packKey: string } | null>(null)
 
   // Delhivery Shipping Calculation State
   const [qtyError, setQtyError] = useState("")
@@ -427,7 +430,11 @@ export default function CartClient() {
                         type="button"
                         onClick={() => {
                           setQtyError("")
-                          updateQuantity(item.id, Math.max(1, item.quantity - 1), item.selectedColor?.name ?? null, packKey)
+                          if (item.quantity <= 1) {
+                            setPendingRemoval({ item, packKey })
+                          } else {
+                            updateQuantity(item.id, item.quantity - 1, item.selectedColor?.name ?? null, packKey)
+                          }
                         }}
                         disabled={loading || isUnavailable}
                         style={{ color: "#17191C", display: "flex", padding: 4, cursor: isUnavailable ? "not-allowed" : "pointer", background: "none", border: "none" }}
@@ -462,7 +469,7 @@ export default function CartClient() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => removeItem(item.productId || item.id, item.selectedColor?.name ?? null, packKey)}
+                        onClick={() => setPendingRemoval({ item, packKey })}
                         disabled={loading}
                         aria-label={`Remove ${item.name}`}
                         style={{ color: "var(--text2)", display: "flex", opacity: 0.7, transition: "opacity 0.2s", background: "none", border: "none", cursor: "pointer" }}
@@ -587,6 +594,127 @@ export default function CartClient() {
               <Link href="/products" style={{ display: "block", textAlign: "center", marginTop: 16, fontSize: 13, color: "var(--text2)" }}>
                 Continue Shopping
               </Link>
+            </div>
+          </div>
+        )}
+
+        {pendingRemoval && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-cart-item-title"
+            onClick={() => setPendingRemoval(null)}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 9999,
+              background: "rgba(17, 24, 39, 0.55)",
+              backdropFilter: "blur(4px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 20,
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: "100%",
+                maxWidth: 420,
+                background: "#FFFFFF",
+                borderRadius: 16,
+                padding: 24,
+                boxShadow: "0 20px 50px rgba(0, 0, 0, 0.2)",
+                border: "1px solid #E5E7EB",
+              }}
+            >
+              <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 16 }}>
+                {pendingRemoval.item.imageUrl && (
+                  <img
+                    src={pendingRemoval.item.imageUrl}
+                    alt={pendingRemoval.item.name}
+                    style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", border: "1px solid #E5E7EB", flexShrink: 0 }}
+                  />
+                )}
+                <div>
+                  <h3 id="remove-cart-item-title" style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#111827" }}>
+                    Remove from Cart?
+                  </h3>
+                  <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#6B7280", lineHeight: 1.4 }}>
+                    {pendingRemoval.item.name}
+                  </p>
+                </div>
+              </div>
+
+              <p style={{ margin: "0 0 20px", fontSize: 14, color: "#4B5563", lineHeight: 1.5 }}>
+                Would you like to save this item to your wishlist for later or remove it from your cart?
+              </p>
+
+              <div style={{ display: "grid", gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const { item, packKey } = pendingRemoval
+                    const targetId = item.productId || item.id
+                    if (!isInWishlist(targetId) && !isInWishlist(item.id)) {
+                      toggleWishlist(targetId)
+                    }
+                    removeItem(targetId, item.selectedColor?.name ?? null, packKey)
+                    setPendingRemoval(null)
+                  }}
+                  style={{
+                    width: "100%",
+                    padding: "12px 16px",
+                    borderRadius: 10,
+                    border: "none",
+                    background: "#d40027",
+                    color: "#FFFFFF",
+                    fontSize: 14.5,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  Move to Wishlist
+                </button>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const { item, packKey } = pendingRemoval
+                      removeItem(item.productId || item.id, item.selectedColor?.name ?? null, packKey)
+                      setPendingRemoval(null)
+                    }}
+                    style={{
+                      padding: "11px 14px",
+                      borderRadius: 10,
+                      border: "1px solid #FECACA",
+                      background: "#FEF2F2",
+                      color: "#DC2626",
+                      fontSize: 14,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Remove
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingRemoval(null)}
+                    style={{
+                      padding: "11px 14px",
+                      borderRadius: 10,
+                      border: "1px solid #D1D5DB",
+                      background: "#FFFFFF",
+                      color: "#374151",
+                      fontSize: 14,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}
