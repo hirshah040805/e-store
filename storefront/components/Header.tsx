@@ -217,9 +217,25 @@ export default function Header({
               onClick={() => setSearchOpen((o) => !o)}
               aria-label="Search products"
               title="Search products"
-              className="claspo-ref-icon-btn"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                height: 36,
+                minWidth: 145,
+                padding: "0 16px 0 12px",
+                borderRadius: 9999,
+                background: "#f3f3f3",
+                color: "#17191c",
+                fontSize: 13.5,
+                fontWeight: 500,
+                border: "1px solid rgba(0, 0, 0, 0.08)",
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+              }}
             >
               <IcoSearch />
+              <span>Search</span>
             </button>
           </nav>
 
