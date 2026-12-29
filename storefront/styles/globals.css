@@ -2630,6 +2630,22 @@ body {
 .claspo-ref-nav-link:hover {
   opacity: 0.78;
 }
+.claspo-ref-search-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  min-width: 145px;
+  padding: 0 16px 0 12px;
+  border-radius: 9999px;
+  background: #f3f3f3;
+  color: #17191c;
+  font-size: 13.5px;
+  font-weight: 500;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  white-space: nowrap;
+}
 .claspo-ref-logo {
   font-family: Arial, Helvetica, sans-serif;
   font-weight: 900;
@@ -2752,9 +2768,22 @@ body {
     padding: 0 4%;
     gap: 4px;
   }
+  .claspo-ref-nav {
+    gap: 10px;
+  }
+  .claspo-ref-search-btn {
+    min-width: 0;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  .claspo-ref-search-btn span {
+    display: none;
+  }
   .claspo-ref-logo-img {
     height: 30px;
-    max-width: 130px;
+    max-width: 120px;
   }
   .claspo-ref-shop-btn span {
     display: none;
