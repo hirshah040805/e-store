@@ -409,7 +409,7 @@ export async function POST(request: Request) {
     }
 
     const isFree =
-      isEligibleForFreeShipping(discountedSubtotal) || isPulseOnlyOrder(itemsForShipping)
+      isEligibleForFreeShipping(serverAmount) || isPulseOnlyOrder(itemsForShipping)
     const shippingAmount = isFree ? 0 : (shippingCalc.shippingCharge ?? 0)
     const grossTotalInr = Math.round((discountedSubtotal + shippingAmount) * 100) / 100
 

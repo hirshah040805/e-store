@@ -4,15 +4,19 @@
  */
 
 /**
- * Free shipping threshold: Orders with merchandise subtotal of ₹899 or above
- * qualify for free shipping.
- * - Subtotal < 899 -> Standard Delhivery shipping charge applies.
- * - Subtotal >= 899 -> Free shipping (₹0).
+ * Free shipping threshold: Orders with Product Subtotal + GST Amount (before any
+ * coupon or wallet discounts) of ₹899 or above qualify for free shipping.
+ * - (Product Subtotal + GST Amount) < 899 -> Standard Delhivery shipping charge applies.
+ * - (Product Subtotal + GST Amount) >= 899 -> Free shipping (₹0).
  */
 export const FREE_SHIPPING_THRESHOLD = 899
 
-export function isEligibleForFreeShipping(subtotal: number): boolean {
-  return typeof subtotal === "number" && subtotal >= FREE_SHIPPING_THRESHOLD
+export function isEligibleForFreeShipping(deliveryEligibilityAmount: number): boolean {
+  if (typeof deliveryEligibilityAmount !== "number" || !Number.isFinite(deliveryEligibilityAmount)) {
+    return false
+  }
+  const rounded = Math.round(deliveryEligibilityAmount * 100) / 100
+  return rounded >= FREE_SHIPPING_THRESHOLD
 }
 
 /**
