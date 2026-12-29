@@ -4,6 +4,11 @@ import { useState, useMemo, useEffect } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import type { Product } from "@/lib/sheets"
 import { slugifyCategory } from "@/lib/categories"
+import {
+  getEffectivePricing,
+  getProductCardDisplayPricing,
+  isProductOutOfStock,
+} from "@/lib/pricing"
 import ProductCard from "./ProductCard"
 
 interface ProductCatalogProps {
@@ -131,8 +136,14 @@ export default function ProductCatalog({
         return true
       })
       .sort((a, b) => {
-        const priceA = a.discountPrice ? Number(a.discountPrice) : Number(a.price) || 0
-        const priceB = b.discountPrice ? Number(b.discountPrice) : Number(b.price) || 0
+        const outA = isProductOutOfStock(a) ? 1 : 0
+        const outB = isProductOutOfStock(b) ? 1 : 0
+        if (outA !== outB) return outA - outB
+
+        const cardA = getProductCardDisplayPricing(a)
+        const cardB = getProductCardDisplayPricing(b)
+        const priceA = cardA.sellingPrice > 0 ? cardA.sellingPrice : getEffectivePricing(a).sellingPrice
+        const priceB = cardB.sellingPrice > 0 ? cardB.sellingPrice : getEffectivePricing(b).sellingPrice
 
         if (sortBy === "price-low") return priceA - priceB
         if (sortBy === "price-high") return priceB - priceA
@@ -153,11 +164,9 @@ export default function ProductCatalog({
 
   return (
     <div style={{ width: "100%", maxWidth: 1360, margin: "0 auto", padding: "0 24px" }}>
-      {/* ── Category Filter Pills ── */}
+      {/* ── Category Dropdown Filter ── */}
       {categories.length > 0 && (
         <div
-          role="tablist"
-          aria-label="Product Categories"
           style={{
             display: "flex",
             flexWrap: "wrap",
@@ -166,83 +175,42 @@ export default function ProductCatalog({
             marginBottom: 20,
           }}
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={resolvedCategoryName === "all"}
-            onClick={() => handleCategorySelect("all")}
+          <label
+            htmlFor="category-select"
+            style={{ fontSize: 13.5, color: "#4B5563", fontWeight: 600 }}
+          >
+            Category:
+          </label>
+          <select
+            id="category-select"
+            aria-label="Product Categories"
+            value={
+              resolvedCategoryName === "all"
+                ? "all"
+                : categories.find((c) => c.name === resolvedCategoryName)?.slug ?? "all"
+            }
+            onChange={(e) => handleCategorySelect(e.target.value)}
             style={{
-              padding: "9px 18px",
-              borderRadius: 9999,
+              padding: "9px 14px",
+              borderRadius: 8,
+              border: "1px solid #E5E7EB",
+              background: "#FFFFFF",
               fontSize: 13.5,
-              fontWeight: 700,
-              border: resolvedCategoryName === "all" ? "1.5px solid #d40027" : "1px solid #eadfe0",
-              background: resolvedCategoryName === "all" ? "#d40027" : "#FFFFFF",
-              color: resolvedCategoryName === "all" ? "#FFFFFF" : "#211c1d",
+              color: "#17191C",
+              fontWeight: 600,
               cursor: "pointer",
-              transition: "all 0.18s ease",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              boxShadow: resolvedCategoryName === "all" ? "0 4px 12px rgba(212, 0, 39, 0.22)" : "0 1px 2px rgba(0,0,0,0.03)",
+              outline: "none",
+              minWidth: 180,
+              maxWidth: "100%",
             }}
           >
-            <span>All Products</span>
-            <span
-              style={{
-                fontSize: 11.5,
-                fontWeight: 800,
-                padding: "2px 7px",
-                borderRadius: 9999,
-                background: resolvedCategoryName === "all" ? "rgba(255,255,255,0.22)" : "#F3F4F6",
-                color: resolvedCategoryName === "all" ? "#FFFFFF" : "#4B5563",
-              }}
-            >
-              {initialProducts.length}
-            </span>
-          </button>
-
-          {categories.map((cat) => {
-            const active = resolvedCategoryName === cat.name
-            return (
-              <button
-                key={cat.slug}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => handleCategorySelect(cat.slug)}
-                style={{
-                  padding: "9px 18px",
-                  borderRadius: 9999,
-                  fontSize: 13.5,
-                  fontWeight: 700,
-                  border: active ? "1.5px solid #d40027" : "1px solid #eadfe0",
-                  background: active ? "#d40027" : "#FFFFFF",
-                  color: active ? "#FFFFFF" : "#211c1d",
-                  cursor: "pointer",
-                  transition: "all 0.18s ease",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  boxShadow: active ? "0 4px 12px rgba(212, 0, 39, 0.22)" : "0 1px 2px rgba(0,0,0,0.03)",
-                }}
-              >
-                <span>{cat.name}</span>
-                <span
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: 800,
-                    padding: "2px 7px",
-                    borderRadius: 9999,
-                    background: active ? "rgba(255,255,255,0.22)" : "#F3F4F6",
-                    color: active ? "#FFFFFF" : "#4B5563",
-                  }}
-                >
-                  {cat.count}
-                </span>
-              </button>
-            )
-          })}
+            <option value="all">All Products</option>
+            {categories.map((cat) => (
+              <option key={cat.slug} value={cat.slug}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
         </div>
       )}
 

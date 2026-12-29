@@ -11,7 +11,6 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useCart } from "@/context/cart-context"
 import { formatPrice } from "@/lib/format"
-import { MAX_ORDER_QTY_MESSAGE } from "@/lib/order-limits"
 import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 import BackButton from "@/components/BackButton"
 import ClaspoLoader from "@/components/ClaspoLoader"
@@ -329,6 +328,10 @@ export default function CartClient() {
                 const packKey = item.selectedPack
                   ? `${item.selectedPack.id}_${item.selectedPack.quantity}`
                   : ""
+                const productHandle = (item.id || item.productId || "").trim()
+                const productHref = productHandle
+                  ? `/products/${encodeURIComponent(productHandle)}`
+                  : ""
 
                 return (
                   <div
@@ -353,22 +356,51 @@ export default function CartClient() {
                     <div style={{ borderRadius: 8, overflow: "hidden", background: "#F5F5F5", border: "1px solid #E5E5E5", aspectRatio: "1", position: "relative" }}>
                       {(() => {
                         const firstUrl = item.imageUrl ? item.imageUrl.split(",")[0].trim() : ""
-                        if (!firstUrl || firstUrl === "-") return false
-                        if (firstUrl.startsWith("/")) return firstUrl
-                        try { new URL(firstUrl); return firstUrl } catch { return false }
-                      })() ? (
-                        <img src={item.imageUrl.split(",")[0].trim()} alt={item.name} style={{ width: "100%", height: "100%", display: "block", objectFit: "contain", padding: "8px" }} />
-                      ) : (
-                        <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#747474", fontFamily: "monospace", padding: 8, textAlign: "center" }}>
-                          {item.name}
-                        </div>
-                      )}
+                        let validImgUrl: string | false = false
+                        if (firstUrl && firstUrl !== "-") {
+                          if (firstUrl.startsWith("/")) validImgUrl = firstUrl
+                          else {
+                            try { new URL(firstUrl); validImgUrl = firstUrl } catch {}
+                          }
+                        }
+                        const thumbContent = validImgUrl ? (
+                          <img src={validImgUrl} alt={item.name} style={{ width: "100%", height: "100%", display: "block", objectFit: "contain", padding: "8px", transition: "transform 0.2s ease" }} />
+                        ) : (
+                          <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#747474", fontFamily: "monospace", padding: 8, textAlign: "center" }}>
+                            {item.name}
+                          </div>
+                        )
+                        return productHref ? (
+                          <Link
+                            href={productHref}
+                            aria-label={`View ${item.name}`}
+                            style={{ display: "block", width: "100%", height: "100%", textDecoration: "none", transition: "opacity 0.18s ease" }}
+                            onMouseEnter={(e) => { e.currentTarget.style.opacity = "0.85" }}
+                            onMouseLeave={(e) => { e.currentTarget.style.opacity = "1" }}
+                          >
+                            {thumbContent}
+                          </Link>
+                        ) : (
+                          thumbContent
+                        )
+                      })()}
                     </div>
 
                     {/* Details */}
                     <div>
                       <div style={{ fontFamily: "var(--font-sora)", fontWeight: 700, fontSize: 16, marginBottom: 6, color: "#17191C" }}>
-                        {item.name}
+                        {productHref ? (
+                          <Link
+                            href={productHref}
+                            style={{ color: "inherit", textDecoration: "none", transition: "color 0.15s ease" }}
+                            onMouseEnter={(e) => { e.currentTarget.style.color = "#d40027"; e.currentTarget.style.textDecoration = "underline" }}
+                            onMouseLeave={(e) => { e.currentTarget.style.color = "#17191C"; e.currentTarget.style.textDecoration = "none" }}
+                          >
+                            {item.name}
+                          </Link>
+                        ) : (
+                          item.name
+                        )}
                       </div>
                       {item.selectedPack && (
                         <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 6, marginRight: 8, fontSize: 12, fontWeight: 700, color: "#ac081b", background: "#FFF5EE", border: "1px solid #f5c2c7", padding: "2px 8px", borderRadius: 6 }}>
@@ -442,7 +474,7 @@ export default function CartClient() {
                         onClick={() => {
                           const res = updateQuantity(item.id, item.quantity + 1, item.selectedColor?.name ?? null, packKey)
                           if (!res.ok) {
-                            setQtyError(res.error || MAX_ORDER_QTY_MESSAGE)
+                            setQtyError(res.error || "Unable to update quantity.")
                           } else {
                             setQtyError("")
                           }

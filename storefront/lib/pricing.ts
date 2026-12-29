@@ -177,3 +177,32 @@ export function getProductCardDisplayPricing(
     lowestPack: bestPack,
   }
 }
+
+/**
+ * Determines whether a product is effectively out of stock across its
+ * product-level stock, pack options, and color variants.
+ */
+export function isProductOutOfStock(
+  product: Pick<Product, "inStock" | "stock" | "price" | "discountPrice" | "packOptions" | "colors">
+): boolean {
+  const { hasPackOptions, availablePacks, allPacksUnavailable } = getProductCardDisplayPricing(product)
+  const singlePack = availablePacks.length === 1 ? availablePacks[0] : null
+  const availableColors = Array.isArray(product.colors)
+    ? product.colors.filter((c) => c.available !== false && (c.stock == null || c.stock > 0))
+    : []
+  const hasColorConfig = Array.isArray(product.colors) && product.colors.length > 0
+  const allColorsUnavailable = hasColorConfig && availableColors.length === 0
+  const effectivePassiveStock =
+    singlePack && singlePack.stock != null
+      ? singlePack.stock
+      : hasColorConfig && availableColors.length === 1 && availableColors[0].stock != null
+        ? availableColors[0].stock
+        : product.stock
+
+  return (
+    product.inStock === false ||
+    allPacksUnavailable ||
+    allColorsUnavailable ||
+    (!hasPackOptions && effectivePassiveStock !== undefined && effectivePassiveStock <= 0)
+  )
+}

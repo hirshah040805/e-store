@@ -24,7 +24,6 @@ import { CHECKOUT_PHONE_REGEX, sanitizePhoneDigits } from "@/lib/sanitize"
 import { isValidGstin, sanitizeGstin } from "@/lib/gst-invoice"
 import { calculateCouponDiscount } from "@/lib/coupons"
 import { calculateOrderLineGst } from "@/lib/pricing"
-import { MAX_ORDER_QTY_MESSAGE, MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/order-limits"
 import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 import Script from "next/script"
 import BackButton from "@/components/BackButton"
@@ -660,19 +659,6 @@ export default function CheckoutClient() {
           setLoading(false)
           isSubmitting.current = false
           return
-        }
-
-        const productQtyTotals = new Map<string, number>()
-        for (const item of items) {
-          const key = item.productId || item.id
-          const nextTotal = (productQtyTotals.get(key) || 0) + item.quantity
-          if (nextTotal > MAX_ORDER_QTY_PER_PRODUCT) {
-            setError(MAX_ORDER_QTY_MESSAGE)
-            setLoading(false)
-            isSubmitting.current = false
-            return
-          }
-          productQtyTotals.set(key, nextTotal)
         }
 
         const fullShippingAddress = [

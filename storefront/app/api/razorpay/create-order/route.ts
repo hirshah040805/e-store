@@ -32,7 +32,6 @@ import {
 } from "@/lib/coupons"
 import { generateInvoiceToken } from "@/lib/invoice-token"
 import { isValidGstin, sanitizeGstin } from "@/lib/gst-invoice"
-import { MAX_ORDER_QTY_MESSAGE, MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/order-limits"
 
 const razorpayOrderSchema = z.object({
   customerName: z.string().min(1).transform(stripEmoji),
@@ -49,7 +48,7 @@ const razorpayOrderSchema = z.object({
       handle: z.string().min(1),
       productId: z.string().optional(),
       name: z.string().min(1).transform(stripEmoji),
-      quantity: z.number().int().positive().max(MAX_ORDER_QTY_PER_PRODUCT, MAX_ORDER_QTY_MESSAGE),
+      quantity: z.number().int().positive("Quantity must be a positive integer."),
       selectedColor: z
         .object({
           id: z.string().optional(),
@@ -275,13 +274,6 @@ export async function POST(request: Request) {
       const resolvedPid = product.productId || product.id
       const nextCumulativeQty = (cumulativeProductQty.get(resolvedPid) || 0) + item.quantity
       cumulativeProductQty.set(resolvedPid, nextCumulativeQty)
-
-      if (nextCumulativeQty > MAX_ORDER_QTY_PER_PRODUCT) {
-        return NextResponse.json(
-          { error: MAX_ORDER_QTY_MESSAGE },
-          { status: 400 }
-        )
-      }
 
       if (nextCumulativeQty > availableStock) {
         return NextResponse.json(
