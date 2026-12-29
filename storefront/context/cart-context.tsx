@@ -129,7 +129,90 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const isInitialLoad = useRef(true)
   const itemsRef = useRef<CartItem[]>([])
   const cartVersionRef = useRef(0)
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const pendingSyncRef = useRef(false)
+  const pendingActivitiesRef = useRef<
+    Map<
+      string,
+      {
+        productId: string
+        productName: string
+        variant: string
+        delta: number
+        action: string
+      }
+    >
+  >(new Map())
   itemsRef.current = items
+
+  const formatVariantLabel = (
+    color?: CartSelectedColor | null,
+    pack?: CartSelectedPack | null
+  ): string => [color?.name?.trim(), pack?.label?.trim()].filter(Boolean).join(" / ")
+
+  const queueCartActivity = useCallback(
+    (entry: {
+      productId: string
+      productName: string
+      variant: string
+      delta: number
+      action: string
+    }) => {
+      if (!entry.delta) return
+      const key = `${entry.productId}::${entry.variant}`
+      const prev = pendingActivitiesRef.current.get(key)
+      if (prev) {
+        const nextDelta = prev.delta + entry.delta
+        if (nextDelta === 0) {
+          pendingActivitiesRef.current.delete(key)
+        } else {
+          pendingActivitiesRef.current.set(key, {
+            ...entry,
+            delta: nextDelta,
+            action: entry.action,
+          })
+        }
+      } else {
+        pendingActivitiesRef.current.set(key, entry)
+      }
+    },
+    []
+  )
+
+  const flushPendingActivities = useCallback((keepalive = false) => {
+    if (pendingActivitiesRef.current.size === 0) return
+    const entries = Array.from(pendingActivitiesRef.current.values())
+    pendingActivitiesRef.current.clear()
+    const tsBucket = Math.floor(Date.now() / 1000)
+
+    for (const item of entries) {
+      if (item.delta === 0) continue
+      const isAdd = item.delta > 0
+      const absQty = Math.abs(item.delta)
+      const activityType = isAdd ? "CART_ADD" : "CART_REMOVE"
+      const verb = isAdd ? "Added" : "Removed"
+      const prep = isAdd ? "to" : "from"
+      try {
+        void fetch("/api/activity", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive,
+          body: JSON.stringify({
+            activityType,
+            action: item.action,
+            description: `${verb} ${item.productName} (Qty: ${absQty}) ${prep} cart`,
+            productId: item.productId,
+            productName: item.productName,
+            variant: item.variant || undefined,
+            quantity: absQty,
+            idempotencyKey: `${activityType}:${item.productId}:${item.variant}:${absQty}:${tsBucket}`,
+          }),
+        }).catch(() => {})
+      } catch {}
+    }
+  }, [])
 
   const userId = (session?.user as any)?.id || session?.user?.email || null
   const userCartKey = userId ? `claspo_cart_${userId}` : null
@@ -146,9 +229,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [status, userCartKey]
   )
 
-  const syncWithServer = useCallback(async (sourceItems?: CartItem[]) => {
+  const syncWithServer = useCallback(async (sourceItems?: CartItem[], forcePersistEmpty = false) => {
+    if (syncTimerRef.current) {
+      clearTimeout(syncTimerRef.current)
+      syncTimerRef.current = null
+    }
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current)
+      retryTimerRef.current = null
+    }
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
+    }
+
     const target = sourceItems ?? itemsRef.current
-    if (!target || target.length === 0) {
+    if ((!target || target.length === 0) && !forcePersistEmpty) {
+      pendingSyncRef.current = false
       setPriceChanges([])
       setStockAdjustments([])
       setPriceChangeConfirmed(true)
@@ -156,13 +252,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
 
     const startVersion = cartVersionRef.current
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+    pendingSyncRef.current = false
+    flushPendingActivities(false)
     setSyncing(true)
     try {
       const res = await fetch("/api/cart/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
-          items: target.map((i) => ({
+          items: (target || []).map((i) => ({
             id: i.id,
             productId: i.productId,
             price: i.price,
@@ -172,10 +273,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           })),
         }),
       })
-      if (!res.ok) return
+      if (!res.ok) {
+        if (cartVersionRef.current === startVersion && status === "authenticated") {
+          pendingSyncRef.current = true
+          retryTimerRef.current = setTimeout(() => {
+            if (cartVersionRef.current === startVersion) void syncWithServer(undefined, true)
+          }, 2000)
+        }
+        return
+      }
 
       const data = await res.json()
-      if (!Array.isArray(data.items)) return
+      if (!Array.isArray(data.items) || cartVersionRef.current !== startVersion) return
 
       const detectedPriceChanges: CartPriceChange[] = []
       const detectedStockAdjustments: CartStockAdjustment[] = []
@@ -266,12 +375,66 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           setStockAdjustments(detectedStockAdjustments)
         }
       }
-    } catch {
-      // Keep existing items if offline
+    } catch (err: any) {
+      if (err?.name !== "AbortError" && cartVersionRef.current === startVersion && status === "authenticated") {
+        pendingSyncRef.current = true
+        retryTimerRef.current = setTimeout(() => {
+          if (cartVersionRef.current === startVersion) void syncWithServer(undefined, true)
+        }, 2000)
+      }
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null
+      }
       setSyncing(false)
     }
-  }, [])
+  }, [status, flushPendingActivities])
+
+  const scheduleSync = useCallback(() => {
+    if (status !== "authenticated") return
+    pendingSyncRef.current = true
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current)
+    if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
+    syncTimerRef.current = setTimeout(() => {
+      syncTimerRef.current = null
+      void syncWithServer(itemsRef.current, true)
+    }, 500)
+  }, [status, syncWithServer])
+
+  useEffect(() => {
+    const flushPendingOnUnload = () => {
+      if (status !== "authenticated") return
+      flushPendingActivities(true)
+      if (!pendingSyncRef.current) return
+      pendingSyncRef.current = false
+      const payload = JSON.stringify({
+        items: itemsRef.current.map((i) => ({
+          id: i.id,
+          productId: i.productId,
+          price: i.price,
+          quantity: i.quantity,
+          selectedColor: i.selectedColor ?? null,
+          selectedPack: i.selectedPack ?? null,
+        })),
+      })
+      try {
+        void fetch("/api/cart/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+        })
+      } catch {}
+    }
+    window.addEventListener("pagehide", flushPendingOnUnload)
+    window.addEventListener("beforeunload", flushPendingOnUnload)
+    return () => {
+      window.removeEventListener("pagehide", flushPendingOnUnload)
+      window.removeEventListener("beforeunload", flushPendingOnUnload)
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current)
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
+    }
+  }, [status])
 
   // Hydrate cart when authentication status changes
   useEffect(() => {
@@ -326,6 +489,38 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setItems(loadedItems)
         if (loadedItems.length > 0) {
           void syncWithServer(loadedItems)
+        } else {
+          // Restore persisted cart from PostgreSQL when localStorage is empty (e.g. new browser/login)
+          fetch("/api/cart/sync", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              if (!data || !Array.isArray(data.items) || data.items.length === 0) return
+              if (cartVersionRef.current !== 0) return
+              const restored: CartItem[] = data.items
+                .filter((i: any) => i.found)
+                .map((i: any) => ({
+                  id: i.id,
+                  productId: i.productId,
+                  name: i.name,
+                  category: i.category,
+                  imageUrl: i.imageUrl || "",
+                  regularPrice: i.regularPrice,
+                  discountPrice: i.discountPrice,
+                  price: i.price,
+                  gstRate: i.gstRate,
+                  stock: i.stock,
+                  inStock: i.available,
+                  selectedColor: i.selectedColor ?? null,
+                  selectedPack: i.selectedPack ?? null,
+                  unavailableReason: i.unavailableReason ?? null,
+                  quantity: i.adjustedQuantity,
+                }))
+              if (restored.length > 0) {
+                setItems(restored)
+                persistCartNow(restored)
+              }
+            })
+            .catch(() => {})
         }
       } catch {
         setItems([])
@@ -373,6 +568,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) => {
       const existing = prev.find((i) => sameCartItem(i, product))
       let next: CartItem[]
+      scheduleSync()
       if (existing) {
         const nextQty =
           product.stock != null && product.stock > 0
@@ -392,24 +588,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return next
     })
 
-    const variantLabel = [product.selectedColor?.name, product.selectedPack].filter(Boolean).join(" / ")
-    fetch("/api/activity", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        activityType: "CART_ADD",
-        action: "Added",
-        description: `Added ${product.name} (Qty: ${quantity}) to cart`,
-        productId: product.productId || product.id,
-        productName: product.name,
-        variant: variantLabel || undefined,
-        quantity,
-        idempotencyKey: `CART_ADD:${product.productId || product.id}:${variantLabel}:${quantity}:${Math.floor(Date.now() / 1000)}`,
-      }),
-    }).catch(() => {})
+    const variantLabel = formatVariantLabel(product.selectedColor, product.selectedPack)
+    queueCartActivity({
+      productId: product.productId || product.id,
+      productName: product.name,
+      variant: variantLabel,
+      delta: cleanQty,
+      action: "Added",
+    })
+    scheduleSync()
 
     return { ok: true }
-  }, [])
+  }, [queueCartActivity, scheduleSync, persistCartNow])
 
   const removeItem = useCallback((id: string, colorName?: string | null, packKey?: string | null) => {
     const targetColorKey = normalizeColorKey(colorName)
@@ -436,22 +626,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     })
     setPriceChanges((prev) => prev.filter((c) => c.id !== id && c.productId !== id))
 
-    const variantLabel = [removedItem.selectedColor?.name, removedItem.selectedPack].filter(Boolean).join(" / ")
-    fetch("/api/activity", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        activityType: "CART_REMOVE",
-        action: "Removed",
-        description: `Removed ${removedItem.name} (Qty: ${removedItem.quantity}) from cart`,
-        productId: removedItem.productId || removedItem.id,
-        productName: removedItem.name,
-        variant: variantLabel || undefined,
-        quantity: removedItem.quantity,
-        idempotencyKey: `CART_REMOVE:${id}:${variantLabel}:${Math.floor(Date.now() / 1000)}`,
-      }),
-    }).catch(() => {})
-  }, [])
+    const variantLabel = formatVariantLabel(removedItem.selectedColor, removedItem.selectedPack)
+    queueCartActivity({
+      productId: removedItem.productId || removedItem.id,
+      productName: removedItem.name,
+      variant: variantLabel,
+      delta: -removedItem.quantity,
+      action: "Removed",
+    })
+    scheduleSync()
+  }, [queueCartActivity, scheduleSync, persistCartNow])
 
   const updateQuantity = useCallback((id: string, quantity: number, colorName?: string | null, packKey?: string | null): CartActionResult => {
     const targetColorKey = normalizeColorKey(colorName)
@@ -477,22 +661,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return next
       })
       if (existing) {
-        const variantLabel = [existing.selectedColor?.name, existing.selectedPack].filter(Boolean).join(" / ")
-        fetch("/api/activity", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            activityType: "CART_REMOVE",
-            action: "Removed",
-            description: `Removed ${existing.name} (Qty: ${existing.quantity}) from cart`,
-            productId: existing.productId || existing.id,
-            productName: existing.name,
-            variant: variantLabel || undefined,
-            quantity: existing.quantity,
-            idempotencyKey: `CART_REMOVE:${id}:${variantLabel}:${Math.floor(Date.now() / 1000)}`,
-          }),
-        }).catch(() => {})
+        const variantLabel = formatVariantLabel(existing.selectedColor, existing.selectedPack)
+        queueCartActivity({
+          productId: existing.productId || existing.id,
+          productName: existing.name,
+          variant: variantLabel,
+          delta: -existing.quantity,
+          action: "Removed",
+        })
       }
+      scheduleSync()
       return { ok: true }
     } else {
       if (
@@ -518,27 +696,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       })
       if (existing && cappedNext !== existing.quantity) {
         const diff = cappedNext - existing.quantity
-        const activityType = diff > 0 ? "CART_ADD" : "CART_REMOVE"
-        const absDiff = Math.abs(diff)
-        const variantLabel = [existing.selectedColor?.name, existing.selectedPack].filter(Boolean).join(" / ")
-        fetch("/api/activity", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            activityType,
-            action: "Updated",
-            description: `${diff > 0 ? "Added" : "Removed"} ${existing.name} (Qty: ${absDiff}) ${diff > 0 ? "to" : "from"} cart`,
-            productId: existing.productId || existing.id,
-            productName: existing.name,
-            variant: variantLabel || undefined,
-            quantity: absDiff,
-            idempotencyKey: `${activityType}:${id}:${variantLabel}:${cappedNext}:${Math.floor(Date.now() / 1000)}`,
-          }),
-        }).catch(() => {})
+        const variantLabel = formatVariantLabel(existing.selectedColor, existing.selectedPack)
+        queueCartActivity({
+          productId: existing.productId || existing.id,
+          productName: existing.name,
+          variant: variantLabel,
+          delta: diff,
+          action: "Updated",
+        })
       }
+      scheduleSync()
       return { ok: true }
     }
-  }, [])
+  }, [queueCartActivity, scheduleSync, persistCartNow])
 
   const clearCart = useCallback(() => {
     const prevItems = itemsRef.current
@@ -571,7 +741,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         // ignore
       }
     }
-  }, [userCartKey])
+    scheduleSync()
+  }, [userCartKey, scheduleSync])
 
   const confirmPriceChanges = useCallback(() => {
     setPriceChangeConfirmed(true)
@@ -580,7 +751,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const syncCart = useCallback(async () => {
-    await syncWithServer()
+    await syncWithServer(itemsRef.current, true)
   }, [syncWithServer])
 
   const hasUnavailableItems = items.some(
