@@ -10,6 +10,7 @@ interface ProductCatalogProps {
   initialProducts: Product[]
   initialQuery?: string
   initialCategory?: string
+  initialSort?: string
 }
 
 interface DerivedCategory {
@@ -22,16 +23,18 @@ export default function ProductCatalog({
   initialProducts,
   initialQuery = "",
   initialCategory = "",
+  initialSort = "default",
 }: ProductCatalogProps) {
   const searchParams = useSearchParams()
   const router = useRouter()
 
   const urlQuery = searchParams.get("q") ?? initialQuery ?? ""
   const urlCategory = searchParams.get("category") ?? initialCategory ?? ""
+  const urlSort = searchParams.get("sort") ?? initialSort ?? "default"
 
   const [searchQuery, setSearchQuery] = useState<string>(urlQuery)
   const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory)
-  const [sortBy, setSortBy] = useState<string>("default")
+  const [sortBy, setSortBy] = useState<string>(urlSort)
 
   // Derive categories strictly from the currently uploaded active products
   const categories = useMemo<DerivedCategory[]>(() => {
@@ -58,24 +61,47 @@ export default function ProductCatalog({
     return match ? match.name : "all"
   }, [selectedCategory, categories])
 
-  // Sync state if URL query or category changes
+  // Sync state if URL search parameters change (e.g. Back/Forward navigation)
   useEffect(() => {
-    const q = searchParams.get("q")
-    if (q !== null) setSearchQuery(q)
-    const cat = searchParams.get("category")
-    if (cat !== null) setSelectedCategory(cat)
+    setSearchQuery(searchParams.get("q") ?? "")
+    setSelectedCategory(searchParams.get("category") ?? "")
+    setSortBy(searchParams.get("sort") ?? "default")
   }, [searchParams])
 
-  const handleCategorySelect = (catSlugOrAll: string) => {
-    setSelectedCategory(catSlugOrAll)
+  const updateUrlFilters = (next: { q: string; category: string; sort: string }) => {
     const params = new URLSearchParams(searchParams.toString())
-    if (!catSlugOrAll || catSlugOrAll === "all") {
-      params.delete("category")
+    if (next.q.trim()) {
+      params.set("q", next.q)
     } else {
-      params.set("category", catSlugOrAll)
+      params.delete("q")
+    }
+    if (next.category && next.category !== "all") {
+      params.set("category", next.category)
+    } else {
+      params.delete("category")
+    }
+    if (next.sort && next.sort !== "default") {
+      params.set("sort", next.sort)
+    } else {
+      params.delete("sort")
     }
     const qs = params.toString()
     router.replace(qs ? `/products?${qs}` : "/products", { scroll: false })
+  }
+
+  const handleCategorySelect = (catSlugOrAll: string) => {
+    setSelectedCategory(catSlugOrAll)
+    updateUrlFilters({ q: searchQuery, category: catSlugOrAll, sort: sortBy })
+  }
+
+  const handleSearchChange = (nextQ: string) => {
+    setSearchQuery(nextQ)
+    updateUrlFilters({ q: nextQ, category: selectedCategory, sort: sortBy })
+  }
+
+  const handleSortChange = (nextSort: string) => {
+    setSortBy(nextSort)
+    updateUrlFilters({ q: searchQuery, category: selectedCategory, sort: nextSort })
   }
 
   // Filter & sort products
@@ -242,7 +268,7 @@ export default function ProductCatalog({
             type="text"
             placeholder="Search by product name, category, SKU..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             style={{
               width: "100%",
               padding: "10px 36px 10px 38px",
@@ -281,7 +307,7 @@ export default function ProductCatalog({
           </svg>
           {searchQuery && (
             <button
-              onClick={() => setSearchQuery("")}
+              onClick={() => handleSearchChange("")}
               type="button"
               aria-label="Clear search"
               style={{
@@ -334,7 +360,7 @@ export default function ProductCatalog({
             <select
               id="sort-select"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
+              onChange={(e) => handleSortChange(e.target.value)}
               style={{
                 padding: "8px 12px",
                 borderRadius: 8,

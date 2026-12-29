@@ -166,6 +166,12 @@ export default function CheckoutClient() {
   const isSubmitting = useRef(false)
   const phoneEditedRef = useRef(false)
   const [error, setError] = useState("")
+
+  useEffect(() => {
+    if (!error) return
+    const timer = setTimeout(() => setError(""), 5000)
+    return () => clearTimeout(timer)
+  }, [error])
   const [paymentNotice, setPaymentNotice] = useState<{
     type: "cancelled" | "failed"
     title: string

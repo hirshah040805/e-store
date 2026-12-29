@@ -84,6 +84,12 @@ export default function SignupClient() {
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState("")
+
+  useEffect(() => {
+    if (!error) return
+    const timer = setTimeout(() => setError(""), 5000)
+    return () => clearTimeout(timer)
+  }, [error])
   const [success, setSuccess] = useState("")
 
   // Reset stuck loading states and redirect authenticated users on bfcache Back/Forward restore

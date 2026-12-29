@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { getUserByEmail, getUserByUsername, updateUser, logUserActivity } from "@/lib/sheets"
+import { validateFullName } from "@/lib/sanitize"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 
@@ -36,7 +37,19 @@ export async function GET() {
 }
 
 const updateProfileSchema = z.object({
-  fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100),
+  fullName: z
+    .string()
+    .transform((val, ctx) => {
+      const check = validateFullName(val)
+      if (!check.valid) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: check.error || "Please enter a valid full name.",
+        })
+        return z.NEVER
+      }
+      return check.normalized
+    }),
   phoneNumber: z.string().trim().max(20).optional().default(""),
   username: z.string().trim().min(3).max(30).regex(/^[a-zA-Z0-9_]+$/).optional(),
 })

@@ -48,6 +48,12 @@ export default function ContactClient({ turnstileSiteKey = "" }: { turnstileSite
   const widgetIdRef = useRef<string | null>(null)
   const [errorMsg, setErrorMsg] = useState("")
 
+  useEffect(() => {
+    if (!errorMsg) return
+    const timer = setTimeout(() => setErrorMsg(""), 5000)
+    return () => clearTimeout(timer)
+  }, [errorMsg])
+
   const renderWidget = useCallback(() => {
     if (!turnstileSiteKey || !widgetRef.current || !window.turnstile) return false
     if (widgetIdRef.current) return true

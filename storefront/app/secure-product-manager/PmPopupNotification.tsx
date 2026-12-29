@@ -163,11 +163,15 @@ export function PmNotificationProvider({ children }: { children: React.ReactNode
         const duration =
           options.durationMs !== undefined
             ? options.durationMs
-            : options.type === "error" || options.type === "warning"
-              ? 6500
-              : 4500
+            : options.type === "error"
+              ? 5000
+              : options.type === "warning"
+                ? 6500
+                : 4500
 
         if (duration > 0) {
+          const existingTimer = timersRef.current.get(id)
+          if (existingTimer) clearTimeout(existingTimer)
           const timer = setTimeout(() => {
             dismiss(id)
           }, duration)

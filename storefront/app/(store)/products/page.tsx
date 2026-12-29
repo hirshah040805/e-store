@@ -13,11 +13,12 @@ export const revalidate = 60
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>
+  searchParams: Promise<{ q?: string; category?: string; sort?: string }>
 }) {
   const resolved = await searchParams
   const queryParam = resolved?.q || ""
   const categoryParam = resolved?.category || ""
+  const sortParam = resolved?.sort || "default"
 
   // Fetch all active products directly from Google Sheets
   const products = await getProducts().catch((err) => {
@@ -46,6 +47,7 @@ export default async function ProductsPage({
           initialProducts={products}
           initialQuery={queryParam}
           initialCategory={categoryParam}
+          initialSort={sortParam}
         />
       </section>
 
