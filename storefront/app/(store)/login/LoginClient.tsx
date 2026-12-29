@@ -44,6 +44,12 @@ export default function LoginClient() {
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState("")
+
+  useEffect(() => {
+    if (!error) return
+    const timer = setTimeout(() => setError(""), 5000)
+    return () => clearTimeout(timer)
+  }, [error])
   const [success, setSuccess] = useState("")
   const [infoMessage, setInfoMessage] = useState("")
 

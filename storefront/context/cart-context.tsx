@@ -10,8 +10,6 @@ import React, {
 } from "react"
 import { useSession } from "next-auth/react"
 import {
-  MAX_ORDER_QTY_MESSAGE,
-  MAX_ORDER_QTY_PER_PRODUCT,
   getTotalProductQuantity,
   matchesSameProduct,
 } from "@/lib/order-limits"
@@ -298,17 +296,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             if (Array.isArray(guestItems) && guestItems.length > 0) {
               const merged = [...loadedItems]
               for (const gItem of guestItems) {
-                const currentProductQty = getTotalProductQuantity(merged, gItem)
-                const remainingAllowed = Math.max(0, MAX_ORDER_QTY_PER_PRODUCT - currentProductQty)
-                if (remainingAllowed <= 0) continue
-
                 const idx = merged.findIndex((i) => sameCartItem(i, gItem))
                 if (idx >= 0) {
-                  const desiredAdd = Math.max(0, gItem.quantity - merged[idx].quantity)
-                  const cappedQty = merged[idx].quantity + Math.min(desiredAdd, remainingAllowed)
-                  merged[idx] = { ...merged[idx], quantity: Math.min(cappedQty, MAX_ORDER_QTY_PER_PRODUCT) }
+                  const combined = merged[idx].quantity + Math.max(0, gItem.quantity)
+                  const stockCapped =
+                    merged[idx].stock != null && merged[idx].stock > 0
+                      ? Math.min(combined, merged[idx].stock)
+                      : combined
+                  merged[idx] = { ...merged[idx], quantity: stockCapped }
                 } else {
-                  merged.push({ ...gItem, quantity: Math.min(gItem.quantity, remainingAllowed) })
+                  const initialQty =
+                    gItem.stock != null && gItem.stock > 0
+                      ? Math.min(Math.max(1, gItem.quantity), gItem.stock)
+                      : Math.max(1, gItem.quantity)
+                  merged.push({ ...gItem, quantity: initialQty })
                 }
               }
               loadedItems = merged
@@ -355,32 +356,36 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, status, userCartKey])
 
   const addItem = useCallback((product: Omit<CartItem, "quantity">, quantity = 1): CartActionResult => {
-    const currentProductQty = getTotalProductQuantity(itemsRef.current, product)
-    if (quantity > MAX_ORDER_QTY_PER_PRODUCT || currentProductQty + quantity > MAX_ORDER_QTY_PER_PRODUCT) {
-      return { ok: false, error: MAX_ORDER_QTY_MESSAGE }
+    const cleanQty = Math.floor(Number(quantity) || 0)
+    if (cleanQty < 1) {
+      return { ok: false, error: "Quantity must be at least 1." }
+    }
+    const existingItem = itemsRef.current.find((i) => sameCartItem(i, product))
+    const nextRequestedQty = (existingItem?.quantity ?? 0) + cleanQty
+    if (product.stock != null && product.stock <= 0) {
+      return { ok: false, error: "This product is currently out of stock." }
+    }
+    if (product.stock != null && product.stock > 0 && nextRequestedQty > product.stock) {
+      return { ok: false, error: `Only ${product.stock} unit(s) available in stock.` }
     }
 
     cartVersionRef.current += 1
     setItems((prev) => {
-      const prevProductQty = getTotalProductQuantity(prev, product)
-      if (prevProductQty + quantity > MAX_ORDER_QTY_PER_PRODUCT) {
-        return prev
-      }
       const existing = prev.find((i) => sameCartItem(i, product))
       let next: CartItem[]
       if (existing) {
         const nextQty =
           product.stock != null && product.stock > 0
-            ? Math.min(existing.quantity + quantity, product.stock)
-            : existing.quantity + quantity
+            ? Math.min(existing.quantity + cleanQty, product.stock)
+            : existing.quantity + cleanQty
         next = prev.map((i) =>
           sameCartItem(i, product) ? { ...i, ...product, quantity: nextQty } : i
         )
       } else {
         const initialQty =
           product.stock != null && product.stock > 0
-            ? Math.min(quantity, product.stock)
-            : quantity
+            ? Math.min(cleanQty, product.stock)
+            : cleanQty
         next = [...prev, { ...product, quantity: initialQty }]
       }
       persistCartNow(next)
@@ -490,36 +495,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return { ok: true }
     } else {
-      const otherVariantsQty = itemsRef.current.reduce(
-        (sum, i) =>
-          !matchesTarget(i) && matchesSameProduct(i, existing || { id })
-            ? sum + i.quantity
-            : sum,
-        0
-      )
       if (
-        quantity > (existing?.quantity ?? 0) &&
-        otherVariantsQty + quantity > MAX_ORDER_QTY_PER_PRODUCT
+        existing?.stock != null &&
+        existing.stock > 0 &&
+        quantity > existing.stock
       ) {
-        return { ok: false, error: MAX_ORDER_QTY_MESSAGE }
+        return { ok: false, error: `Only ${existing.stock} unit(s) available in stock.` }
       }
 
       const cappedNext =
         existing?.stock != null && existing.stock > 0 ? Math.min(quantity, existing.stock) : quantity
       cartVersionRef.current += 1
       setItems((prev) => {
-        const prevOtherQty = prev.reduce(
-          (sum, i) =>
-            !matchesTarget(i) && matchesSameProduct(i, existing || { id })
-              ? sum + i.quantity
-              : sum,
-          0
-        )
         const next = prev.map((i) => {
           if (!matchesTarget(i)) return i
-          const stockCapped = i.stock != null && i.stock > 0 ? Math.min(quantity, i.stock) : quantity
-          const maxAllowed = Math.max(0, MAX_ORDER_QTY_PER_PRODUCT - prevOtherQty)
-          const capped = Math.min(stockCapped, maxAllowed)
+          const capped = i.stock != null && i.stock > 0 ? Math.min(quantity, i.stock) : quantity
           if (capped < 1 && i.quantity >= 1) return i
           return { ...i, quantity: capped }
         })

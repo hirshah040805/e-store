@@ -1,7 +1,3 @@
-export const MAX_ORDER_QTY_PER_PRODUCT = 3
-export const MAX_ORDER_QTY_MESSAGE =
-  "You can order a maximum of 3 units of this product per order."
-
 export function matchesSameProduct(
   a: { id?: string; productId?: string },
   b: { id?: string; productId?: string }

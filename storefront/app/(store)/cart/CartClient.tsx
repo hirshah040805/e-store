@@ -12,7 +12,6 @@ import { useSession } from "next-auth/react"
 import { useCart, type CartItem } from "@/context/cart-context"
 import { useWishlist } from "@/context/wishlist-context"
 import { formatPrice } from "@/lib/format"
-import { MAX_ORDER_QTY_MESSAGE } from "@/lib/order-limits"
 import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 import BackButton from "@/components/BackButton"
 import ClaspoLoader from "@/components/ClaspoLoader"
@@ -332,6 +331,10 @@ export default function CartClient() {
                 const packKey = item.selectedPack
                   ? `${item.selectedPack.id}_${item.selectedPack.quantity}`
                   : ""
+                const productHandle = (item.id || item.productId || "").trim()
+                const productHref = productHandle
+                  ? `/products/${encodeURIComponent(productHandle)}`
+                  : ""
 
                 return (
                   <div
@@ -455,7 +458,7 @@ export default function CartClient() {
                         onClick={() => {
                           const res = updateQuantity(item.id, item.quantity + 1, item.selectedColor?.name ?? null, packKey)
                           if (!res.ok) {
-                            setQtyError(res.error || MAX_ORDER_QTY_MESSAGE)
+                            setQtyError(res.error || "Unable to update quantity.")
                           } else {
                             setQtyError("")
                           }

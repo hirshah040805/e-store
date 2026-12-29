@@ -2,7 +2,6 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { getProducts, type Product } from "@/lib/sheets"
 import { getEffectivePricing } from "@/lib/pricing"
-import { MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/order-limits"
 
 const syncSchema = z.object({
   items: z.array(
@@ -180,8 +179,7 @@ export async function POST(request: Request) {
 
       const resolvedPid = product.productId || product.id
       const usedQty = cumulativeProductQty.get(resolvedPid) || 0
-      const remainingLimit = Math.max(0, MAX_ORDER_QTY_PER_PRODUCT - usedQty)
-      const effectiveMax = Math.min(stock, remainingLimit)
+      const effectiveMax = Math.max(0, stock - usedQty)
       const stockAdjusted = available && item.quantity > effectiveMax
       const adjustedQuantity = available ? Math.min(item.quantity, effectiveMax) : item.quantity
       if (available) {

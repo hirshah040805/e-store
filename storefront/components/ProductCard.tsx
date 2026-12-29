@@ -10,7 +10,6 @@ import { useWishlist } from "@/context/wishlist-context"
 import type { Product } from "@/lib/sheets"
 import { formatPrice } from "@/lib/format"
 import { getProductCardDisplayPricing } from "@/lib/pricing"
-import { MAX_ORDER_QTY_MESSAGE } from "@/lib/order-limits"
 
 interface ProductCardProps {
   product: Product
@@ -148,7 +147,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       })
       setAdding(false)
       if (!addResult.ok) {
-        setLimitError(addResult.error || MAX_ORDER_QTY_MESSAGE)
+        setLimitError(addResult.error || "Unable to add item to cart.")
         setTimeout(() => setLimitError(""), 3500)
         return
       }

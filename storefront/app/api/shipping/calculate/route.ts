@@ -12,16 +12,9 @@
 
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
-import { getCouponByCode, getCouponRecipients, getCouponRedemptions, getProducts } from "@/lib/sheets"
-import { getEffectivePricing } from "@/lib/pricing"
+import { getProducts } from "@/lib/sheets"
+import { calculateOrderLineGst, getEffectivePricing } from "@/lib/pricing"
 import { isEligibleForFreeShipping, isPulseOnlyOrder } from "@/lib/shipping"
-import {
-  calculateCouponDiscount,
-  normalizeCouponCode,
-  validateCouponForCustomer,
-} from "@/lib/coupons"
 import {
   calculateDelhiveryShippingRate,
   isValidPincode,
@@ -64,7 +57,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const { pincode, couponCode, items } = parsed.data
+    const { pincode, items } = parsed.data
 
     if (!isValidPincode(pincode)) {
       return NextResponse.json(
@@ -117,6 +110,7 @@ export async function POST(request: Request) {
             ...match,
             price: matchedPack.price,
             discountPrice: matchedPack.discountPrice ?? null,
+            gstRate: matchedPack.gstRate ?? match.gstRate ?? 0,
             length: matchedPack.length ?? match.length,
             width: matchedPack.width ?? match.width,
             height: matchedPack.height ?? match.height,
@@ -132,51 +126,23 @@ export async function POST(request: Request) {
       })
     }
 
-    // Calculate merchandise subtotal using server-side effective prices and quantities
+    // Calculate delivery eligibility = Product Subtotal + GST Amount (before any coupon/wallet discounts)
     let merchandiseSubtotal = 0
+    let deliveryEligibilityAmount = 0
     for (const item of resolvedItems) {
       const { sellingPrice } = getEffectivePricing(item.product)
-      merchandiseSubtotal += sellingPrice * item.quantity
-    }
-
-    let effectiveSubtotalForShipping = merchandiseSubtotal
-    if (couponCode) {
-      const authSession = await getServerSession(authOptions).catch(() => null)
-      if (authSession?.user?.email) {
-        const cleanCode = normalizeCouponCode(couponCode)
-        const coupon = await getCouponByCode(cleanCode).catch(() => null)
-        if (coupon) {
-          const cleanEmail = authSession.user.email.toLowerCase()
-          const [redemptions, recipients] = await Promise.all([
-            getCouponRedemptions({
-              couponId: coupon.couponId,
-              customerEmail: cleanEmail,
-            }).catch(() => []),
-            coupon.distributionType === "Personal"
-              ? getCouponRecipients({
-                  couponId: coupon.couponId,
-                  customerEmail: cleanEmail,
-                }).catch(() => [])
-              : Promise.resolve([]),
-          ])
-          const validation = validateCouponForCustomer({
-            coupon,
-            customerEmail: cleanEmail,
-            redemptions,
-            recipients,
-          })
-          if (validation.valid) {
-            effectiveSubtotalForShipping = calculateCouponDiscount(
-              merchandiseSubtotal,
-              validation.coupon.discountPercentage
-            ).discountedSubtotal
-          }
-        }
-      }
+      const lineGst = calculateOrderLineGst({
+        unitSellingPrice: sellingPrice,
+        quantity: item.quantity,
+        gstRate: item.product.gstRate ?? 0,
+      })
+      merchandiseSubtotal = Math.round((merchandiseSubtotal + lineGst.taxableAmount) * 100) / 100
+      deliveryEligibilityAmount =
+        Math.round((deliveryEligibilityAmount + lineGst.finalProductAmount) * 100) / 100
     }
 
     const freeShipping =
-      isEligibleForFreeShipping(effectiveSubtotalForShipping) ||
+      isEligibleForFreeShipping(deliveryEligibilityAmount) ||
       isPulseOnlyOrder(resolvedItems)
 
     // Calculate shipping rate using Delhivery shipping service
@@ -229,6 +195,7 @@ export async function POST(request: Request) {
       originalShippingCharge: rateResult.shippingCharge,
       isFreeShipping: freeShipping,
       merchandiseSubtotal,
+      deliveryEligibilityAmount,
       currency: rateResult.currency || "INR",
       shippingProvider: rateResult.shippingProvider,
       chargeableWeightGrams: rateResult.chargeableWeightGrams,

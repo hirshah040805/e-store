@@ -21,7 +21,6 @@ import type { Product, ProductReviewItem } from "@/lib/sheets"
 import { formatPrice } from "@/lib/format"
 import { getEffectivePricing } from "@/lib/pricing"
 import { slugifyCategory } from "@/lib/categories"
-import { MAX_ORDER_QTY_MESSAGE, MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/order-limits"
 import BackButton from "@/components/BackButton"
 import ReturnPolicy from "@/components/ReturnPolicy"
 import ProductDetailSections, {
@@ -451,11 +450,8 @@ export default function ProductDetailClient({
 
   const handleIncreaseQuantity = useCallback(() => {
     setQuantity((q) => {
-      if (q + 1 > MAX_ORDER_QTY_PER_PRODUCT) {
-        setQuantityError(MAX_ORDER_QTY_MESSAGE)
-        return q
-      }
       if (q + 1 > maxStock) {
+        setQuantityError(`Only ${maxStock} unit(s) available in stock.`)
         return q
       }
       setQuantityError("")
@@ -510,7 +506,7 @@ export default function ProductDetailClient({
     setAdding(false)
     if (!addResult.ok) {
       setAdded(false)
-      setQuantityError(addResult.error || MAX_ORDER_QTY_MESSAGE)
+      setQuantityError(addResult.error || "Unable to add requested quantity to cart.")
       return
     }
     setQuantityError("")
@@ -529,8 +525,8 @@ export default function ProductDetailClient({
       return
     }
     setColorError("")
-    if (quantity > MAX_ORDER_QTY_PER_PRODUCT) {
-      setQuantityError(MAX_ORDER_QTY_MESSAGE)
+    if (quantity < 1 || quantity > maxStock) {
+      setQuantityError(`Only ${maxStock} unit(s) available in stock.`)
       return
     }
     setQuantityError("")

@@ -13,6 +13,7 @@ import ClaspoLoader from "@/components/ClaspoLoader"
 import PaginationControls from "@/components/PaginationControls"
 import { buildPaginationMeta, type PaginationMeta } from "@/lib/pagination"
 import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
+import { validateFullName } from "@/lib/sanitize"
 
 interface OrderItem {
   orderId: string
@@ -77,6 +78,13 @@ export default function AccountClient() {
   const [profileLoading, setProfileLoading] = useState(true)
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileMsg, setProfileMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const [fullNameError, setFullNameError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (profileMsg?.type !== "error") return
+    const timer = setTimeout(() => setProfileMsg(null), 5000)
+    return () => clearTimeout(timer)
+  }, [profileMsg])
 
   // Password Form state
   const [currentPassword, setCurrentPassword] = useState("")
@@ -84,6 +92,12 @@ export default function AccountClient() {
   const [confirmPassword, setConfirmPassword] = useState("")
   const [passSaving, setPassSaving] = useState(false)
   const [passMsg, setPassMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
+
+  useEffect(() => {
+    if (passMsg?.type !== "error") return
+    const timer = setTimeout(() => setPassMsg(null), 5000)
+    return () => clearTimeout(timer)
+  }, [passMsg])
 
   // Orders state
   const [orders, setOrders] = useState<OrderItem[]>([])
@@ -143,23 +157,31 @@ export default function AccountClient() {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault()
-    setProfileSaving(true)
     setProfileMsg(null)
+
+    const nameCheck = validateFullName(profile.fullName)
+    if (!nameCheck.valid) {
+      setFullNameError(nameCheck.error || "Please enter a valid full name.")
+      return
+    }
+    setFullNameError(null)
+    setProfileSaving(true)
 
     try {
       const res = await fetch("/api/customer/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fullName: profile.fullName,
+          fullName: nameCheck.normalized,
           phoneNumber: profile.phoneNumber,
           username: profile.username,
         }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Failed to update profile")
+      setProfile((prev) => ({ ...prev, fullName: nameCheck.normalized }))
       if (update) {
-        await update({ name: profile.fullName, username: profile.username })
+        await update({ name: nameCheck.normalized, username: profile.username })
       }
       setProfileMsg({ type: "success", text: "Profile updated successfully!" })
     } catch (err: any) {
@@ -527,17 +549,40 @@ export default function AccountClient() {
                     <input
                       type="text"
                       value={profile.fullName}
-                      onChange={(e) => setProfile({ ...profile, fullName: e.target.value })}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        setProfile({ ...profile, fullName: val })
+                        const check = validateFullName(val)
+                        setFullNameError(check.valid ? null : (check.error || "Please enter a valid full name."))
+                      }}
+                      onBlur={() => {
+                        const check = validateFullName(profile.fullName)
+                        if (check.valid) {
+                          setFullNameError(null)
+                          if (check.normalized !== profile.fullName) {
+                            setProfile((prev) => ({ ...prev, fullName: check.normalized }))
+                          }
+                        } else {
+                          setFullNameError(check.error || "Please enter a valid full name.")
+                        }
+                      }}
+                      maxLength={60}
                       required
+                      aria-invalid={Boolean(fullNameError)}
                       style={{
                         width: "100%",
                         padding: "12px 14px",
                         borderRadius: 10,
-                        border: "1.5px solid #E5E5E5",
+                        border: fullNameError ? "1.5px solid #DC2626" : "1.5px solid #E5E5E5",
                         fontSize: 14,
                         boxSizing: "border-box",
                       }}
                     />
+                    {fullNameError && (
+                      <p style={{ margin: "6px 0 0", fontSize: 12.5, fontWeight: 600, color: "#DC2626" }}>
+                        {fullNameError}
+                      </p>
+                    )}
                   </div>
 
                   <div className="fields-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
