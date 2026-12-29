@@ -13,7 +13,7 @@ import ClaspoLoader from "@/components/ClaspoLoader"
 import PaginationControls from "@/components/PaginationControls"
 import { buildPaginationMeta, type PaginationMeta } from "@/lib/pagination"
 import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
-import { validateFullName } from "@/lib/sanitize"
+import { validateFullName, validateIndianPhoneNumber } from "@/lib/sanitize"
 
 interface OrderItem {
   orderId: string
@@ -79,6 +79,7 @@ export default function AccountClient() {
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileMsg, setProfileMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
   const [fullNameError, setFullNameError] = useState<string | null>(null)
+  const [phoneNumberError, setPhoneNumberError] = useState<string | null>(null)
 
   useEffect(() => {
     if (profileMsg?.type !== "error") return
@@ -160,11 +161,14 @@ export default function AccountClient() {
     setProfileMsg(null)
 
     const nameCheck = validateFullName(profile.fullName)
-    if (!nameCheck.valid) {
-      setFullNameError(nameCheck.error || "Please enter a valid full name.")
+    const phoneCheck = validateIndianPhoneNumber(profile.phoneNumber)
+    if (!nameCheck.valid || !phoneCheck.valid) {
+      setFullNameError(nameCheck.valid ? null : (nameCheck.error || "Please enter a valid full name."))
+      setPhoneNumberError(phoneCheck.valid ? null : (phoneCheck.error || "Please enter a valid phone number."))
       return
     }
     setFullNameError(null)
+    setPhoneNumberError(null)
     setProfileSaving(true)
 
     try {
@@ -173,13 +177,17 @@ export default function AccountClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName: nameCheck.normalized,
-          phoneNumber: profile.phoneNumber,
+          phoneNumber: phoneCheck.normalized,
           username: profile.username,
         }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Failed to update profile")
-      setProfile((prev) => ({ ...prev, fullName: nameCheck.normalized }))
+      setProfile((prev) => ({
+        ...prev,
+        fullName: nameCheck.normalized,
+        phoneNumber: phoneCheck.normalized,
+      }))
       if (update) {
         await update({ name: nameCheck.normalized, username: profile.username })
       }
@@ -566,7 +574,6 @@ export default function AccountClient() {
                           setFullNameError(check.error || "Please enter a valid full name.")
                         }
                       }}
-                      maxLength={60}
                       required
                       aria-invalid={Boolean(fullNameError)}
                       style={{
@@ -615,17 +622,39 @@ export default function AccountClient() {
                       <input
                         type="tel"
                         value={profile.phoneNumber}
-                        onChange={(e) => setProfile({ ...profile, phoneNumber: e.target.value })}
-                        placeholder="+1 (555) 000-0000"
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setProfile({ ...profile, phoneNumber: val })
+                          const check = validateIndianPhoneNumber(val)
+                          setPhoneNumberError(check.valid ? null : (check.error || "Please enter a valid phone number."))
+                        }}
+                        onBlur={() => {
+                          const check = validateIndianPhoneNumber(profile.phoneNumber)
+                          if (check.valid) {
+                            setPhoneNumberError(null)
+                            if (check.normalized !== profile.phoneNumber) {
+                              setProfile((prev) => ({ ...prev, phoneNumber: check.normalized }))
+                            }
+                          } else {
+                            setPhoneNumberError(check.error || "Please enter a valid phone number.")
+                          }
+                        }}
+                        placeholder="10-digit mobile number (e.g. 9876543210)"
+                        aria-invalid={Boolean(phoneNumberError)}
                         style={{
                           width: "100%",
                           padding: "12px 14px",
                           borderRadius: 10,
-                          border: "1.5px solid #E5E5E5",
+                          border: phoneNumberError ? "1.5px solid #DC2626" : "1.5px solid #E5E5E5",
                           fontSize: 14,
                           boxSizing: "border-box",
                         }}
                       />
+                      {phoneNumberError && (
+                        <p style={{ margin: "6px 0 0", fontSize: 12.5, fontWeight: 600, color: "#DC2626" }}>
+                          {phoneNumberError}
+                        </p>
+                      )}
                     </div>
                   </div>
 

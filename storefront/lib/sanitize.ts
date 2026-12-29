@@ -9,55 +9,66 @@ export const CHECKOUT_PHONE_REGEX = /^[0-9]{10}$/
 export const sanitizePhoneDigits = (str: string): string =>
   str.replace(/\D/g, "").slice(0, 10)
 
-export const normalizeFullName = (str: string): string =>
-  str.trim().replace(/\s+/g, " ")
-
-const FULL_NAME_CHAR_REGEX = /^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u
-const KEYBOARD_MASH_REGEX =
-  /(?:qwer|wert|erty|rtyu|tyui|yuio|uiop|asdf|adsf|sdfg|dfgh|fghj|ghjk|hjkl|zxcv|xcvb|cvbn|vbnm|qazw|wsxe|edcr)/i
-const LATIN_WORD_REGEX = /^[a-zA-Z]+$/
+export const FULL_NAME_MAX_LENGTH = 50
 
 export function validateFullName(raw: string): { valid: boolean; normalized: string; error?: string } {
-  const normalized = normalizeFullName(raw)
+  const normalized = (raw ?? "").trim()
   if (!normalized) {
     return { valid: false, normalized, error: "Full name is required." }
   }
-  if (normalized.length < 2 || normalized.length > 60) {
-    return { valid: false, normalized, error: "Full name must be between 2 and 60 characters." }
-  }
-  if (!FULL_NAME_CHAR_REGEX.test(normalized)) {
+  if (normalized.length > FULL_NAME_MAX_LENGTH) {
     return {
       valid: false,
       normalized,
-      error: "Full name can only contain letters, spaces, hyphens, and apostrophes.",
+      error: `Full name must be ${FULL_NAME_MAX_LENGTH} characters or fewer.`,
     }
   }
-
-  const lettersOnly = normalized.replace(/[ '\u2019-]/g, "").toLowerCase()
-  if (new Set(lettersOnly).size < 2) {
-    return { valid: false, normalized, error: "Please enter a valid full name." }
-  }
-
-  const words = normalized.split(/[ '\u2019-]+/)
-  for (const word of words) {
-    if (/(.)\1{2,}/iu.test(word)) {
-      return { valid: false, normalized, error: "Please enter a valid full name." }
-    }
-    if (LATIN_WORD_REGEX.test(word)) {
-      if (KEYBOARD_MASH_REGEX.test(word)) {
-        return { valid: false, normalized, error: "Please enter a valid full name." }
-      }
-      if (word.length >= 3 && !/[aeiouy]/i.test(word)) {
-        return { valid: false, normalized, error: "Please enter a valid full name." }
-      }
-      if (/[bcdfghjklmnpqrstvwxz]([bcdfghjklmnpqrstvwxz])\1$/i.test(word)) {
-        return { valid: false, normalized, error: "Please enter a valid full name." }
-      }
-      if (/[bcdfghjklmnpqrstvwxz]{5,}/i.test(word)) {
-        return { valid: false, normalized, error: "Please enter a valid full name." }
-      }
-    }
-  }
-
   return { valid: true, normalized }
+}
+
+const INDIAN_MOBILE_REGEX = /^[6-9][0-9]{9}$/
+const ALLOWED_PHONE_CHARS_REGEX = /^[+\d\s()-]+$/
+
+export function validateIndianPhoneNumber(raw: string): {
+  valid: boolean
+  normalized: string
+  error?: string
+} {
+  const trimmed = (raw ?? "").trim()
+  if (!trimmed) {
+    return { valid: true, normalized: "" }
+  }
+  if (!ALLOWED_PHONE_CHARS_REGEX.test(trimmed)) {
+    return {
+      valid: false,
+      normalized: trimmed,
+      error: "Phone number can only contain digits, spaces, hyphens, parentheses, and +91.",
+    }
+  }
+
+  let digits = trimmed.replace(/\D/g, "")
+  if (trimmed.startsWith("+")) {
+    if (!trimmed.startsWith("+91")) {
+      return {
+        valid: false,
+        normalized: trimmed,
+        error: "Please enter a valid 10-digit Indian mobile number (with or without +91).",
+      }
+    }
+    digits = digits.slice(2)
+  } else if (digits.length === 12 && digits.startsWith("91")) {
+    digits = digits.slice(2)
+  } else if (digits.length === 11 && digits.startsWith("0")) {
+    digits = digits.slice(1)
+  }
+
+  if (!INDIAN_MOBILE_REGEX.test(digits)) {
+    return {
+      valid: false,
+      normalized: trimmed,
+      error: "Please enter a valid 10-digit Indian mobile number starting with 6–9.",
+    }
+  }
+
+  return { valid: true, normalized: digits }
 }
