@@ -1916,25 +1916,6 @@ export default function ProductDetailClient({
 
               {/* Selected Colour in Sticky Bar */}
               {selectedColor && (
-                <div className="pd-sticky-hide-sm" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span
-                    style={{
-                      width: 12,
-                      height: 12,
-                      borderRadius: "50%",
-                      backgroundColor: selectedColor.hex,
-                      border: "1px solid #D1D5DB",
-                      display: "inline-block",
-                    }}
-                  />
-                  <span style={{ fontSize: 12.5, fontWeight: 700, color: "#17191C" }}>
-                    {selectedColor.name}
-                  </span>
-                </div>
-              )}
-
-              {/* Quantity Selector */}
-              {selectedColor && (
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "#747474" }}>
                     Colour
