@@ -259,7 +259,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                   ? "Adding…"
                   : availableColors.length > 1 || availablePacks.length > 1
                     ? "Select Option"
-                    : "Add to Bag"}
+                    : "Add to Cart"}
           </button>
         </div>
         {limitError && (
