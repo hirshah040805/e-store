@@ -110,6 +110,13 @@ interface FormData {
   gstNumber: string
 }
 
+interface ShippingAddressForm {
+  shippingAddress1: string
+  shippingCity: string
+  shippingProvince: string
+  shippingPostalCode: string
+}
+
 const checkoutSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required.").max(50),
   lastName: z.string().trim().min(1, "Last name is required.").max(50),
@@ -118,10 +125,10 @@ const checkoutSchema = z.object({
     .string()
     .trim()
     .regex(CHECKOUT_PHONE_REGEX, "Please enter a valid 10-digit phone number."),
-  address1: z.string().trim().min(5, "Enter a complete address.").max(200),
-  city: z.string().trim().min(2, "City is required.").max(100),
-  province: z.string().trim().min(2, "State is required.").max(100),
-  postalCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit delivery PIN code."),
+  address1: z.string().trim().min(5, "Enter a complete billing address.").max(200),
+  city: z.string().trim().min(2, "Billing city is required.").max(100),
+  province: z.string().trim().min(2, "Billing state is required.").max(100),
+  postalCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit billing PIN code."),
   gstNumber: z
     .string()
     .transform((v) => sanitizeGstin(v))
@@ -130,10 +137,24 @@ const checkoutSchema = z.object({
     }),
 })
 
+const shippingAddressSchema = z.object({
+  shippingAddress1: z.string().trim().min(5, "Enter a complete shipping address.").max(200),
+  shippingCity: z.string().trim().min(2, "Shipping city is required.").max(100),
+  shippingProvince: z.string().trim().min(2, "Shipping state is required.").max(100),
+  shippingPostalCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit delivery PIN code."),
+})
+
 const EMPTY_FORM: FormData = {
   firstName: "", lastName: "", email: "", phone: "",
   address1: "", city: "", province: "", postalCode: "",
   gstNumber: "",
+}
+
+const EMPTY_SHIPPING_FORM: ShippingAddressForm = {
+  shippingAddress1: "",
+  shippingCity: "",
+  shippingProvince: "",
+  shippingPostalCode: "",
 }
 
 export default function CheckoutClient() {
@@ -160,6 +181,8 @@ export default function CheckoutClient() {
   directItemsRef.current = directItems
 
   const [form, setForm] = useState<FormData>(EMPTY_FORM)
+  const [sameAsBilling, setSameAsBilling] = useState(true)
+  const [shippingForm, setShippingForm] = useState<ShippingAddressForm>(EMPTY_SHIPPING_FORM)
   const [loading, setLoading] = useState(false)
   const [confirmingOrder, setConfirmingOrder] = useState(false)
   const isSubmitting = useRef(false)
@@ -410,6 +433,17 @@ export default function CheckoutClient() {
           phone: CHECKOUT_PHONE_REGEX.test(savedPhone) ? savedPhone : "",
           postalCode: parsed.postalCode || savedPincode,
         })
+        if (typeof parsed.sameAsBilling === "boolean") {
+          setSameAsBilling(parsed.sameAsBilling)
+        }
+        if (parsed.sameAsBilling === false) {
+          setShippingForm({
+            shippingAddress1: String(parsed.shippingAddress1 || ""),
+            shippingCity: String(parsed.shippingCity || ""),
+            shippingProvince: String(parsed.shippingProvince || ""),
+            shippingPostalCode: String(parsed.shippingPostalCode || savedPincode || ""),
+          })
+        }
         setSaveInfo(true)
       } else {
         const fullName = session?.user?.name || ""
@@ -461,9 +495,89 @@ export default function CheckoutClient() {
     }
   }, [status])
 
-  // Live Delhivery rate calculation when a valid 6-digit PIN code is present
+  // Keep shipping address autofilled from billing address whenever sameAsBilling is checked
+  useEffect(() => {
+    if (!sameAsBilling) return
+    setShippingForm({
+      shippingAddress1: form.address1,
+      shippingCity: form.city,
+      shippingProvince: form.province,
+      shippingPostalCode: form.postalCode,
+    })
+  }, [sameAsBilling, form.address1, form.city, form.province, form.postalCode])
+
+  const effectiveShippingPostalCode = (sameAsBilling ? form.postalCode : shippingForm.shippingPostalCode).trim()
+
+  // Auto-fill Billing City & State from Billing Postal Code (independent of shipping/DB)
   useEffect(() => {
     const cleanPin = form.postalCode.trim()
+    if (!/^[1-9][0-9]{5}$/.test(cleanPin)) return
+
+    let active = true
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`https://api.postalpincode.in/pincode/${encodeURIComponent(cleanPin)}`)
+        if (!res.ok || !active) return
+        const data = await res.json()
+        const postOffice = Array.isArray(data) ? data[0]?.PostOffice?.[0] : null
+        if (!postOffice || !active) return
+        const resolvedCity = String(postOffice.District || postOffice.Block || "").trim()
+        const resolvedState = String(postOffice.State || "").trim()
+        if (resolvedCity || resolvedState) {
+          setForm((prev) => ({
+            ...prev,
+            city: resolvedCity || prev.city,
+            province: resolvedState || prev.province,
+          }))
+        }
+      } catch {
+        // Non-blocking lookup
+      }
+    }, 250)
+
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [form.postalCode])
+
+  // Auto-fill Shipping City & State when using a separate Shipping Postal Code
+  useEffect(() => {
+    if (sameAsBilling) return
+    const cleanPin = shippingForm.shippingPostalCode.trim()
+    if (!/^[1-9][0-9]{5}$/.test(cleanPin)) return
+
+    let active = true
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`https://api.postalpincode.in/pincode/${encodeURIComponent(cleanPin)}`)
+        if (!res.ok || !active) return
+        const data = await res.json()
+        const postOffice = Array.isArray(data) ? data[0]?.PostOffice?.[0] : null
+        if (!postOffice || !active) return
+        const resolvedCity = String(postOffice.District || postOffice.Block || "").trim()
+        const resolvedState = String(postOffice.State || "").trim()
+        if (resolvedCity || resolvedState) {
+          setShippingForm((prev) => ({
+            ...prev,
+            shippingCity: resolvedCity || prev.shippingCity,
+            shippingProvince: resolvedState || prev.shippingProvince,
+          }))
+        }
+      } catch {
+        // Non-blocking lookup
+      }
+    }, 250)
+
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [sameAsBilling, shippingForm.shippingPostalCode])
+
+  // Live Delhivery rate calculation when a valid 6-digit PIN code is present
+  useEffect(() => {
+    const cleanPin = effectiveShippingPostalCode
     if (!/^[1-9][0-9]{5}$/.test(cleanPin)) {
       setShippingCharge(null)
       setShippingError(null)
@@ -516,11 +630,19 @@ export default function CheckoutClient() {
           })
           setShippingError(null)
           if (data.city || data.state) {
-            setForm((prev) => ({
-              ...prev,
-              city: data.city || prev.city,
-              province: data.state || prev.province,
-            }))
+            if (sameAsBilling) {
+              setForm((prev) => ({
+                ...prev,
+                city: data.city || prev.city,
+                province: data.state || prev.province,
+              }))
+            } else {
+              setShippingForm((prev) => ({
+                ...prev,
+                shippingCity: data.city || prev.shippingCity,
+                shippingProvince: data.state || prev.shippingProvince,
+              }))
+            }
           }
           try {
             sessionStorage.setItem("claspo_delivery_pincode", cleanPin)
@@ -541,7 +663,11 @@ export default function CheckoutClient() {
       active = false
       clearTimeout(timer)
     }
-  }, [form.postalCode, items, subtotal, appliedCoupon?.couponCode])
+  }, [effectiveShippingPostalCode, sameAsBilling, items, subtotal, appliedCoupon?.couponCode])
+
+  const setShipping = (field: keyof ShippingAddressForm) => (e: ChangeEvent<HTMLInputElement>) => {
+    setShippingForm((prev) => ({ ...prev, [field]: e.target.value }))
+  }
 
 
 
@@ -639,9 +765,34 @@ export default function CheckoutClient() {
 
         const details = parsed.data
 
+        let validatedShipping: ShippingAddressForm = {
+          shippingAddress1: details.address1,
+          shippingCity: details.city,
+          shippingProvince: details.province,
+          shippingPostalCode: details.postalCode,
+        }
+
+        if (!sameAsBilling) {
+          const parsedShipping = shippingAddressSchema.safeParse(shippingForm)
+          if (!parsedShipping.success) {
+            setError(parsedShipping.error.issues[0]?.message ?? "Please check your shipping address details.")
+            setLoading(false)
+            isSubmitting.current = false
+            return
+          }
+          validatedShipping = parsedShipping.data
+        }
+
         if (savedInfoStorageKey) {
           if (saveInfo) {
-            localStorage.setItem(savedInfoStorageKey, JSON.stringify(details))
+            localStorage.setItem(
+              savedInfoStorageKey,
+              JSON.stringify({
+                ...details,
+                sameAsBilling,
+                ...validatedShipping,
+              })
+            )
           } else {
             localStorage.removeItem(savedInfoStorageKey)
           }
@@ -661,11 +812,21 @@ export default function CheckoutClient() {
           return
         }
 
-        const fullShippingAddress = [
+        const fullBillingAddress = [
           details.address1,
           details.city,
           details.province,
           details.postalCode,
+          "India",
+        ]
+          .filter(Boolean)
+          .join(", ")
+
+        const fullShippingAddress = [
+          validatedShipping.shippingAddress1,
+          validatedShipping.shippingCity,
+          validatedShipping.shippingProvince,
+          validatedShipping.shippingPostalCode,
           "India",
         ]
           .filter(Boolean)
@@ -683,7 +844,8 @@ export default function CheckoutClient() {
             couponCode: appliedCoupon?.couponCode,
             customerName: `${details.firstName} ${details.lastName}`,
             email: details.email,
-            deliveryPincode: details.postalCode,
+            deliveryPincode: validatedShipping.shippingPostalCode,
+            billingAddress: fullBillingAddress,
             shippingAddress: fullShippingAddress,
             customerGstin: details.gstNumber || undefined,
             phoneNumber: details.phone,
@@ -1439,10 +1601,16 @@ export default function CheckoutClient() {
                 />
               </div>
 
+              <div style={{ marginTop: 8, marginBottom: 14, paddingBottom: 8, borderBottom: "1px solid var(--border)" }}>
+                <span style={{ fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text)" }}>
+                  Billing Address
+                </span>
+              </div>
+
               <div className="fields-3col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 18, marginBottom: 18 }}>
                 <div>
                   <Field
-                    label="Postal Code"
+                    label="Billing Postal Code"
                     placeholder="380008"
                     value={form.postalCode}
                     onChange={set("postalCode")}
@@ -1450,21 +1618,21 @@ export default function CheckoutClient() {
                     maxLength={6}
                     required
                   />
-                  {shippingLoading && /^[1-9][0-9]{5}$/.test(form.postalCode.trim()) && (
+                  {sameAsBilling && shippingLoading && /^[1-9][0-9]{5}$/.test(form.postalCode.trim()) && (
                     <div style={{ fontSize: 11.5, color: "#6B7280", marginTop: 4 }}>
                       Detecting city &amp; state…
                     </div>
                   )}
                 </div>
-                <Field label="City" placeholder="Ahmedabad" value={form.city} onChange={set("city")} required maxLength={100} />
-                <Field label="State / Province" placeholder="Gujarat" value={form.province} onChange={set("province")} required maxLength={100} />
+                <Field label="Billing City" placeholder="Ahmedabad" value={form.city} onChange={set("city")} required maxLength={100} />
+                <Field label="Billing State / Province" placeholder="Gujarat" value={form.province} onChange={set("province")} required maxLength={100} />
               </div>
 
               <div style={{ marginBottom: 18 }}>
-                <Field label="Address" placeholder="House No., Building, Street, Area" value={form.address1} onChange={set("address1")} required maxLength={200} />
+                <Field label="Billing Address" placeholder="House No., Building, Street, Area" value={form.address1} onChange={set("address1")} required maxLength={200} />
               </div>
 
-              <div style={{ marginBottom: 24 }}>
+              <div style={{ marginBottom: 22 }}>
                 <Field
                   label="GST Number (Optional)"
                   placeholder="Enter GST Number"
@@ -1473,6 +1641,92 @@ export default function CheckoutClient() {
                   onBlur={() => setGstTouched(true)}
                   error={gstError}
                   maxLength={15}
+                />
+              </div>
+
+              <div style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 10, border: "1px solid var(--border)", backgroundColor: "var(--surface2, #F9FAFB)" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={sameAsBilling}
+                    onChange={(e) => {
+                      const checked = e.target.checked
+                      setSameAsBilling(checked)
+                      if (checked) {
+                        setShippingForm({
+                          shippingAddress1: form.address1,
+                          shippingCity: form.city,
+                          shippingProvince: form.province,
+                          shippingPostalCode: form.postalCode,
+                        })
+                      }
+                    }}
+                    style={{ accentColor: "var(--acc)", width: 16, height: 16 }}
+                  />
+                  <span style={{ fontSize: 14, color: "var(--text)", fontWeight: 600 }}>
+                    Shipping address is the same as billing address
+                  </span>
+                </label>
+              </div>
+
+              <div style={{ marginBottom: 14, paddingBottom: 8, borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text)" }}>
+                  Shipping Address
+                </span>
+                {sameAsBilling && (
+                  <span style={{ fontSize: 12, color: "var(--text2)", fontWeight: 500 }}>
+                    Autofilled from billing address
+                  </span>
+                )}
+              </div>
+
+              <div className="fields-3col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 18, marginBottom: 18 }}>
+                <div>
+                  <Field
+                    label="Shipping Postal Code"
+                    placeholder="380008"
+                    value={sameAsBilling ? form.postalCode : shippingForm.shippingPostalCode}
+                    onChange={setShipping("shippingPostalCode")}
+                    inputMode="numeric"
+                    maxLength={6}
+                    required={!sameAsBilling}
+                    disabled={sameAsBilling}
+                  />
+                  {!sameAsBilling && shippingLoading && /^[1-9][0-9]{5}$/.test(shippingForm.shippingPostalCode.trim()) && (
+                    <div style={{ fontSize: 11.5, color: "#6B7280", marginTop: 4 }}>
+                      Detecting city &amp; state…
+                    </div>
+                  )}
+                </div>
+                <Field
+                  label="Shipping City"
+                  placeholder="Ahmedabad"
+                  value={sameAsBilling ? form.city : shippingForm.shippingCity}
+                  onChange={setShipping("shippingCity")}
+                  required={!sameAsBilling}
+                  disabled={sameAsBilling}
+                  maxLength={100}
+                />
+                <Field
+                  label="Shipping State / Province"
+                  placeholder="Gujarat"
+                  value={sameAsBilling ? form.province : shippingForm.shippingProvince}
+                  onChange={setShipping("shippingProvince")}
+                  required={!sameAsBilling}
+                  disabled={sameAsBilling}
+                  maxLength={100}
+                />
+              </div>
+
+              <div style={{ marginBottom: 24 }}>
+                <Field
+                  label="Shipping Address"
+                  placeholder="House No., Building, Street, Area"
+                  value={sameAsBilling ? form.address1 : shippingForm.shippingAddress1}
+                  onChange={setShipping("shippingAddress1")}
+                  required={!sameAsBilling}
+                  disabled={sameAsBilling}
+                  maxLength={200}
                 />
               </div>
 
@@ -2034,6 +2288,7 @@ function Field({
   title,
   error,
   required = false,
+  disabled = false,
   maxLength,
 }: {
   label: string
@@ -2047,6 +2302,7 @@ function Field({
   title?: string
   error?: string
   required?: boolean
+  disabled?: boolean
   maxLength?: number
 }) {
   return (
@@ -2063,9 +2319,11 @@ function Field({
         onChange={onChange}
         onBlur={onBlur}
         required={required}
+        disabled={disabled}
         maxLength={maxLength}
         autoComplete="on"
         aria-invalid={Boolean(error)}
+        style={disabled ? { opacity: 0.72, cursor: "not-allowed", backgroundColor: "#F9FAFB" } : undefined}
       />
       {error && (
         <span style={{ display: "block", marginTop: 6, fontSize: 12, fontWeight: 600, color: "#DC2626" }}>

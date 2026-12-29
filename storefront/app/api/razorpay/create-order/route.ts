@@ -37,6 +37,7 @@ const razorpayOrderSchema = z.object({
   customerName: z.string().min(1).transform(stripEmoji),
   email: z.string().email(),
   deliveryPincode: z.string().trim().min(6).max(6),
+  billingAddress: z.string().optional(),
   shippingAddress: z.string().optional(),
   customerGstin: z.string().optional(),
   phoneNumber: z
@@ -107,6 +108,7 @@ export async function POST(request: Request) {
     const {
       customerName,
       deliveryPincode,
+      billingAddress,
       shippingAddress,
       customerGstin: rawCustomerGstin,
       phoneNumber,
@@ -521,6 +523,7 @@ export async function POST(request: Request) {
         customerName,
         email: verifiedEmail,
         phoneNumber: phoneNumber || "",
+        billingAddress: billingAddress || shippingAddress || "",
         shippingAddress: shippingAddress || "",
         customerGstin,
         items: JSON.stringify(structuredItems),
@@ -688,6 +691,7 @@ export async function POST(request: Request) {
         customerName,
         email: verifiedEmail,
         phoneNumber: phoneNumber || "",
+        billingAddress: billingAddress || shippingAddress || "",
         shippingAddress: shippingAddress || "",
         customerGstin,
         deliveryPincode,
