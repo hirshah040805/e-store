@@ -69,7 +69,7 @@ export default function ProductDetailClient({
 }) {
   const router = useRouter()
   const { data: session, status: sessionStatus } = useSession()
-  const { addItem } = useCart()
+  const { items: cartItems, addItem, updateQuantity, removeItem } = useCart()
 
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
@@ -443,12 +443,54 @@ export default function ProductDetailClient({
   const packMax = selectedPack?.stock != null ? Math.max(1, selectedPack.stock) : baseMaxStock
   const maxStock = Math.min(baseMaxStock, colorMax, packMax)
 
+  const selectedPackKey = selectedPack ? `${selectedPack.id}_${selectedPack.quantity}` : ""
+  const cartItem = useMemo(
+    () =>
+      cartItems.find((i) => {
+        const pid = product.productId || product.id
+        const matchesProduct =
+          (i.productId && pid && i.productId === pid) ||
+          i.id === productHandle ||
+          i.id === product.id
+        if (!matchesProduct) return false
+        const cA = (i.selectedColor?.name || "").trim().toLowerCase()
+        const cB = (selectedColor?.name || "").trim().toLowerCase()
+        if (cA !== cB) return false
+        const pA = i.selectedPack ? `${i.selectedPack.id}_${i.selectedPack.quantity}`.toLowerCase() : ""
+        return pA === selectedPackKey.toLowerCase()
+      }) || null,
+    [cartItems, product.id, product.productId, productHandle, selectedColor?.name, selectedPackKey]
+  )
+  const displayQuantity = cartItem ? cartItem.quantity : quantity
+
   const handleDecreaseQuantity = useCallback(() => {
     setQuantityError("")
+    if (cartItem) {
+      if (cartItem.quantity <= 1) {
+        removeItem(cartItem.productId || cartItem.id, selectedColor?.name ?? null, selectedPackKey)
+        setQuantity(1)
+      } else {
+        updateQuantity(cartItem.id, cartItem.quantity - 1, selectedColor?.name ?? null, selectedPackKey)
+      }
+      return
+    }
     setQuantity((q) => Math.max(1, q - 1))
-  }, [])
+  }, [cartItem, removeItem, selectedColor?.name, selectedPackKey, updateQuantity])
 
   const handleIncreaseQuantity = useCallback(() => {
+    if (cartItem) {
+      if (cartItem.quantity + 1 > maxStock) {
+        setQuantityError(`Only ${maxStock} unit(s) available in stock.`)
+        return
+      }
+      const res = updateQuantity(cartItem.id, cartItem.quantity + 1, selectedColor?.name ?? null, selectedPackKey)
+      if (!res.ok) {
+        setQuantityError(res.error || "Maximum order quantity reached.")
+      } else {
+        setQuantityError("")
+      }
+      return
+    }
     setQuantity((q) => {
       if (q + 1 > maxStock) {
         setQuantityError(`Only ${maxStock} unit(s) available in stock.`)
@@ -457,8 +499,8 @@ export default function ProductDetailClient({
       setQuantityError("")
       return q + 1
     })
-  }, [maxStock])
-  const itemsSubtotal = effectivePrice * quantity
+  }, [cartItem, maxStock, selectedColor?.name, selectedPackKey, updateQuantity])
+  const itemsSubtotal = effectivePrice * displayQuantity
   const totalSubtotal = effectivePrice > 0 ? itemsSubtotal : 0
   const callbackProductUrl = selectedPack
     ? `${productUrl}?pack=${encodeURIComponent(selectedPack.id)}`
@@ -1178,109 +1220,6 @@ export default function ProductDetailClient({
                 </div>
               )}
 
-              {/* Inline Quantity & Primary Purchase Actions */}
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  gap: 14,
-                  margin: "18px 0 24px",
-                }}
-              >
-                {!isInactive && !isOutOfStock && (
-                  <div style={{ display: "inline-flex", alignItems: "center", border: "1px solid #ddd", borderRadius: 9, background: "#FFFFFF", overflow: "hidden", height: 54 }}>
-                    <button
-                      type="button"
-                      onClick={handleDecreaseQuantity}
-                      aria-label="Decrease quantity"
-                      style={{ width: 40, height: "100%", background: "transparent", border: "none", color: "#211c1d", fontSize: 20, cursor: "pointer", fontWeight: 600 }}
-                    >
-                      −
-                    </button>
-                    <span style={{ minWidth: 34, textAlign: "center", fontSize: 16, fontWeight: 700, color: "#211c1d" }}>
-                      {quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleIncreaseQuantity}
-                      aria-label="Increase quantity"
-                      style={{ width: 40, height: "100%", background: "transparent", border: "none", color: "#211c1d", fontSize: 20, cursor: "pointer", fontWeight: 600 }}
-                    >
-                      +
-                    </button>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  disabled={adding || isOutOfStock || isInactive}
-                  style={{
-                    flex: "1 1 180px",
-                    height: 54,
-                    padding: "0 20px",
-                    borderRadius: 9,
-                    background: isInactive || isOutOfStock ? "#F3F4F6" : "#e11024",
-                    color: isInactive || isOutOfStock ? "#9CA3AF" : "#FFFFFF",
-                    border: "none",
-                    fontWeight: 700,
-                    fontSize: 17,
-                    cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",
-                    transition: "background 0.2s ease",
-                  }}
-                >
-                  {isInactive
-                    ? "Unavailable"
-                    : isOutOfStock
-                    ? "Out of Stock"
-                    : added
-                    ? "✓ Added to Cart"
-                    : adding
-                    ? "Adding…"
-                    : "Add to Cart"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handlePlaceOrder}
-                  disabled={placingOrder || isOutOfStock || isInactive}
-                  style={{
-                    flex: "1 1 160px",
-                    height: 54,
-                    padding: "0 20px",
-                    borderRadius: 9,
-                    background: isInactive || isOutOfStock ? "#F3F4F6" : "#211c1d",
-                    color: isInactive || isOutOfStock ? "#9CA3AF" : "#FFFFFF",
-                    border: "none",
-                    fontWeight: 700,
-                    fontSize: 16,
-                    cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",
-                    transition: "background 0.2s ease",
-                  }}
-                >
-                  {placingOrder ? "Redirecting…" : "Buy Now"}
-                </button>
-              </div>
-
-              {quantityError && (
-                <div
-                  role="alert"
-                  style={{
-                    margin: "-10px 0 18px",
-                    padding: "10px 14px",
-                    borderRadius: 8,
-                    background: "#FEF2F2",
-                    border: "1px solid #FCA5A5",
-                    color: "#DC2626",
-                    fontSize: 13.5,
-                    fontWeight: 700,
-                  }}
-                >
-                  {quantityError}
-                </div>
-              )}
-
               {/* Quick Guide & Warranty Links */}
               <div style={{ display: "grid", gap: 8, marginBottom: 18, paddingTop: 4 }}>
                 <button
@@ -1820,7 +1759,13 @@ export default function ProductDetailClient({
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <button
                 type="button"
-                onClick={handleAddToCart}
+                onClick={() => {
+                  if (cartItem) {
+                    router.push("/cart")
+                  } else {
+                    handleAddToCart()
+                  }
+                }}
                 disabled={adding || isOutOfStock || isInactive}
                 style={{
                   padding: "13px 24px",
@@ -1838,6 +1783,8 @@ export default function ProductDetailClient({
                   ? "Unavailable"
                   : isOutOfStock
                   ? "Out of Stock"
+                  : cartItem
+                  ? `View Cart (${cartItem.quantity}) →`
                   : added
                   ? "✓ Added to Cart"
                   : adding
@@ -2023,7 +1970,7 @@ export default function ProductDetailClient({
                       -
                     </button>
                     <span style={{ minWidth: 34, textAlign: "center", fontSize: 14, fontWeight: 700, color: "#17191C" }}>
-                      {quantity}
+                      {displayQuantity}
                     </span>
                     <button
                       type="button"
@@ -2060,7 +2007,13 @@ export default function ProductDetailClient({
             <div className="pd-sticky-actions">
               <button
                 type="button"
-                onClick={handleAddToCart}
+                onClick={() => {
+                  if (cartItem) {
+                    router.push("/cart")
+                  } else {
+                    handleAddToCart()
+                  }
+                }}
                 disabled={adding || isOutOfStock || isInactive}
                 style={{
                   padding: "12px 22px",
@@ -2079,6 +2032,8 @@ export default function ProductDetailClient({
                   ? "Unavailable"
                   : isOutOfStock
                   ? "Out of Stock"
+                  : cartItem
+                  ? `View Cart (${cartItem.quantity}) →`
                   : added
                   ? "✓ Added to Cart"
                   : adding
