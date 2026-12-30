@@ -212,6 +212,38 @@ export async function getProducts(includeInactive = false): Promise<Product[]> {
   return rows.map(mapProduct)
 }
 
+/**
+ * Lightweight targeted lookup for cart sync & shipping calculation.
+ * Queries only the requested products without joining reviews/videos/howToSteps.
+ */
+export async function getProductsByIdentifiers(identifiers: string[]): Promise<Product[]> {
+  const unique = Array.from(new Set(identifiers.map((s) => s.trim()).filter(Boolean)))
+  if (unique.length === 0) return []
+
+  const rows = await prisma.product.findMany({
+    where: {
+      OR: [
+        { productId: { in: unique } },
+        { slug: { in: unique } },
+      ],
+    },
+    include: {
+      colors: true,
+      packOptions: true,
+    },
+  })
+
+  return rows.map((row) =>
+    mapProduct({
+      ...row,
+      images: [],
+      videos: [],
+      howToSteps: [],
+      reviews: [],
+    } as any)
+  )
+}
+
 export async function getProductByHandle(handle: string): Promise<Product | null> {
   const p = await prisma.product.findUnique({
     where: { slug: handle },

@@ -4,7 +4,8 @@ import { getServerSession } from "next-auth/next"
 import { Prisma } from "@prisma/client"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import { getProducts, getUserByEmail, type Product } from "@/lib/sheets"
+import { getUserByEmail, type Product } from "@/lib/sheets"
+import { getProductsByIdentifiers } from "@/lib/db/catalog"
 import { getEffectivePricing } from "@/lib/pricing"
 
 const syncSchema = z.object({
@@ -235,7 +236,7 @@ export async function GET() {
       return NextResponse.json({ success: true, items: [] })
     }
 
-    const allProducts = await getProducts(true)
+    const allProducts = await getProductsByIdentifiers(cart.items.map((ci) => ci.productId))
     const hydrated = buildSyncedItems(
       cart.items.map((ci) => {
         const prod = allProducts.find((p) => p.productId === ci.productId || p.id === ci.productId)
@@ -285,11 +286,16 @@ export async function POST(request: Request) {
       )
     }
 
-    const allProducts = await getProducts(true)
+    const identifiers = parsed.data.items.flatMap((i) =>
+      [i.id, i.productId].filter((v): v is string => Boolean(v && v.trim()))
+    )
+    const [allProducts, authSession] = await Promise.all([
+      getProductsByIdentifiers(identifiers),
+      getServerSession(authOptions).catch(() => null),
+    ])
     const syncedItems = buildSyncedItems(parsed.data.items, allProducts)
 
     // Persist final consolidated quantities to PostgreSQL Cart/CartItem for authenticated user
-    const authSession = await getServerSession(authOptions).catch(() => null)
     if (authSession?.user?.email) {
       const dbUser = await getUserByEmail(authSession.user.email).catch(() => null)
       if (dbUser) {
@@ -308,32 +314,33 @@ export async function POST(request: Request) {
             update: {},
           })
 
-          const keptIds: string[] = []
-          for (const item of deduped.values()) {
-            const upserted = await tx.cartItem.upsert({
-              where: {
-                cartId_productId_variantId_packId: {
+          const upsertedRows = await Promise.all(
+            Array.from(deduped.values()).map((item) =>
+              tx.cartItem.upsert({
+                where: {
+                  cartId_productId_variantId_packId: {
+                    cartId: cart.id,
+                    productId: item.productId,
+                    variantId: item.variantKey,
+                    packId: item.packKey,
+                  },
+                },
+                create: {
                   cartId: cart.id,
                   productId: item.productId,
                   variantId: item.variantKey,
                   packId: item.packKey,
+                  quantity: item.adjustedQuantity,
+                  unitPrice: new Prisma.Decimal((item.price ?? 0).toFixed(2)),
                 },
-              },
-              create: {
-                cartId: cart.id,
-                productId: item.productId,
-                variantId: item.variantKey,
-                packId: item.packKey,
-                quantity: item.adjustedQuantity,
-                unitPrice: new Prisma.Decimal((item.price ?? 0).toFixed(2)),
-              },
-              update: {
-                quantity: item.adjustedQuantity,
-                unitPrice: new Prisma.Decimal((item.price ?? 0).toFixed(2)),
-              },
-            })
-            keptIds.push(upserted.id)
-          }
+                update: {
+                  quantity: item.adjustedQuantity,
+                  unitPrice: new Prisma.Decimal((item.price ?? 0).toFixed(2)),
+                },
+              })
+            )
+          )
+          const keptIds = upsertedRows.map((r) => r.id)
 
           await tx.cartItem.deleteMany({
             where: {

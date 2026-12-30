@@ -12,13 +12,21 @@
 
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { getProducts } from "@/lib/sheets"
+import { getProductsByIdentifiers } from "@/lib/db/catalog"
 import { calculateOrderLineGst, getEffectivePricing } from "@/lib/pricing"
 import { isEligibleForFreeShipping, isPulseOnlyOrder } from "@/lib/shipping"
 import {
   calculateDelhiveryShippingRate,
+  calculatePackageDimensionsAndWeight,
   isValidPincode,
+  type ShippingRateCalculationResult,
 } from "@/lib/delhivery"
+
+const SHIPPING_CACHE_TTL_MS = 60_000
+const shippingRateCache = new Map<
+  string,
+  { expiresAt: number; rateResult: ShippingRateCalculationResult; city: string; state: string }
+>()
 
 const calculateShippingSchema = z.object({
   pincode: z.string().trim().min(6).max(6),
@@ -69,8 +77,11 @@ export async function POST(request: Request) {
       )
     }
 
-    // Fetch up-to-date products from Google Sheets
-    const catalogProducts = await getProducts(true)
+    // Fetch only the requested products from PostgreSQL
+    const identifiers = items.flatMap((i) =>
+      [i.productId, i.handle].filter((v): v is string => Boolean(v && v.trim()))
+    )
+    const catalogProducts = await getProductsByIdentifiers(identifiers)
 
     // Resolve products and build item array
     const resolvedItems: Array<{ product: (typeof catalogProducts)[0]; quantity: number }> = []
@@ -145,11 +156,19 @@ export async function POST(request: Request) {
       isEligibleForFreeShipping(deliveryEligibilityAmount) ||
       isPulseOnlyOrder(resolvedItems)
 
-    // Calculate shipping rate using Delhivery shipping service
-    const rateResult = await calculateDelhiveryShippingRate({
-      destinationPincode: pincode,
-      items: resolvedItems,
-    })
+    const pkg = calculatePackageDimensionsAndWeight(resolvedItems)
+    const cacheKey =
+      "error" in pkg ? null : `${pincode}:${pkg.chargeableWeightGrams}`
+    const cached = cacheKey ? shippingRateCache.get(cacheKey) : undefined
+    const isCacheFresh = Boolean(cached && cached.expiresAt > Date.now())
+
+    // Calculate shipping rate using Delhivery shipping service (with 60s TTL cache per pincode + chargeable weight)
+    const rateResult = isCacheFresh
+      ? cached!.rateResult
+      : await calculateDelhiveryShippingRate({
+          destinationPincode: pincode,
+          items: resolvedItems,
+        })
 
     if (!rateResult.success) {
       return NextResponse.json(
@@ -167,11 +186,11 @@ export async function POST(request: Request) {
 
     const finalShippingCharge = freeShipping ? 0 : (rateResult.shippingCharge ?? 0)
 
-    let resolvedCity = (rateResult.city || "").trim()
-    let resolvedState = (rateResult.state || "").trim()
+    let resolvedCity = isCacheFresh ? cached!.city : (rateResult.city || "").trim()
+    let resolvedState = isCacheFresh ? cached!.state : (rateResult.state || "").trim()
 
     // Free permanent fallback via India Post public API if Delhivery did not include city/state
-    if (!resolvedCity || !resolvedState) {
+    if (!isCacheFresh && (!resolvedCity || !resolvedState)) {
       try {
         const poRes = await fetch(`https://api.postalpincode.in/pincode/${encodeURIComponent(pincode)}`, {
           signal: AbortSignal.timeout(3500),
@@ -187,6 +206,15 @@ export async function POST(request: Request) {
       } catch {
         // Non-blocking fallback
       }
+    }
+
+    if (cacheKey && !isCacheFresh) {
+      shippingRateCache.set(cacheKey, {
+        expiresAt: Date.now() + SHIPPING_CACHE_TTL_MS,
+        rateResult,
+        city: resolvedCity,
+        state: resolvedState,
+      })
     }
 
     return NextResponse.json({
