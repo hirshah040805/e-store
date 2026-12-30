@@ -53,8 +53,8 @@ const securityHeaders = [
   // Control referrer info sent with requests
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 
-  // Restrict browser feature access
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // Restrict browser feature access (allow geolocation on same origin for checkout map picker)
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
 
   // Enable DNS prefetch for performance
   { key: "X-DNS-Prefetch-Control", value: "on" },
@@ -68,8 +68,9 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      // Scripts: self + inline/eval (Next.js needs these) + Google Analytics + Razorpay + Cloudflare Turnstile
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://checkout.razorpay.com https://challenges.cloudflare.com",
+      // Scripts: self + inline/eval (Next.js needs these) + Google Analytics + Google Maps + Razorpay + Cloudflare Turnstile
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://maps.googleapis.com https://maps.gstatic.com https://checkout.razorpay.com https://challenges.cloudflare.com",
+      "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:* http://192.168.*:*",

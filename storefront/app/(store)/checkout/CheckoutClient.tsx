@@ -2051,7 +2051,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                     shippingAddress1: resolved.addressLine || prev.shippingAddress1,
                     shippingCity: resolved.city || prev.shippingCity,
                     shippingProvince: resolved.state || prev.shippingProvince,
-                    shippingPostalCode: resolved.postalCode || prev.shippingPostalCode,
+                    shippingPostalCode: resolved.postalCode,
                   }))
                   if (sameAsBilling) {
                     setForm((prev) => ({
@@ -2059,7 +2059,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                       address1: resolved.addressLine || prev.address1,
                       city: resolved.city || prev.city,
                       province: resolved.state || prev.province,
-                      postalCode: resolved.postalCode || prev.postalCode,
+                      postalCode: resolved.postalCode,
                     }))
                   }
                 }}

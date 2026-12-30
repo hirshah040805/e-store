@@ -216,6 +216,9 @@ export default function GoogleMapsAddressPicker({
   const geocoderRef = useRef<any>(null)
   const skipNextAutoGeocodeRef = useRef(false)
   const lastGeocodedQueryRef = useRef("")
+  const geocodeSeqRef = useRef(0)
+  const onAddressResolvedRef = useRef(onAddressResolved)
+  onAddressResolvedRef.current = onAddressResolved
 
   const [sdkReady, setSdkReady] = useState(false)
   const [sdkFailed, setSdkFailed] = useState(false)
@@ -250,16 +253,34 @@ export default function GoogleMapsAddressPicker({
   const reverseGeocode = useCallback(
     (lat: number, lng: number) => {
       if (!geocoderRef.current) return
+      const seq = ++geocodeSeqRef.current
       setGeocoding(true)
       setCandidates([])
       geocoderRef.current.geocode({ location: { lat, lng } }, (results: any[], status: string) => {
+        if (seq !== geocodeSeqRef.current) return
         setGeocoding(false)
         if (status === "OK" && Array.isArray(results) && results.length > 0) {
           const parsed = parseGeocoderResult(results[0], lat, lng)
+          if (!parsed.postalCode && results.length > 1) {
+            for (const extra of results.slice(1)) {
+              const extraParsed = parseGeocoderResult(extra, lat, lng)
+              if (extraParsed.postalCode) {
+                parsed.postalCode = extraParsed.postalCode
+                break
+              }
+            }
+          }
           skipNextAutoGeocodeRef.current = true
           lastGeocodedQueryRef.current = parsed.formattedAddress
           setPinnedCoords({ lat: parsed.lat, lng: parsed.lng, formattedAddress: parsed.formattedAddress })
-          setStatusMsg(null)
+          setStatusMsg(
+            parsed.postalCode
+              ? null
+              : {
+                  type: "info",
+                  text: "Location pinned, but Google Maps did not return a PIN code for this spot. Please enter the 6-digit PIN code manually.",
+                }
+          )
           onAddressResolved(parsed)
         } else {
           setPinnedCoords({ lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, formattedAddress: "" })
@@ -275,7 +296,9 @@ export default function GoogleMapsAddressPicker({
   const reverseGeocodeRef = useRef(reverseGeocode)
   reverseGeocodeRef.current = reverseGeocode
 
-  // Load Maps JS SDK once
+  const autoRetryAttemptRef = useRef(0)
+
+  // Load Maps JS SDK once (with controlled backoff retry for transient network failures only)
   useEffect(() => {
     if (!apiKey) {
       console.error("[GoogleMapsAddressPicker] Missing NEXT_PUBLIC_GOOGLE_MAPS_API_KEY.")
@@ -284,11 +307,18 @@ export default function GoogleMapsAddressPicker({
       return
     }
     let mounted = true
+    let authFailed = false
+    let retryTimer: ReturnType<typeof setTimeout> | null = null
     setSdkFailed(false)
     setSdkErrorReason("")
 
     const prevAuthFailure = (window as any).gm_authFailure
     ;(window as any).gm_authFailure = () => {
+      authFailed = true
+      if (retryTimer) {
+        clearTimeout(retryTimer)
+        retryTimer = null
+      }
       console.error(
         `[GoogleMapsAddressPicker] Google Maps authentication/referrer error on origin ${window.location.origin}. Check HTTP referrer restrictions, billing, and Maps JavaScript API enablement.`
       )
@@ -303,12 +333,24 @@ export default function GoogleMapsAddressPicker({
     }
 
     loadGoogleMapsScript(apiKey).then((result) => {
-      if (!mounted) return
+      if (!mounted || authFailed) return
       if (result.ok) {
+        autoRetryAttemptRef.current = 0
         setSdkReady(true)
       } else {
         if (process.env.NODE_ENV !== "production") {
           console.error(`[GoogleMapsAddressPicker] ${result.reason}`)
+        }
+        // Only auto-retry transient load failures up to 2 times with increasing delay
+        if (autoRetryAttemptRef.current < 2) {
+          const delayMs = autoRetryAttemptRef.current === 0 ? 1500 : 3500
+          autoRetryAttemptRef.current += 1
+          retryTimer = setTimeout(() => {
+            if (mounted && !authFailed) {
+              setRetryCount((c) => c + 1)
+            }
+          }, delayMs)
+          return
         }
         setSdkErrorReason(result.reason)
         setSdkFailed(true)
@@ -316,6 +358,7 @@ export default function GoogleMapsAddressPicker({
     })
     return () => {
       mounted = false
+      if (retryTimer) clearTimeout(retryTimer)
       ;(window as any).gm_authFailure = prevAuthFailure
     }
   }, [apiKey, retryCount])
@@ -377,11 +420,13 @@ export default function GoogleMapsAddressPicker({
       if (!geocoderRef.current || clean.length < 8) return
       if (!explicit && clean === lastGeocodedQueryRef.current) return
 
+      const seq = ++geocodeSeqRef.current
       setGeocoding(true)
       setCandidates([])
       geocoderRef.current.geocode(
         { address: clean, componentRestrictions: { country: "IN" } },
         (results: any[], status: string) => {
+          if (seq !== geocodeSeqRef.current) return
           setGeocoding(false)
           if (status === "OK" && Array.isArray(results) && results.length > 0) {
             lastGeocodedQueryRef.current = clean
@@ -393,6 +438,10 @@ export default function GoogleMapsAddressPicker({
                 lng: parsed.lng,
                 formattedAddress: parsed.formattedAddress,
               })
+              if (explicit) {
+                skipNextAutoGeocodeRef.current = true
+                onAddressResolvedRef.current(parsed)
+              }
               setStatusMsg(null)
             } else {
               const list: CandidateMatch[] = results.slice(0, 4).map((r) => {
@@ -411,6 +460,10 @@ export default function GoogleMapsAddressPicker({
                 lng: list[0].lng,
                 formattedAddress: list[0].formattedAddress,
               })
+              if (explicit) {
+                skipNextAutoGeocodeRef.current = true
+                onAddressResolvedRef.current(list[0].resolved)
+              }
               setStatusMsg({
                 type: "info",
                 text: "Multiple matching locations found. Select the best match below or adjust the pin.",
@@ -502,6 +555,7 @@ export default function GoogleMapsAddressPicker({
           type="button"
           onClick={() => {
             mapsLoaderPromise = null
+            autoRetryAttemptRef.current = 0
             setRetryCount((c) => c + 1)
           }}
           style={{
