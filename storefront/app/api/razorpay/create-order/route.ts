@@ -37,6 +37,8 @@ const razorpayOrderSchema = z.object({
   customerName: z.string().min(1).transform(stripEmoji),
   email: z.string().email(),
   deliveryPincode: z.string().trim().min(6).max(6),
+  deliveryLatitude: z.number().min(-90).max(90).optional().nullable(),
+  deliveryLongitude: z.number().min(-180).max(180).optional().nullable(),
   billingAddress: z.string().optional(),
   shippingAddress: z.string().optional(),
   customerGstin: z.string().optional(),
@@ -108,6 +110,8 @@ export async function POST(request: Request) {
     const {
       customerName,
       deliveryPincode,
+      deliveryLatitude,
+      deliveryLongitude,
       billingAddress,
       shippingAddress,
       customerGstin: rawCustomerGstin,
@@ -538,6 +542,8 @@ export async function POST(request: Request) {
         orderStatus: "Accepted",
         paymentId: walletPayId,
         deliveryPincode,
+        deliveryLatitude: deliveryLatitude ?? null,
+        deliveryLongitude: deliveryLongitude ?? null,
         shippingProvider: shippingCalc.shippingProvider || "Delhivery",
         shipmentActualWeight: shippingCalc.actualWeightGrams,
         shipmentChargeableWeight: shippingCalc.chargeableWeightGrams,
@@ -596,6 +602,12 @@ export async function POST(request: Request) {
         customerName,
         email: verifiedEmail,
         deliveryPincode,
+        ...(deliveryLatitude != null && deliveryLongitude != null
+          ? {
+              deliveryLatitude: deliveryLatitude.toString(),
+              deliveryLongitude: deliveryLongitude.toString(),
+            }
+          : {}),
         subtotal: serverAmount.toString(),
         shippingCharge: shippingAmount.toString(),
         walletApplied: walletApplied.toString(),
@@ -695,6 +707,8 @@ export async function POST(request: Request) {
         shippingAddress: shippingAddress || "",
         customerGstin,
         deliveryPincode,
+        deliveryLatitude: deliveryLatitude ?? null,
+        deliveryLongitude: deliveryLongitude ?? null,
         subtotal: serverAmount,
         shippingCharge: shippingAmount,
         walletApplied,

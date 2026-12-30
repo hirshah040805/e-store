@@ -29,6 +29,7 @@ import Script from "next/script"
 import BackButton from "@/components/BackButton"
 import ClaspoLoader from "@/components/ClaspoLoader"
 import FreeShippingBanner from "@/components/FreeShippingBanner"
+import GoogleMapsAddressPicker, { type ResolvedMapAddress } from "@/components/GoogleMapsAddressPicker"
 
 declare global {
   interface Window {
@@ -157,7 +158,7 @@ const EMPTY_SHIPPING_FORM: ShippingAddressForm = {
   shippingPostalCode: "",
 }
 
-export default function CheckoutClient() {
+export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: string }) {
   const {
     items: cartItems,
     subtotal: cartSubtotal,
@@ -225,6 +226,8 @@ export default function CheckoutClient() {
   const [phoneTouched, setPhoneTouched] = useState(false)
   const [gstTouched, setGstTouched] = useState(false)
   const [saveInfo, setSaveInfo] = useState(false)
+  const [deliveryCoords, setDeliveryCoords] = useState<{ lat: number; lng: number } | null>(null)
+  const [locationConfirmed, setLocationConfirmed] = useState(false)
   const [couponInput, setCouponInput] = useState("")
   const [appliedCoupon, setAppliedCoupon] = useState<{
     couponCode: string
@@ -443,6 +446,13 @@ export default function CheckoutClient() {
             shippingProvince: String(parsed.shippingProvince || ""),
             shippingPostalCode: String(parsed.shippingPostalCode || savedPincode || ""),
           })
+        }
+        if (
+          typeof parsed.deliveryLatitude === "number" &&
+          typeof parsed.deliveryLongitude === "number"
+        ) {
+          setDeliveryCoords({ lat: parsed.deliveryLatitude, lng: parsed.deliveryLongitude })
+          setLocationConfirmed(true)
         }
         setSaveInfo(true)
       } else {
@@ -791,6 +801,8 @@ export default function CheckoutClient() {
                 ...details,
                 sameAsBilling,
                 ...validatedShipping,
+                deliveryLatitude: deliveryCoords?.lat ?? null,
+                deliveryLongitude: deliveryCoords?.lng ?? null,
               })
             )
           } else {
@@ -845,6 +857,8 @@ export default function CheckoutClient() {
             customerName: `${details.firstName} ${details.lastName}`,
             email: details.email,
             deliveryPincode: validatedShipping.shippingPostalCode,
+            deliveryLatitude: deliveryCoords?.lat ?? null,
+            deliveryLongitude: deliveryCoords?.lng ?? null,
             billingAddress: fullBillingAddress,
             shippingAddress: fullShippingAddress,
             customerGstin: details.gstNumber || undefined,
@@ -1718,7 +1732,7 @@ export default function CheckoutClient() {
                 />
               </div>
 
-              <div style={{ marginBottom: 24 }}>
+              <div style={{ marginBottom: 20 }}>
                 <Field
                   label="Shipping Address"
                   placeholder="House No., Building, Street, Area"
@@ -1729,6 +1743,44 @@ export default function CheckoutClient() {
                   maxLength={200}
                 />
               </div>
+
+              <GoogleMapsAddressPicker
+                apiKey={mapsApiKey}
+                addressQuery={[
+                  sameAsBilling ? form.address1 : shippingForm.shippingAddress1,
+                  sameAsBilling ? form.city : shippingForm.shippingCity,
+                  sameAsBilling ? form.province : shippingForm.shippingProvince,
+                  sameAsBilling ? form.postalCode : shippingForm.shippingPostalCode,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+                initialLat={deliveryCoords?.lat ?? null}
+                initialLng={deliveryCoords?.lng ?? null}
+                confirmed={locationConfirmed}
+                onAddressResolved={(resolved: ResolvedMapAddress) => {
+                  setDeliveryCoords({ lat: resolved.lat, lng: resolved.lng })
+                  setLocationConfirmed(false)
+                  setShippingForm((prev) => ({
+                    shippingAddress1: resolved.addressLine || prev.shippingAddress1,
+                    shippingCity: resolved.city || prev.shippingCity,
+                    shippingProvince: resolved.state || prev.shippingProvince,
+                    shippingPostalCode: resolved.postalCode || prev.shippingPostalCode,
+                  }))
+                  if (sameAsBilling) {
+                    setForm((prev) => ({
+                      ...prev,
+                      address1: resolved.addressLine || prev.address1,
+                      city: resolved.city || prev.city,
+                      province: resolved.state || prev.province,
+                      postalCode: resolved.postalCode || prev.postalCode,
+                    }))
+                  }
+                }}
+                onConfirmLocation={(coords) => {
+                  setDeliveryCoords({ lat: coords.lat, lng: coords.lng })
+                  setLocationConfirmed(true)
+                }}
+              />
 
               <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", marginBottom: 32 }}>
                 <input type="checkbox" checked={saveInfo} onChange={(e) => setSaveInfo(e.target.checked)} style={{ accentColor: "var(--acc)", width: 16, height: 16 }} />

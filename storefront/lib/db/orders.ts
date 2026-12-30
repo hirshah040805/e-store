@@ -44,6 +44,8 @@ function mapOrder(o: PrismaOrderRow): Order {
     lastStatusUpdatedAt: o.lastStatusUpdatedAt?.toISOString() ?? "",
     lastStatusUpdatedBy: o.lastStatusUpdatedBy ?? "",
     deliveryPincode: o.deliveryPincode ?? "",
+    deliveryLatitude: o.deliveryLatitude ?? null,
+    deliveryLongitude: o.deliveryLongitude ?? null,
     shippingProvider: o.shippingProvider ?? "",
     shipmentActualWeight: o.shipmentActualWeight != null ? Number(o.shipmentActualWeight) : undefined,
     shipmentChargeableWeight:
@@ -145,6 +147,14 @@ export async function appendOrder(orderData: Record<string, unknown>): Promise<s
         orderStatus: String(orderData.orderStatus || "Pending"),
         transactionId: String(orderData.transactionId || orderData.paymentId || ""),
         deliveryPincode: orderData.deliveryPincode ? String(orderData.deliveryPincode) : null,
+        deliveryLatitude:
+          typeof orderData.deliveryLatitude === "number" && Number.isFinite(orderData.deliveryLatitude)
+            ? orderData.deliveryLatitude
+            : null,
+        deliveryLongitude:
+          typeof orderData.deliveryLongitude === "number" && Number.isFinite(orderData.deliveryLongitude)
+            ? orderData.deliveryLongitude
+            : null,
         shippingProvider: orderData.shippingProvider ? String(orderData.shippingProvider) : null,
         shipmentActualWeight:
           orderData.shipmentActualWeight != null

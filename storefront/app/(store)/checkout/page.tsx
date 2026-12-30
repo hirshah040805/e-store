@@ -7,6 +7,16 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
+export const dynamic = "force-dynamic"
+
 export default function CheckoutPage() {
-  return <CheckoutClient />
+  const mapsApiKey = (
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ||
+    process.env.GOOGLE_MAPS_API_KEY ||
+    ""
+  )
+    .trim()
+    .replace(/^["']|["']$/g, "")
+
+  return <CheckoutClient mapsApiKey={mapsApiKey} />
 }

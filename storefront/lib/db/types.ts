@@ -108,6 +108,8 @@ export interface Order {
   lastStatusUpdatedAt?: string
   lastStatusUpdatedBy?: string
   deliveryPincode?: string
+  deliveryLatitude?: number | null
+  deliveryLongitude?: number | null
   shippingProvider?: string
   shipmentActualWeight?: number
   shipmentChargeableWeight?: number

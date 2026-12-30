@@ -44,6 +44,8 @@ model Address {
   state        String
   pincode      String
   country      String   @default("India")
+  latitude     Float?
+  longitude    Float?
   isDefault    Boolean  @default(false)
   isBilling    Boolean  @default(false)
   createdAt    DateTime @default(now())
@@ -426,6 +428,8 @@ model Order {
   lastStatusUpdatedAt     DateTime?
   lastStatusUpdatedBy     String?
   deliveryPincode         String?
+  deliveryLatitude        Float?
+  deliveryLongitude       Float?
   shippingProvider        String?
   shipmentActualWeight    Decimal?  @db.Decimal(10, 3)
   shipmentChargeableWeight Decimal? @db.Decimal(10, 3)
