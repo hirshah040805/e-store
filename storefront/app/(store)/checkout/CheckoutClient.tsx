@@ -23,6 +23,7 @@ import { formatPrice } from "@/lib/format"
 import { CHECKOUT_PHONE_REGEX, sanitizePhoneDigits } from "@/lib/sanitize"
 import { isValidGstin, sanitizeGstin } from "@/lib/gst-invoice"
 import { calculateCouponDiscount } from "@/lib/coupons"
+import { ADDRESS_TYPES, type AddressType, type CustomerAddressRecord } from "@/lib/db/addresses"
 import { calculateOrderLineGst } from "@/lib/pricing"
 import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 import Script from "next/script"
@@ -184,6 +185,16 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
   const [form, setForm] = useState<FormData>(EMPTY_FORM)
   const [sameAsBilling, setSameAsBilling] = useState(true)
   const [shippingForm, setShippingForm] = useState<ShippingAddressForm>(EMPTY_SHIPPING_FORM)
+  const [savedBillingAddresses, setSavedBillingAddresses] = useState<CustomerAddressRecord[]>([])
+  const [savedDeliveryAddresses, setSavedDeliveryAddresses] = useState<CustomerAddressRecord[]>([])
+  const [selectedBillingType, setSelectedBillingType] = useState<AddressType | null>(null)
+  const [selectedDeliveryType, setSelectedDeliveryType] = useState<AddressType | null>(null)
+  const [savingAddressSlot, setSavingAddressSlot] = useState<"billing" | "delivery" | null>(null)
+  const [addressFeedback, setAddressFeedback] = useState<{
+    scope: "billing" | "delivery"
+    type: "success" | "error"
+    text: string
+  } | null>(null)
   const [loading, setLoading] = useState(false)
   const [confirmingOrder, setConfirmingOrder] = useState(false)
   const isSubmitting = useRef(false)
@@ -500,10 +511,132 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
       .finally(() => {
         if (active) setWalletLoading(false)
       })
+
+    fetch("/api/customer/addresses", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return
+        const billingList: CustomerAddressRecord[] = Array.isArray(data.billing) ? data.billing : []
+        const deliveryList: CustomerAddressRecord[] = Array.isArray(data.delivery) ? data.delivery : []
+        setSavedBillingAddresses(billingList)
+        setSavedDeliveryAddresses(deliveryList)
+
+        const preferredBilling = billingList.find((a) => a.isDefault) || billingList[0]
+        if (preferredBilling) {
+          setForm((prev) => {
+            if (prev.address1.trim() || prev.postalCode.trim()) return prev
+            const matchedType = ADDRESS_TYPES.find((t) => t.toLowerCase() === preferredBilling.label.toLowerCase()) || null
+            if (matchedType) setSelectedBillingType(matchedType)
+            return {
+              ...prev,
+              address1: preferredBilling.addressLine1,
+              city: preferredBilling.city,
+              province: preferredBilling.state,
+              postalCode: preferredBilling.pincode,
+            }
+          })
+        }
+      })
+      .catch(() => {})
+
     return () => {
       active = false
     }
   }, [status])
+
+  const applySavedAddress = (addr: CustomerAddressRecord, isBilling: boolean) => {
+    const matchedType = ADDRESS_TYPES.find((t) => t.toLowerCase() === addr.label.toLowerCase()) || "Other"
+    if (isBilling) {
+      setSelectedBillingType(matchedType)
+      setForm((prev) => ({
+        ...prev,
+        address1: addr.addressLine1,
+        city: addr.city,
+        province: addr.state,
+        postalCode: addr.pincode,
+      }))
+      if (sameAsBilling && typeof addr.latitude === "number" && typeof addr.longitude === "number") {
+        setDeliveryCoords({ lat: addr.latitude, lng: addr.longitude })
+        setLocationConfirmed(true)
+      }
+      setAddressFeedback({ scope: "billing", type: "success", text: `Selected ${matchedType} billing address.` })
+    } else {
+      setSelectedDeliveryType(matchedType)
+      setShippingForm({
+        shippingAddress1: addr.addressLine1,
+        shippingCity: addr.city,
+        shippingProvince: addr.state,
+        shippingPostalCode: addr.pincode,
+      })
+      if (typeof addr.latitude === "number" && typeof addr.longitude === "number") {
+        setDeliveryCoords({ lat: addr.latitude, lng: addr.longitude })
+        setLocationConfirmed(true)
+      }
+      setAddressFeedback({ scope: "delivery", type: "success", text: `Selected ${matchedType} delivery address.` })
+    }
+  }
+
+  const saveCurrentAddressToSlot = async (isBilling: boolean, label: AddressType) => {
+    if (status !== "authenticated") return
+    const scope = isBilling ? "billing" : "delivery"
+    const addressLine1 = (isBilling ? form.address1 : shippingForm.shippingAddress1).trim()
+    const city = (isBilling ? form.city : shippingForm.shippingCity).trim()
+    const state = (isBilling ? form.province : shippingForm.shippingProvince).trim()
+    const pincode = (isBilling ? form.postalCode : shippingForm.shippingPostalCode).trim()
+    const fullName = `${form.firstName} ${form.lastName}`.trim() || session?.user?.name || "Customer"
+
+    if (addressLine1.length < 3 || city.length < 2 || state.length < 2 || !/^[1-9][0-9]{5}$/.test(pincode)) {
+      setAddressFeedback({
+        scope,
+        type: "error",
+        text: "Enter a valid PIN code, city, state, and street address before saving.",
+      })
+      return
+    }
+
+    const list = isBilling ? savedBillingAddresses : savedDeliveryAddresses
+    const existing = list.find((a) => a.label.toLowerCase() === label.toLowerCase())
+
+    setSavingAddressSlot(scope)
+    setAddressFeedback(null)
+    try {
+      const res = await fetch("/api/customer/addresses", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: existing?.id,
+          label,
+          isBilling,
+          fullName,
+          phoneNumber: form.phone,
+          addressLine1,
+          city,
+          state,
+          pincode,
+          latitude: !isBilling ? deliveryCoords?.lat ?? null : null,
+          longitude: !isBilling ? deliveryCoords?.lng ?? null : null,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setAddressFeedback({ scope, type: "error", text: data.error || "Failed to save address." })
+        return
+      }
+      if (Array.isArray(data.billing)) setSavedBillingAddresses(data.billing)
+      if (Array.isArray(data.delivery)) setSavedDeliveryAddresses(data.delivery)
+      if (isBilling) setSelectedBillingType(label)
+      else setSelectedDeliveryType(label)
+      setAddressFeedback({
+        scope,
+        type: "success",
+        text: `${existing ? "Updated" : "Saved"} ${label} ${isBilling ? "billing" : "delivery"} address.`,
+      })
+    } catch {
+      setAddressFeedback({ scope, type: "error", text: "Network error while saving address." })
+    } finally {
+      setSavingAddressSlot(null)
+    }
+  }
 
   // Keep shipping address autofilled from billing address whenever sameAsBilling is checked
   useEffect(() => {
@@ -1621,6 +1754,83 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                 </span>
               </div>
 
+              {status === "authenticated" && (
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                    {ADDRESS_TYPES.map((type) => {
+                      const saved = savedBillingAddresses.find((a) => a.label.toLowerCase() === type.toLowerCase())
+                      const isSelected = selectedBillingType === type
+                      return (
+                        <button
+                          key={`billing-slot-${type}`}
+                          type="button"
+                          onClick={() => {
+                            if (saved) {
+                              applySavedAddress(saved, true)
+                            } else {
+                              setSelectedBillingType(type)
+                              setAddressFeedback({
+                                scope: "billing",
+                                type: "success",
+                                text: `Enter details below and click Save as ${type} Billing.`,
+                              })
+                            }
+                          }}
+                          style={{
+                            padding: "7px 12px",
+                            borderRadius: 8,
+                            border: isSelected ? "1.5px solid #d40027" : "1px solid var(--border)",
+                            background: isSelected ? "#FEF2F2" : "#FFFFFF",
+                            color: isSelected ? "#d40027" : "var(--text)",
+                            fontSize: 12.5,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                          }}
+                        >
+                          <span>{saved ? type : `+ Add ${type}`}</span>
+                          {isSelected && <span style={{ fontSize: 11, fontWeight: 800 }}>• Selected</span>}
+                        </button>
+                      )
+                    })}
+
+                    <button
+                      type="button"
+                      disabled={savingAddressSlot === "billing"}
+                      onClick={() => saveCurrentAddressToSlot(true, selectedBillingType || "Home")}
+                      style={{
+                        marginLeft: "auto",
+                        padding: "7px 12px",
+                        borderRadius: 8,
+                        border: "1px solid #111827",
+                        background: "#111827",
+                        color: "#FFFFFF",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: savingAddressSlot === "billing" ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {savingAddressSlot === "billing"
+                        ? "Saving…"
+                        : `Save as ${selectedBillingType || "Home"}`}
+                    </button>
+                  </div>
+                  {addressFeedback?.scope === "billing" && (
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: addressFeedback.type === "error" ? "#DC2626" : "#15803D",
+                      }}
+                    >
+                      {addressFeedback.text}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="fields-3col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 18, marginBottom: 18 }}>
                 <div>
                   <Field
@@ -1693,6 +1903,83 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                   </span>
                 )}
               </div>
+
+              {status === "authenticated" && !sameAsBilling && (
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                    {ADDRESS_TYPES.map((type) => {
+                      const saved = savedDeliveryAddresses.find((a) => a.label.toLowerCase() === type.toLowerCase())
+                      const isSelected = selectedDeliveryType === type
+                      return (
+                        <button
+                          key={`delivery-slot-${type}`}
+                          type="button"
+                          onClick={() => {
+                            if (saved) {
+                              applySavedAddress(saved, false)
+                            } else {
+                              setSelectedDeliveryType(type)
+                              setAddressFeedback({
+                                scope: "delivery",
+                                type: "success",
+                                text: `Enter delivery details below and click Save as ${type}.`,
+                              })
+                            }
+                          }}
+                          style={{
+                            padding: "7px 12px",
+                            borderRadius: 8,
+                            border: isSelected ? "1.5px solid #d40027" : "1px solid var(--border)",
+                            background: isSelected ? "#FEF2F2" : "#FFFFFF",
+                            color: isSelected ? "#d40027" : "var(--text)",
+                            fontSize: 12.5,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                          }}
+                        >
+                          <span>{saved ? type : `+ Add ${type}`}</span>
+                          {isSelected && <span style={{ fontSize: 11, fontWeight: 800 }}>• Selected</span>}
+                        </button>
+                      )
+                    })}
+
+                    <button
+                      type="button"
+                      disabled={savingAddressSlot === "delivery"}
+                      onClick={() => saveCurrentAddressToSlot(false, selectedDeliveryType || "Home")}
+                      style={{
+                        marginLeft: "auto",
+                        padding: "7px 12px",
+                        borderRadius: 8,
+                        border: "1px solid #111827",
+                        background: "#111827",
+                        color: "#FFFFFF",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: savingAddressSlot === "delivery" ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {savingAddressSlot === "delivery"
+                        ? "Saving…"
+                        : `Save as ${selectedDeliveryType || "Home"}`}
+                    </button>
+                  </div>
+                  {addressFeedback?.scope === "delivery" && (
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: addressFeedback.type === "error" ? "#DC2626" : "#15803D",
+                      }}
+                    >
+                      {addressFeedback.text}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="fields-3col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 18, marginBottom: 18 }}>
                 <div>

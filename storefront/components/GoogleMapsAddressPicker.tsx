@@ -113,7 +113,12 @@ function loadGoogleMapsScript(apiKey: string): Promise<MapsLoadResult> {
     script.onerror = (event) => {
       script.dataset.failed = "true"
       if (process.env.NODE_ENV !== "production") {
-        console.error("[GoogleMapsAddressPicker] Script load error event:", event)
+        const errEvt = event as ErrorEvent
+        console.error("[GoogleMapsAddressPicker] Script load error:", {
+          type: errEvt?.type || "error",
+          message: errEvt?.message || "Blocked by CSP, browser extension, or network failure",
+          origin: window.location.origin,
+        })
       }
       finish({
         ok: false,

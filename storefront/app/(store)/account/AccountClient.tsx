@@ -14,6 +14,7 @@ import PaginationControls from "@/components/PaginationControls"
 import { buildPaginationMeta, type PaginationMeta } from "@/lib/pagination"
 import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 import { validateFullName, validateIndianPhoneNumber } from "@/lib/sanitize"
+import SavedAddressesSection from "@/components/SavedAddressesSection"
 
 interface OrderItem {
   orderId: string
@@ -677,6 +678,8 @@ export default function AccountClient() {
                     {profileSaving ? "Saving…" : "Save Changes"}
                   </button>
                 </form>
+
+                <SavedAddressesSection defaultName={profile.fullName} defaultPhone={profile.phoneNumber} />
               </div>
             )}
 
