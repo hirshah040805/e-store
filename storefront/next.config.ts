@@ -121,6 +121,21 @@ const nextConfig: NextConfig = {
         destination: "/products",
         permanent: false,
       },
+      {
+        source: "/microfibreclothe/hacks",
+        destination: "https://www.claspo.store/products/claspo-microfiber-cleaning-cloth-40x40-340gsm-pack-of-4-grey",
+        statusCode: 301,
+      },
+      {
+        source: "/claspo/coral/fleece/hacks",
+        destination: "https://www.claspo.store/products/coral-fleece",
+        statusCode: 301,
+      },
+      {
+        source: "/vaccumebag/hacks",
+        destination: "https://www.claspo.store/products/claspo-vacuum-storage-bags-pack-of-5",
+        statusCode: 301,
+      },
     ]
   },
   async rewrites() {
