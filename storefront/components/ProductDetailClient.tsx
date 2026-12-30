@@ -1808,41 +1808,93 @@ export default function ProductDetailClient({
 
             {/* Action Buttons */}
             <div className="pd-sticky-actions">
-              <button
-                type="button"
-                onClick={() => {
-                  if (cartItem) {
-                    router.push("/cart")
-                  } else {
-                    handleAddToCart()
-                  }
-                }}
-                disabled={adding || isOutOfStock || isInactive}
-                style={{
-                  padding: "12px 22px",
-                  borderRadius: 8,
-                  background: isInactive || isOutOfStock ? "#F5F5F5" : "#d40027",
-                  color: isInactive || isOutOfStock ? "#747474" : "#FFFFFF",
-                  border: isInactive || isOutOfStock ? "1px solid #E5E5E5" : "1px solid #d40027",
-                  fontWeight: 700,
-                  fontSize: 14,
-                  cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",
-                  whiteSpace: "nowrap",
-                  minHeight: 44,
-                }}
-              >
-                {isInactive
-                  ? "Unavailable"
-                  : isOutOfStock
-                  ? "Out of Stock"
-                  : cartItem
-                  ? `View Cart (${cartItem.quantity}) →`
-                  : added
-                  ? "✓ Added to Cart"
-                  : adding
-                  ? "Adding…"
-                  : "Add to Cart"}
-              </button>
+              {cartItem && !isInactive && !isOutOfStock ? (
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    borderRadius: 8,
+                    background: "#d40027",
+                    color: "#FFFFFF",
+                    minHeight: 44,
+                    overflow: "hidden",
+                  }}
+                  aria-label={`Cart quantity for ${product.name}`}
+                >
+                  <button
+                    type="button"
+                    onClick={handleDecreaseQuantity}
+                    aria-label="Decrease cart quantity"
+                    style={{
+                      width: 44,
+                      height: 44,
+                      border: "none",
+                      background: "transparent",
+                      color: "#FFFFFF",
+                      fontSize: 18,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    −
+                  </button>
+                  <span
+                    style={{
+                      minWidth: 36,
+                      textAlign: "center",
+                      fontSize: 15,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {cartItem.quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleIncreaseQuantity}
+                    aria-label="Increase cart quantity"
+                    style={{
+                      width: 44,
+                      height: 44,
+                      border: "none",
+                      background: "transparent",
+                      color: "#FFFFFF",
+                      fontSize: 18,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={adding || isOutOfStock || isInactive}
+                  style={{
+                    padding: "12px 22px",
+                    borderRadius: 8,
+                    background: isInactive || isOutOfStock ? "#F5F5F5" : "#d40027",
+                    color: isInactive || isOutOfStock ? "#747474" : "#FFFFFF",
+                    border: isInactive || isOutOfStock ? "1px solid #E5E5E5" : "1px solid #d40027",
+                    fontWeight: 700,
+                    fontSize: 14,
+                    cursor: isInactive || isOutOfStock ? "not-allowed" : "pointer",
+                    whiteSpace: "nowrap",
+                    minHeight: 44,
+                  }}
+                >
+                  {isInactive
+                    ? "Unavailable"
+                    : isOutOfStock
+                    ? "Out of Stock"
+                    : added
+                    ? "✓ Added to Cart"
+                    : adding
+                    ? "Adding…"
+                    : "Add to Cart"}
+                </button>
+              )}
 
               <button
                 type="button"

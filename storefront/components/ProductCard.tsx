@@ -34,7 +34,7 @@ function HeartIcon({ filled }: { filled: boolean }) {
 export default function ProductCard({ product }: ProductCardProps) {
   const router = useRouter()
   const { data: session } = useSession()
-  const { addItem } = useCart()
+  const { items, addItem, updateQuantity } = useCart()
   const { isInWishlist, toggleWishlist } = useWishlist()
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
@@ -98,6 +98,47 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const originalPrice = hasDiscount ? regularPrice : 0
   const hasPrice = !allPacksUnavailable && sellingPrice > 0
+
+  const isSingleVariantCard = availableColors.length <= 1 && availablePacks.length <= 1
+  const autoColor = availableColors.length === 1 ? availableColors[0] : null
+  const singlePackKey = singlePack ? `${singlePack.id}_${singlePack.quantity}`.toLowerCase() : ""
+  const autoColorKey = (autoColor?.name || "").trim().toLowerCase()
+  const cartItem = isSingleVariantCard
+    ? items.find((i) => {
+        const pidMatch =
+          i.productId && (product.productId || product.id)
+            ? i.productId === (product.productId || product.id)
+            : i.id === (product.handle || product.id)
+        if (!pidMatch) return false
+        if ((i.selectedColor?.name || "").trim().toLowerCase() !== autoColorKey) return false
+        const itemPackKey = i.selectedPack ? `${i.selectedPack.id}_${i.selectedPack.quantity}`.toLowerCase() : ""
+        return itemPackKey === singlePackKey
+      })
+    : undefined
+
+  const handleCardQtyChange = useCallback(
+    (e: React.MouseEvent, nextQty: number) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!cartItem) return
+      const res = updateQuantity(
+        cartItem.id,
+        nextQty,
+        autoColor?.name ?? null,
+        singlePack ? singlePackKey : ""
+      )
+      if (nextQty < 1) {
+        setAdded(false)
+      }
+      if (!res.ok) {
+        setLimitError(res.error || "Unable to update quantity.")
+        setTimeout(() => setLimitError(""), 3500)
+      } else {
+        setLimitError("")
+      }
+    },
+    [autoColor?.name, cartItem, singlePack, singlePackKey, updateQuantity]
+  )
 
   const handleAddToCart = useCallback(
     (e: React.MouseEvent) => {
@@ -239,27 +280,97 @@ export default function ProductCard({ product }: ProductCardProps) {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={adding || added || outOfStock}
-            className="ref-card-btn"
-            style={{
-              background: outOfStock ? "#f4f4f4" : added ? "#211c1d" : "#e11024",
-              color: outOfStock ? "#70625a" : "#ffffff",
-              cursor: outOfStock ? "not-allowed" : "pointer",
-            }}
-          >
-            {outOfStock
-              ? "Out of Stock"
-              : added
-                ? "✓ Added"
-                : adding
-                  ? "Adding…"
-                  : availableColors.length > 1 || availablePacks.length > 1
-                    ? "Select Option"
-                    : "Add to Cart"}
-          </button>
+          {cartItem && !outOfStock ? (
+            <div
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                borderRadius: 999,
+                background: "#e11024",
+                color: "#ffffff",
+                overflow: "hidden",
+                height: 36,
+              }}
+              aria-label={`Quantity in cart for ${product.name}`}
+            >
+              <button
+                type="button"
+                onClick={(e) => handleCardQtyChange(e, cartItem.quantity - 1)}
+                aria-label="Decrease quantity"
+                style={{
+                  width: 32,
+                  height: "100%",
+                  border: "none",
+                  background: "transparent",
+                  color: "#ffffff",
+                  fontSize: 16,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                −
+              </button>
+              <span
+                style={{
+                  minWidth: 24,
+                  textAlign: "center",
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                }}
+              >
+                {cartItem.quantity}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => handleCardQtyChange(e, cartItem.quantity + 1)}
+                aria-label="Increase quantity"
+                style={{
+                  width: 32,
+                  height: "100%",
+                  border: "none",
+                  background: "transparent",
+                  color: "#ffffff",
+                  fontSize: 16,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                +
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={adding || added || outOfStock}
+              className="ref-card-btn"
+              style={{
+                background: outOfStock ? "#f4f4f4" : added ? "#211c1d" : "#e11024",
+                color: outOfStock ? "#70625a" : "#ffffff",
+                cursor: outOfStock ? "not-allowed" : "pointer",
+              }}
+            >
+              {outOfStock
+                ? "Out of Stock"
+                : added
+                  ? "✓ Added"
+                  : adding
+                    ? "Adding…"
+                    : availableColors.length > 1 || availablePacks.length > 1
+                      ? "Select Option"
+                      : "Add to Cart"}
+            </button>
+          )}
         </div>
         {limitError && (
           <p role="alert" style={{ margin: "6px 0 0", fontSize: 11.5, fontWeight: 700, color: "#DC2626", lineHeight: 1.3 }}>
