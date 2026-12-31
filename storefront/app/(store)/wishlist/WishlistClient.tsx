@@ -23,6 +23,7 @@ export default function WishlistClient({ products }: { products: Product[] }) {
   const { wishlist, loading: wishlistLoading, removeFromWishlist } = useWishlist()
   const { items, addItem, updateQuantity } = useCart()
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const [confirmRemoveProduct, setConfirmRemoveProduct] = useState<Product | null>(null)
 
   useEffect(() => {
     if (!feedbackMsg) return
@@ -380,10 +381,7 @@ export default function WishlistClient({ products }: { products: Product[] }) {
 
                       <button
                         type="button"
-                        onClick={() => {
-                          removeFromWishlist(handle)
-                          if (product.id !== handle) removeFromWishlist(product.id)
-                        }}
+                        onClick={() => setConfirmRemoveProduct(product)}
                         aria-label={`Remove ${product.name} from wishlist`}
                         title="Remove from Wishlist"
                         style={{
@@ -408,6 +406,93 @@ export default function WishlistClient({ products }: { products: Product[] }) {
           </div>
         )}
       </div>
+
+      {confirmRemoveProduct && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="wishlist-remove-title"
+          onClick={() => setConfirmRemoveProduct(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0, 0, 0, 0.45)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 420,
+              background: "#FFFFFF",
+              borderRadius: 14,
+              padding: 24,
+              boxShadow: "0 20px 45px rgba(0, 0, 0, 0.18)",
+              border: "1px solid #E5E5E5",
+            }}
+          >
+            <h3
+              id="wishlist-remove-title"
+              style={{ margin: "0 0 8px", fontSize: 18, fontWeight: 800, color: "#17191C" }}
+            >
+              Remove from Wishlist?
+            </h3>
+            <p style={{ margin: "0 0 20px", fontSize: 14, color: "#52525B", lineHeight: 1.5 }}>
+              Are you sure you want to remove <strong>{confirmRemoveProduct.name}</strong> from your wishlist?
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => setConfirmRemoveProduct(null)}
+                style={{
+                  padding: "9px 16px",
+                  borderRadius: 8,
+                  border: "1px solid #E5E5E5",
+                  background: "#FFFFFF",
+                  color: "#17191C",
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const targetHandle = confirmRemoveProduct.handle || confirmRemoveProduct.id
+                  removeFromWishlist(targetHandle)
+                  if (confirmRemoveProduct.id !== targetHandle) {
+                    removeFromWishlist(confirmRemoveProduct.id)
+                  }
+                  setFeedbackMsg({
+                    type: "success",
+                    text: `Removed "${confirmRemoveProduct.name}" from your wishlist.`,
+                  })
+                  setConfirmRemoveProduct(null)
+                }}
+                style={{
+                  padding: "9px 16px",
+                  borderRadius: 8,
+                  border: "none",
+                  background: "#d40027",
+                  color: "#FFFFFF",
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
