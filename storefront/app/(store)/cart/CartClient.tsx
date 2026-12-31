@@ -25,6 +25,78 @@ function ArrowIcon() {
   )
 }
 
+function CartQtyInput({
+  quantity,
+  disabled,
+  onCommitQty,
+}: {
+  quantity: number
+  disabled: boolean
+  onCommitQty: (nextQty: number) => boolean
+}) {
+  const [draft, setDraft] = useState(String(quantity))
+
+  useEffect(() => {
+    setDraft(String(quantity))
+  }, [quantity])
+
+  const commit = () => {
+    if (draft.trim() === "") {
+      setDraft(String(quantity))
+      return
+    }
+    const parsed = Number(draft)
+    if (!Number.isFinite(parsed)) {
+      setDraft(String(quantity))
+      return
+    }
+    if (parsed !== quantity) {
+      const ok = onCommitQty(Math.floor(parsed))
+      if (!ok) setDraft(String(quantity))
+    }
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      aria-label="Item quantity"
+      disabled={disabled}
+      value={draft}
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, "").slice(0, 4)
+        setDraft(digits)
+        if (digits !== "") {
+          const parsed = Number(digits)
+          if (parsed >= 1 && parsed !== quantity) {
+            const ok = onCommitQty(parsed)
+            if (!ok) setDraft(String(quantity))
+          }
+        }
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.currentTarget.blur()
+        }
+      }}
+      style={{
+        fontFamily: "var(--font-sora)",
+        fontWeight: 700,
+        fontSize: 14,
+        width: Math.max(28, draft.length * 9 + 10),
+        textAlign: "center",
+        color: "#17191C",
+        border: "none",
+        outline: "none",
+        background: "transparent",
+        padding: 0,
+        cursor: disabled ? "not-allowed" : "text",
+      }}
+    />
+  )
+}
+
 function MinusIcon() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="5" y1="12" x2="19" y2="12" /></svg>
 }
@@ -479,9 +551,28 @@ export default function CartClient() {
                       >
                         <MinusIcon />
                       </button>
-                      <span style={{ fontFamily: "var(--font-sora)", fontWeight: 700, fontSize: 14, minWidth: 20, textAlign: "center", color: "#17191C" }}>
-                        {item.quantity}
-                      </span>
+                      <CartQtyInput
+                        quantity={item.quantity}
+                        disabled={loading || isUnavailable}
+                        onCommitQty={(nextQty) => {
+                          if (nextQty < 1) {
+                            setPendingRemoval({ item, packKey })
+                            return false
+                          }
+                          const res = updateQuantity(
+                            item.id,
+                            nextQty,
+                            item.selectedColor?.name ?? null,
+                            packKey
+                          )
+                          if (!res.ok) {
+                            setQtyError(res.error || "Unable to update quantity.")
+                            return false
+                          }
+                          setQtyError("")
+                          return true
+                        }}
+                      />
                       <button
                         type="button"
                         onClick={() => {
