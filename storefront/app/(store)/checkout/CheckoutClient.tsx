@@ -106,6 +106,7 @@ interface FormData {
   email: string
   phone: string
   address1: string
+  address2: string
   city: string
   province: string
   postalCode: string
@@ -114,6 +115,7 @@ interface FormData {
 
 interface ShippingAddressForm {
   shippingAddress1: string
+  shippingAddress2: string
   shippingCity: string
   shippingProvince: string
   shippingPostalCode: string
@@ -127,7 +129,8 @@ const checkoutSchema = z.object({
     .string()
     .trim()
     .regex(CHECKOUT_PHONE_REGEX, "Please enter a valid 10-digit phone number."),
-  address1: z.string().trim().min(5, "Enter a complete billing address.").max(200),
+  address1: z.string().trim().min(3, "Enter house / flat no. and building name.").max(200),
+  address2: z.string().trim().max(200).optional().default(""),
   city: z.string().trim().min(2, "Billing city is required.").max(100),
   province: z.string().trim().min(2, "Billing state is required.").max(100),
   postalCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit billing PIN code."),
@@ -140,7 +143,8 @@ const checkoutSchema = z.object({
 })
 
 const shippingAddressSchema = z.object({
-  shippingAddress1: z.string().trim().min(5, "Enter a complete shipping address.").max(200),
+  shippingAddress1: z.string().trim().min(3, "Enter house / flat no. and building name.").max(200),
+  shippingAddress2: z.string().trim().max(200).optional().default(""),
   shippingCity: z.string().trim().min(2, "Shipping city is required.").max(100),
   shippingProvince: z.string().trim().min(2, "Shipping state is required.").max(100),
   shippingPostalCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit delivery PIN code."),
@@ -148,12 +152,13 @@ const shippingAddressSchema = z.object({
 
 const EMPTY_FORM: FormData = {
   firstName: "", lastName: "", email: "", phone: "",
-  address1: "", city: "", province: "", postalCode: "",
+  address1: "", address2: "", city: "", province: "", postalCode: "",
   gstNumber: "",
 }
 
 const EMPTY_SHIPPING_FORM: ShippingAddressForm = {
   shippingAddress1: "",
+  shippingAddress2: "",
   shippingCity: "",
   shippingProvince: "",
   shippingPostalCode: "",
@@ -453,6 +458,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
         if (parsed.sameAsBilling === false) {
           setShippingForm({
             shippingAddress1: String(parsed.shippingAddress1 || ""),
+            shippingAddress2: String(parsed.shippingAddress2 || ""),
             shippingCity: String(parsed.shippingCity || ""),
             shippingProvince: String(parsed.shippingProvince || ""),
             shippingPostalCode: String(parsed.shippingPostalCode || savedPincode || ""),
@@ -530,6 +536,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
             return {
               ...prev,
               address1: preferredBilling.addressLine1,
+              address2: preferredBilling.addressLine2 || "",
               city: preferredBilling.city,
               province: preferredBilling.state,
               postalCode: preferredBilling.pincode,
@@ -551,6 +558,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
       setForm((prev) => ({
         ...prev,
         address1: addr.addressLine1,
+        address2: addr.addressLine2 || "",
         city: addr.city,
         province: addr.state,
         postalCode: addr.pincode,
@@ -564,6 +572,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
       setSelectedDeliveryType(matchedType)
       setShippingForm({
         shippingAddress1: addr.addressLine1,
+        shippingAddress2: addr.addressLine2 || "",
         shippingCity: addr.city,
         shippingProvince: addr.state,
         shippingPostalCode: addr.pincode,
@@ -580,6 +589,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
     if (status !== "authenticated") return
     const scope = isBilling ? "billing" : "delivery"
     const addressLine1 = (isBilling ? form.address1 : shippingForm.shippingAddress1).trim()
+    const addressLine2 = (isBilling ? form.address2 : shippingForm.shippingAddress2).trim()
     const city = (isBilling ? form.city : shippingForm.shippingCity).trim()
     const state = (isBilling ? form.province : shippingForm.shippingProvince).trim()
     const pincode = (isBilling ? form.postalCode : shippingForm.shippingPostalCode).trim()
@@ -610,6 +620,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
           fullName,
           phoneNumber: form.phone,
           addressLine1,
+          addressLine2,
           city,
           state,
           pincode,
@@ -643,11 +654,12 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
     if (!sameAsBilling) return
     setShippingForm({
       shippingAddress1: form.address1,
+      shippingAddress2: form.address2,
       shippingCity: form.city,
       shippingProvince: form.province,
       shippingPostalCode: form.postalCode,
     })
-  }, [sameAsBilling, form.address1, form.city, form.province, form.postalCode])
+  }, [sameAsBilling, form.address1, form.address2, form.city, form.province, form.postalCode])
 
   const effectiveShippingPostalCode = (sameAsBilling ? form.postalCode : shippingForm.shippingPostalCode).trim()
 
@@ -910,6 +922,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
 
         let validatedShipping: ShippingAddressForm = {
           shippingAddress1: details.address1,
+          shippingAddress2: details.address2,
           shippingCity: details.city,
           shippingProvince: details.province,
           shippingPostalCode: details.postalCode,
@@ -959,6 +972,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
 
         const fullBillingAddress = [
           details.address1,
+          details.address2,
           details.city,
           details.province,
           details.postalCode,
@@ -969,6 +983,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
 
         const fullShippingAddress = [
           validatedShipping.shippingAddress1,
+          validatedShipping.shippingAddress2,
           validatedShipping.shippingCity,
           validatedShipping.shippingProvince,
           validatedShipping.shippingPostalCode,
@@ -1852,8 +1867,22 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                 <Field label="Billing State / Province" placeholder="Gujarat" value={form.province} onChange={set("province")} required maxLength={100} />
               </div>
 
-              <div style={{ marginBottom: 18 }}>
-                <Field label="Billing Address" placeholder="House No., Building, Street, Area" value={form.address1} onChange={set("address1")} required maxLength={200} />
+              <div className="fields-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, marginBottom: 18 }}>
+                <Field
+                  label="House / Flat No., Building Name"
+                  placeholder="e.g. B-204, Shanti Niketan Residency"
+                  value={form.address1}
+                  onChange={set("address1")}
+                  required
+                  maxLength={200}
+                />
+                <Field
+                  label="Street, Area, Landmark"
+                  placeholder="e.g. Maninagar Cross Road, Near Railway Station"
+                  value={form.address2}
+                  onChange={set("address2")}
+                  maxLength={200}
+                />
               </div>
 
               <div style={{ marginBottom: 22 }}>
@@ -1879,6 +1908,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                       if (checked) {
                         setShippingForm({
                           shippingAddress1: form.address1,
+                          shippingAddress2: form.address2,
                           shippingCity: form.city,
                           shippingProvince: form.province,
                           shippingPostalCode: form.postalCode,
@@ -2019,13 +2049,21 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                 />
               </div>
 
-              <div style={{ marginBottom: 20 }}>
+              <div className="fields-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, marginBottom: 20 }}>
                 <Field
-                  label="Shipping Address"
-                  placeholder="House No., Building, Street, Area"
+                  label="House / Flat No., Building Name"
+                  placeholder="e.g. B-204, Shanti Niketan Residency"
                   value={sameAsBilling ? form.address1 : shippingForm.shippingAddress1}
                   onChange={setShipping("shippingAddress1")}
                   required={!sameAsBilling}
+                  disabled={sameAsBilling}
+                  maxLength={200}
+                />
+                <Field
+                  label="Street, Area, Landmark"
+                  placeholder="e.g. Maninagar Cross Road, Near Railway Station"
+                  value={sameAsBilling ? form.address2 : shippingForm.shippingAddress2}
+                  onChange={setShipping("shippingAddress2")}
                   disabled={sameAsBilling}
                   maxLength={200}
                 />
@@ -2035,6 +2073,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                 apiKey={mapsApiKey}
                 addressQuery={[
                   sameAsBilling ? form.address1 : shippingForm.shippingAddress1,
+                  sameAsBilling ? form.address2 : shippingForm.shippingAddress2,
                   sameAsBilling ? form.city : shippingForm.shippingCity,
                   sameAsBilling ? form.province : shippingForm.shippingProvince,
                   sameAsBilling ? form.postalCode : shippingForm.shippingPostalCode,
@@ -2048,7 +2087,8 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                   setDeliveryCoords({ lat: resolved.lat, lng: resolved.lng })
                   setLocationConfirmed(false)
                   setShippingForm((prev) => ({
-                    shippingAddress1: resolved.addressLine || prev.shippingAddress1,
+                    shippingAddress1: prev.shippingAddress1,
+                    shippingAddress2: resolved.addressLine || prev.shippingAddress2,
                     shippingCity: resolved.city || prev.shippingCity,
                     shippingProvince: resolved.state || prev.shippingProvince,
                     shippingPostalCode: resolved.postalCode,
@@ -2056,7 +2096,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                   if (sameAsBilling) {
                     setForm((prev) => ({
                       ...prev,
-                      address1: resolved.addressLine || prev.address1,
+                      address2: resolved.addressLine || prev.address2,
                       city: resolved.city || prev.city,
                       province: resolved.state || prev.province,
                       postalCode: resolved.postalCode,

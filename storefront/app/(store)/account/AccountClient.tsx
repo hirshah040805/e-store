@@ -54,7 +54,7 @@ function summarizeOrderItems(value: string): string {
   return raw.length > 120 ? `${raw.slice(0, 117)}…` : raw
 }
 
-export default function AccountClient() {
+export default function AccountClient({ mapsApiKey = "" }: { mapsApiKey?: string }) {
   const { data: session, status, update } = useSession()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -679,7 +679,7 @@ export default function AccountClient() {
                   </button>
                 </form>
 
-                <SavedAddressesSection defaultName={profile.fullName} defaultPhone={profile.phoneNumber} />
+                <SavedAddressesSection defaultName={profile.fullName} defaultPhone={profile.phoneNumber} mapsApiKey={mapsApiKey} />
               </div>
             )}
 

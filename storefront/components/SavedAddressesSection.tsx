@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { ADDRESS_TYPES, type AddressType, type CustomerAddressRecord } from "@/lib/db/addresses"
+import GoogleMapsAddressPicker, { type ResolvedMapAddress } from "@/components/GoogleMapsAddressPicker"
 
 interface AddressFormState {
   fullName: string
@@ -11,6 +12,8 @@ interface AddressFormState {
   city: string
   state: string
   pincode: string
+  latitude: number | null
+  longitude: number | null
 }
 
 const EMPTY_FORM: AddressFormState = {
@@ -21,14 +24,18 @@ const EMPTY_FORM: AddressFormState = {
   city: "",
   state: "",
   pincode: "",
+  latitude: null,
+  longitude: null,
 }
 
 export default function SavedAddressesSection({
   defaultName = "",
   defaultPhone = "",
+  mapsApiKey = "",
 }: {
   defaultName?: string
   defaultPhone?: string
+  mapsApiKey?: string
 }) {
   const [delivery, setDelivery] = useState<CustomerAddressRecord[]>([])
   const [billing, setBilling] = useState<CustomerAddressRecord[]>([])
@@ -37,6 +44,8 @@ export default function SavedAddressesSection({
   const [editingSlot, setEditingSlot] = useState<{ isBilling: boolean; label: AddressType } | null>(null)
   const [form, setForm] = useState<AddressFormState>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
+  const [pincodeLoading, setPincodeLoading] = useState(false)
+  const [locationConfirmed, setLocationConfirmed] = useState(false)
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null)
 
   const loadAddresses = useCallback(async () => {
@@ -58,6 +67,42 @@ export default function SavedAddressesSection({
     loadAddresses()
   }, [loadAddresses])
 
+  useEffect(() => {
+    if (!editingSlot) return
+    const cleanPin = form.pincode.trim()
+    if (!/^[1-9][0-9]{5}$/.test(cleanPin)) return
+
+    let active = true
+    const timer = setTimeout(async () => {
+      setPincodeLoading(true)
+      try {
+        const res = await fetch(`https://api.postalpincode.in/pincode/${encodeURIComponent(cleanPin)}`)
+        if (!res.ok || !active) return
+        const data = await res.json()
+        const postOffice = Array.isArray(data) ? data[0]?.PostOffice?.[0] : null
+        if (!postOffice || !active) return
+        const resolvedCity = String(postOffice.District || postOffice.Block || "").trim()
+        const resolvedState = String(postOffice.State || "").trim()
+        if (resolvedCity || resolvedState) {
+          setForm((prev) => ({
+            ...prev,
+            city: resolvedCity || prev.city,
+            state: resolvedState || prev.state,
+          }))
+        }
+      } catch {
+        // Non-blocking lookup
+      } finally {
+        if (active) setPincodeLoading(false)
+      }
+    }, 250)
+
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [editingSlot, form.pincode])
+
   const openEditor = (isBilling: boolean, label: AddressType, existing?: CustomerAddressRecord) => {
     setFeedback(null)
     setEditingSlot({ isBilling, label })
@@ -70,13 +115,17 @@ export default function SavedAddressesSection({
         city: existing.city || "",
         state: existing.state || "",
         pincode: existing.pincode || "",
+        latitude: typeof existing.latitude === "number" ? existing.latitude : null,
+        longitude: typeof existing.longitude === "number" ? existing.longitude : null,
       })
+      setLocationConfirmed(typeof existing.latitude === "number" && typeof existing.longitude === "number")
     } else {
       setForm({
         ...EMPTY_FORM,
         fullName: defaultName,
         phoneNumber: defaultPhone,
       })
+      setLocationConfirmed(false)
     }
   }
 
@@ -377,6 +426,11 @@ export default function SavedAddressesSection({
                 placeholder="380008"
                 style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13.5, boxSizing: "border-box" }}
               />
+              {pincodeLoading && /^[1-9][0-9]{5}$/.test(form.pincode.trim()) && (
+                <div style={{ fontSize: 11.5, color: "#6B7280", marginTop: 4 }}>
+                  Detecting city &amp; state…
+                </div>
+              )}
             </div>
           </div>
 
@@ -407,18 +461,65 @@ export default function SavedAddressesSection({
             </div>
           </div>
 
-          <div>
-            <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Street Address *</label>
-            <input
-              type="text"
-              required
-              maxLength={200}
-              value={form.addressLine1}
-              onChange={(e) => setForm((p) => ({ ...p, addressLine1: e.target.value }))}
-              placeholder="House No., Building, Street, Area"
-              style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13.5, boxSizing: "border-box" }}
-            />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+            <div>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                House / Flat No., Building Name *
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={200}
+                value={form.addressLine1}
+                onChange={(e) => setForm((p) => ({ ...p, addressLine1: e.target.value }))}
+                placeholder="e.g. B-204, Shanti Niketan Residency"
+                style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13.5, boxSizing: "border-box" }}
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                Street, Area, Landmark
+              </label>
+              <input
+                type="text"
+                maxLength={200}
+                value={form.addressLine2}
+                onChange={(e) => setForm((p) => ({ ...p, addressLine2: e.target.value }))}
+                placeholder="e.g. Maninagar Cross Road, Near Railway Station"
+                style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13.5, boxSizing: "border-box" }}
+              />
+            </div>
           </div>
+
+          <GoogleMapsAddressPicker
+            apiKey={mapsApiKey}
+            addressQuery={[form.addressLine1, form.addressLine2, form.city, form.state, form.pincode]
+              .filter(Boolean)
+              .join(", ")}
+            initialLat={form.latitude}
+            initialLng={form.longitude}
+            confirmed={locationConfirmed}
+            onAddressResolved={(resolved: ResolvedMapAddress) => {
+              setLocationConfirmed(false)
+              setForm((prev) => ({
+                ...prev,
+                addressLine2: resolved.addressLine || prev.addressLine2,
+                city: resolved.city || prev.city,
+                state: resolved.state || prev.state,
+                pincode: resolved.postalCode || prev.pincode,
+                latitude: resolved.lat,
+                longitude: resolved.lng,
+              }))
+            }}
+            onConfirmLocation={(coords) => {
+              setForm((prev) => ({
+                ...prev,
+                latitude: coords.lat,
+                longitude: coords.lng,
+              }))
+              setLocationConfirmed(true)
+            }}
+          />
 
           <div style={{ display: "flex", gap: 10 }}>
             <button
