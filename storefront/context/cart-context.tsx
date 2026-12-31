@@ -13,6 +13,7 @@ import {
   getTotalProductQuantity,
   matchesSameProduct,
 } from "@/lib/order-limits"
+import { calculateOrderLineGst } from "@/lib/pricing"
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export interface CartSelectedColor {
@@ -73,6 +74,9 @@ interface CartContextValue {
   syncing: boolean
   totalItems: number
   subtotal: number
+  taxableSubtotal: number
+  gstAmount: number
+  totalWithGst: number
   priceChanges: CartPriceChange[]
   stockAdjustments: CartStockAdjustment[]
   hasUnavailableItems: boolean
@@ -758,9 +762,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     (i) => i.inStock === false || Boolean(i.unavailableReason)
   )
   const totalItems = items.reduce((sum, i) => sum + i.quantity, 0)
-  const subtotal = items
-    .filter((i) => i.inStock !== false && !i.unavailableReason)
-    .reduce((sum, i) => sum + i.price * i.quantity, 0)
+  let rawTaxable = 0
+  let rawGst = 0
+  let rawWithGst = 0
+  for (const item of items) {
+    if (item.inStock === false || item.unavailableReason) continue
+    const calc = calculateOrderLineGst({
+      unitSellingPrice: item.price,
+      quantity: item.quantity,
+      gstRate: item.gstRate ?? 0,
+    })
+    rawTaxable += calc.taxableAmount
+    rawGst += calc.gstAmount
+    rawWithGst += calc.finalProductAmount
+  }
+  const taxableSubtotal = Math.round(rawTaxable * 100) / 100
+  const gstAmount = Math.round(rawGst * 100) / 100
+  const totalWithGst = Math.round(rawWithGst * 100) / 100
+  const subtotal = taxableSubtotal
 
   return (
     <CartContext.Provider
@@ -770,6 +789,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         syncing,
         totalItems,
         subtotal,
+        taxableSubtotal,
+        gstAmount,
+        totalWithGst,
         priceChanges,
         stockAdjustments,
         hasUnavailableItems,

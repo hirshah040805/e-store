@@ -45,7 +45,11 @@ export default function WishlistClient({ products }: { products: Product[] }) {
     if (!wishlist.length) return []
     const set = new Set(wishlist)
     return products.filter(
-      (p) => set.has(p.handle) || set.has(p.id) || (p.slug && set.has(p.slug))
+      (p) =>
+        (p.productId && set.has(p.productId)) ||
+        set.has(p.handle) ||
+        set.has(p.id) ||
+        (p.slug && set.has(p.slug))
     )
   }, [products, wishlist])
 

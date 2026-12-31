@@ -17,9 +17,11 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useCart } from "@/context/cart-context"
+import { useWishlist } from "@/context/wishlist-context"
 import type { Product, ProductReviewItem } from "@/lib/sheets"
 import { formatPrice } from "@/lib/format"
-import { getEffectivePricing } from "@/lib/pricing"
+import { calculateOrderLineGst, getEffectivePricing } from "@/lib/pricing"
+import { getFreeShippingProgress } from "@/lib/shipping"
 import { slugifyCategory } from "@/lib/categories"
 import BackButton from "@/components/BackButton"
 import ReturnPolicy from "@/components/ReturnPolicy"
@@ -70,6 +72,7 @@ export default function ProductDetailClient({
   const router = useRouter()
   const { data: session, status: sessionStatus } = useSession()
   const { items: cartItems, addItem, updateQuantity, removeItem } = useCart()
+  const { isInWishlist, toggleWishlist } = useWishlist()
 
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
@@ -526,6 +529,7 @@ export default function ProductDetailClient({
         price: effectivePrice,
         regularPrice: activeRegularPrice,
         discountPrice: hasDiscount ? activeDiscountPrice : null,
+        gstRate: selectedPack?.gstRate ?? product.gstRate ?? 0,
         stock: selectedPack?.stock != null ? selectedPack.stock : selectedColor?.stock != null ? selectedColor.stock : product.stock,
         inStock: product.inStock,
         imageUrl: product.imageUrl || mediaItems[0]?.url || "",
@@ -1798,11 +1802,35 @@ export default function ProductDetailClient({
 
               <div>
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#747474" }}>
-                  Subtotal
+                  Subtotal (Incl. GST)
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 900, color: "#d40027" }}>
-                  {totalSubtotal > 0 ? formatPrice(totalSubtotal) : "Contact for price"}
-                </div>
+                {(() => {
+                  const activeGstRate = selectedPack?.gstRate ?? product.gstRate ?? 0
+                  const lineGst = calculateOrderLineGst({
+                    unitSellingPrice: effectivePrice,
+                    quantity: displayQuantity,
+                    gstRate: activeGstRate,
+                  })
+                  const freeProgress = getFreeShippingProgress(lineGst.finalProductAmount)
+                  return (
+                    <>
+                      <div style={{ fontSize: 20, fontWeight: 900, color: "#d40027" }}>
+                        {totalSubtotal > 0 ? formatPrice(lineGst.finalProductAmount) : "Contact for price"}
+                      </div>
+                      {totalSubtotal > 0 && (
+                        <div style={{ fontSize: 11.5, color: "#4B5563", fontWeight: 600, marginTop: 2 }}>
+                          {formatPrice(lineGst.taxableAmount)} + {activeGstRate}% GST ({formatPrice(lineGst.gstAmount)})
+                          {" · "}
+                          <span style={{ color: freeProgress.isFreeShipping ? "#15803D" : "#ac081b", fontWeight: 700 }}>
+                            {freeProgress.isFreeShipping
+                              ? "FREE delivery unlocked!"
+                              : `Add ${formatPrice(freeProgress.remainingAmount)} more for FREE delivery`}
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  )
+                })()}
               </div>
             </div>
 
@@ -1915,6 +1943,51 @@ export default function ProductDetailClient({
               >
                 {placingOrder ? "Redirecting…" : "Place Order"}
               </button>
+
+              {(() => {
+                const wishlisted = isInWishlist([product.productId, product.id, product.handle, product.slug])
+                return (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toggleWishlist(product.productId || product.handle || product.id, [
+                        product.handle,
+                        product.id,
+                        product.slug,
+                      ])
+                    }
+                    aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+                    title={wishlisted ? "Saved in Wishlist (click to remove)" : "Save to Wishlist"}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 8,
+                      border: wishlisted ? "1.5px solid #d40027" : "1px solid #E5E5E5",
+                      background: wishlisted ? "#FFF5F6" : "#FFFFFF",
+                      color: wishlisted ? "#d40027" : "#303638",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <svg
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill={wishlisted ? "#d40027" : "none"}
+                      stroke={wishlisted ? "#d40027" : "currentColor"}
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                    </svg>
+                  </button>
+                )
+              })()}
             </div>
             {quantityError && (
               <div

@@ -19,6 +19,29 @@ export function isEligibleForFreeShipping(deliveryEligibilityAmount: number): bo
   return rounded >= FREE_SHIPPING_THRESHOLD
 }
 
+export function getFreeShippingProgress(deliveryEligibilityAmount: number): {
+  threshold: number
+  eligibleAmount: number
+  remainingAmount: number
+  isFreeShipping: boolean
+  progressPercent: number
+} {
+  const safeAmount =
+    typeof deliveryEligibilityAmount === "number" && Number.isFinite(deliveryEligibilityAmount)
+      ? Math.max(0, Math.round(deliveryEligibilityAmount * 100) / 100)
+      : 0
+  const remainingAmount = Math.max(0, Math.round((FREE_SHIPPING_THRESHOLD - safeAmount) * 100) / 100)
+  const isFreeShipping = safeAmount >= FREE_SHIPPING_THRESHOLD
+  const progressPercent = Math.min(100, Math.max(0, Math.round((safeAmount / FREE_SHIPPING_THRESHOLD) * 100)))
+  return {
+    threshold: FREE_SHIPPING_THRESHOLD,
+    eligibleAmount: safeAmount,
+    remainingAmount,
+    isFreeShipping,
+    progressPercent,
+  }
+}
+
 /**
  * Temporary payment-testing override: waive shipping when cart/order contains only "Pulse".
  */

@@ -2,6 +2,8 @@
 
 import Link from "next/link"
 import { useState } from "react"
+import { formatPrice } from "@/lib/format"
+import { getFreeShippingProgress } from "@/lib/shipping"
 
 function TruckIcon({ size = 18 }: { size?: number }) {
   return (
@@ -27,10 +29,12 @@ function TruckIcon({ size = 18 }: { size?: number }) {
 
 interface FreeShippingBannerProps {
   variant: "floating" | "cart" | "checkout"
+  eligibleAmount?: number
 }
 
-export default function FreeShippingBanner({ variant }: FreeShippingBannerProps) {
+export default function FreeShippingBanner({ variant, eligibleAmount }: FreeShippingBannerProps) {
   const [dismissed, setDismissed] = useState(false)
+  const progress = getFreeShippingProgress(eligibleAmount ?? 0)
 
   if (variant === "floating") {
     if (dismissed) return null
@@ -98,101 +102,158 @@ export default function FreeShippingBanner({ variant }: FreeShippingBannerProps)
   }
 
   if (variant === "cart") {
+    const unlocked = progress.isFreeShipping
     return (
       <div
         role="note"
-        aria-label="Free shipping promotion"
+        aria-label="Free shipping progress"
         style={{
           marginBottom: 28,
           padding: "16px 22px",
           borderRadius: 12,
-          background: "#fff4f5",
-          border: "2px solid #d40027",
-          boxShadow: "0 4px 14px rgba(212, 0, 39, 0.12)",
+          background: unlocked ? "#f0fdf4" : "#fff4f5",
+          border: `2px solid ${unlocked ? "#16a34a" : "#d40027"}`,
+          boxShadow: unlocked ? "0 4px 14px rgba(22, 163, 74, 0.12)" : "0 4px 14px rgba(212, 0, 39, 0.12)",
           display: "flex",
-          alignItems: "center",
-          gap: 14,
-          flexWrap: "wrap",
+          flexDirection: "column",
+          gap: 12,
         }}
       >
-        <div
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 10,
-            background: "#d40027",
-            color: "#FFFFFF",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-          }}
-        >
-          <TruckIcon size={20} />
-        </div>
-        <div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
           <div
             style={{
-              fontFamily: "var(--font-sora), sans-serif",
-              fontSize: "clamp(16px, 2.2vw, 20px)",
-              fontWeight: 800,
-              color: "#ac081b",
-              lineHeight: 1.3,
-              letterSpacing: "0.01em",
+              width: 40,
+              height: 40,
+              borderRadius: 10,
+              background: unlocked ? "#16a34a" : "#d40027",
+              color: "#FFFFFF",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
             }}
           >
-            GET FREE SHIPPING ON PURCHASES OF ₹899 &amp; ABOVE!
+            <TruckIcon size={20} />
           </div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: "#303638", marginTop: 2 }}>
-            Standard delivery charges apply on orders below ₹899.
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div
+              style={{
+                fontFamily: "var(--font-sora), sans-serif",
+                fontSize: "clamp(15px, 2vw, 18px)",
+                fontWeight: 800,
+                color: unlocked ? "#15803d" : "#ac081b",
+                lineHeight: 1.3,
+              }}
+            >
+              {unlocked ? (
+                "Congratulations! You've unlocked FREE delivery!"
+              ) : (
+                <>
+                  Add <span style={{ textDecoration: "underline" }}>{formatPrice(progress.remainingAmount)}</span> more (including GST) to unlock <span>FREE delivery!</span>
+                </>
+              )}
+            </div>
+            <div style={{ fontSize: 12.5, fontWeight: 600, color: "#303638", marginTop: 2 }}>
+              {unlocked
+                ? `Eligible order value (${formatPrice(progress.eligibleAmount)}) qualifies for FREE delivery (₹${progress.threshold}+).`
+                : `Progress: ${formatPrice(progress.eligibleAmount)} of ${formatPrice(progress.threshold)} (incl. GST, before discounts)`}
+            </div>
           </div>
+        </div>
+        <div
+          aria-hidden="true"
+          style={{
+            width: "100%",
+            height: 8,
+            borderRadius: 999,
+            background: unlocked ? "#bbf7d0" : "#fecdd3",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              width: `${progress.progressPercent}%`,
+              height: "100%",
+              background: unlocked ? "#16a34a" : "#d40027",
+              borderRadius: 999,
+              transition: "width 0.25s ease",
+            }}
+          />
         </div>
       </div>
     )
   }
 
+  const unlocked = progress.isFreeShipping
   return (
     <div
       role="note"
-      aria-label="Free shipping promotion"
+      aria-label="Free shipping progress"
       style={{
         marginBottom: 18,
         padding: "12px 14px",
         borderRadius: 10,
-        background: "#fff4f5",
-        border: "1.5px solid #d40027",
+        background: unlocked ? "#f0fdf4" : "#fff4f5",
+        border: `1.5px solid ${unlocked ? "#16a34a" : "#d40027"}`,
         display: "flex",
-        alignItems: "center",
-        gap: 10,
+        flexDirection: "column",
+        gap: 8,
       }}
     >
-      <span
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 8,
+            background: unlocked ? "#16a34a" : "#d40027",
+            color: "#FFFFFF",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          <TruckIcon size={16} />
+        </span>
+        <span
+          style={{
+            fontFamily: "var(--font-sora), sans-serif",
+            fontSize: "clamp(13px, 1.3vw, 14.5px)",
+            fontWeight: 800,
+            color: unlocked ? "#15803d" : "#ac081b",
+            lineHeight: 1.35,
+          }}
+        >
+          {unlocked ? (
+            "Congratulations! You've unlocked FREE delivery!"
+          ) : (
+            <>
+              Add <span style={{ textDecoration: "underline" }}>{formatPrice(progress.remainingAmount)}</span> more (including GST) to unlock FREE delivery!
+            </>
+          )}
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
         style={{
-          width: 30,
-          height: 30,
-          borderRadius: 8,
-          background: "#d40027",
-          color: "#FFFFFF",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
+          width: "100%",
+          height: 6,
+          borderRadius: 999,
+          background: unlocked ? "#bbf7d0" : "#fecdd3",
+          overflow: "hidden",
         }}
       >
-        <TruckIcon size={16} />
-      </span>
-      <span
-        style={{
-          fontFamily: "var(--font-sora), sans-serif",
-          fontSize: "clamp(14.5px, 1.4vw, 16px)",
-          fontWeight: 800,
-          color: "#ac081b",
-          lineHeight: 1.3,
-          letterSpacing: "0.01em",
-        }}
-      >
-        GET FREE SHIPPING ON PURCHASES OF ₹899 &amp; ABOVE!
-      </span>
+        <div
+          style={{
+            width: `${progress.progressPercent}%`,
+            height: "100%",
+            background: unlocked ? "#16a34a" : "#d40027",
+            borderRadius: 999,
+            transition: "width 0.25s ease",
+          }}
+        />
+      </div>
     </div>
   )
 }

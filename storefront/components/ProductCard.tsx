@@ -41,7 +41,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const [limitError, setLimitError] = useState("")
   const [isHovered, setIsHovered] = useState(false)
 
-  const isLiked = isInWishlist(product.handle || product.id)
+  const isLiked = isInWishlist([product.productId, product.id, product.handle, product.slug])
   const href = product.handle ? `/products/${product.handle}` : "/products"
 
   const isValidUrl = (url: string) => {
@@ -166,6 +166,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         price: sellingPrice,
         regularPrice,
         discountPrice: hasDiscount ? parsedDiscount : null,
+        gstRate: singlePack?.gstRate ?? product.gstRate ?? 0,
         stock:
           singlePack?.stock != null
             ? singlePack.stock
@@ -216,7 +217,11 @@ export default function ProductCard({ product }: ProductCardProps) {
   const handleToggleWishlist = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    toggleWishlist(product.handle || product.id)
+    toggleWishlist(product.productId || product.handle || product.id, [
+      product.handle,
+      product.id,
+      product.slug,
+    ])
   }
 
   const STAGE_COLORS = ["#f3effa", "#fff3ed", "#edfaff", "#f2f2f2", "#f1f5fa", "#f6f4ef"]

@@ -45,6 +45,9 @@ export default function CartClient() {
     loading,
     syncing,
     subtotal,
+    taxableSubtotal,
+    gstAmount,
+    totalWithGst,
     priceChanges,
     stockAdjustments,
     hasUnavailableItems,
@@ -54,8 +57,16 @@ export default function CartClient() {
     removeItem,
     updateQuantity,
   } = useCart()
-  const { isInWishlist, toggleWishlist } = useWishlist()
+  const { isInWishlist, addToWishlist } = useWishlist()
   const [pendingRemoval, setPendingRemoval] = useState<{ item: CartItem; packKey: string } | null>(null)
+  const [movingToWishlist, setMovingToWishlist] = useState(false)
+  const [wishlistNotice, setWishlistNotice] = useState<{ type: "success" | "error"; text: string } | null>(null)
+
+  useEffect(() => {
+    if (!wishlistNotice) return
+    const timer = setTimeout(() => setWishlistNotice(null), 5000)
+    return () => clearTimeout(timer)
+  }, [wishlistNotice])
 
   // Delhivery Shipping Calculation State
   const [qtyError, setQtyError] = useState("")
@@ -196,7 +207,25 @@ export default function CartClient() {
           )}
         </div>
 
-        <FreeShippingBanner variant="cart" />
+        <FreeShippingBanner variant="cart" eligibleAmount={totalWithGst} />
+
+        {wishlistNotice && (
+          <div
+            role={wishlistNotice.type === "error" ? "alert" : "status"}
+            style={{
+              marginBottom: 20,
+              padding: "12px 16px",
+              borderRadius: 10,
+              background: wishlistNotice.type === "success" ? "#F0FDF4" : "#FEF2F2",
+              border: `1px solid ${wishlistNotice.type === "success" ? "#BBF7D0" : "#FCA5A5"}`,
+              color: wishlistNotice.type === "success" ? "#15803D" : "#DC2626",
+              fontSize: 13.5,
+              fontWeight: 700,
+            }}
+          >
+            {wishlistNotice.text}
+          </div>
+        )}
 
         {/* Price Change Notification Banner */}
         {priceChanges.length > 0 && !priceChangeConfirmed && (
@@ -493,13 +522,23 @@ export default function CartClient() {
 
             {/* ── Summary ── */}
             <div className="cart-summary" style={{ background: "var(--cBg)", border: "1px solid var(--bd)", borderRadius: "var(--rL)", padding: 32, position: "sticky", top: 100 }}>
-              <div style={{ fontFamily: "var(--font-sora)", fontSize: 14, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 24, color: "var(--text2)" }}>
+              <div style={{ fontFamily: "var(--font-sora)", fontSize: 14, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 16, color: "var(--text2)" }}>
                 Order Summary
               </div>
 
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12, fontSize: 15 }}>
-                <span style={{ color: "var(--text2)" }}>Subtotal</span>
-                <span style={{ fontWeight: 700 }}>{formatPrice(subtotal)}</span>
+              <FreeShippingBanner variant="checkout" eligibleAmount={totalWithGst} />
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 14 }}>
+                <span style={{ color: "var(--text2)" }}>Product Subtotal (Excl. GST)</span>
+                <span style={{ fontWeight: 600 }}>{formatPrice(taxableSubtotal)}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 14 }}>
+                <span style={{ color: "var(--text2)" }}>GST</span>
+                <span style={{ fontWeight: 600 }}>{formatPrice(gstAmount)}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 14, fontSize: 15 }}>
+                <span style={{ color: "var(--text)", fontWeight: 700 }}>Total (Incl. GST)</span>
+                <span style={{ fontWeight: 800 }}>{formatPrice(totalWithGst)}</span>
               </div>
 
               {/* Delivery PIN Code Input */}
@@ -577,7 +616,7 @@ export default function CartClient() {
                   )}
                 </div>
                 <span style={{ fontFamily: "var(--font-sora)", fontWeight: 800, fontSize: 22, color: "var(--acc)" }}>
-                  {formatPrice(subtotal > 0 ? subtotal + (shippingCharge ?? 0) : 0)}
+                  {formatPrice(totalWithGst > 0 ? totalWithGst + (shippingCharge ?? 0) : 0)}
                 </span>
               </div>
 
@@ -662,14 +701,33 @@ export default function CartClient() {
               <div style={{ display: "grid", gap: 10 }}>
                 <button
                   type="button"
-                  onClick={() => {
+                  disabled={movingToWishlist}
+                  onClick={async () => {
                     const { item, packKey } = pendingRemoval
                     const targetId = item.productId || item.id
-                    if (!isInWishlist(targetId) && !isInWishlist(item.id)) {
-                      toggleWishlist(targetId)
+                    setMovingToWishlist(true)
+                    setWishlistNotice(null)
+                    try {
+                      const alreadySaved = isInWishlist([targetId, item.id])
+                      const ok = alreadySaved ? true : await addToWishlist(targetId, [item.id])
+                      if (!ok) {
+                        setWishlistNotice({
+                          type: "error",
+                          text: "Could not move item to wishlist. It remains in your cart.",
+                        })
+                        return
+                      }
+                      removeItem(targetId, item.selectedColor?.name ?? null, packKey)
+                      setPendingRemoval(null)
+                      setWishlistNotice({
+                        type: "success",
+                        text: alreadySaved
+                          ? `${item.name} is already in your wishlist and was removed from your cart.`
+                          : `${item.name} moved to your wishlist.`,
+                      })
+                    } finally {
+                      setMovingToWishlist(false)
                     }
-                    removeItem(targetId, item.selectedColor?.name ?? null, packKey)
-                    setPendingRemoval(null)
                   }}
                   style={{
                     width: "100%",
@@ -680,10 +738,11 @@ export default function CartClient() {
                     color: "#FFFFFF",
                     fontSize: 14.5,
                     fontWeight: 800,
-                    cursor: "pointer",
+                    cursor: movingToWishlist ? "not-allowed" : "pointer",
+                    opacity: movingToWishlist ? 0.7 : 1,
                   }}
                 >
-                  Move to Wishlist
+                  {movingToWishlist ? "Moving to Wishlist…" : "Move to Wishlist"}
                 </button>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                   <button

@@ -2087,7 +2087,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                 Order Summary
               </div>
 
-              <FreeShippingBanner variant="checkout" />
+              <FreeShippingBanner variant="checkout" eligibleAmount={subtotal} />
 
               {items.map((item) => (
                 <div key={`${item.productId || item.id}::${item.selectedColor?.name || ""}::${item.selectedPack?.id || ""}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12, fontSize: 14 }}>
