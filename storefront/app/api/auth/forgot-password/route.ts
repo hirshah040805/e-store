@@ -14,15 +14,25 @@ function isLocalUrl(url: string): boolean {
   return lower.includes("localhost") || lower.includes("127.0.0.1")
 }
 
-function normalizeUrl(url: string): string {
-  return url.trim().replace(/\/+$/, "")
+function parseValidBaseUrl(raw?: string | null): string | null {
+  if (!raw) return null
+  const clean = raw.trim().replace(/\/+$/, "")
+  if (!/^https?:\/\//i.test(clean)) return null
+  try {
+    const u = new URL(clean)
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null
+    if (!u.hostname || u.hostname.includes("http")) return null
+    return u.origin
+  } catch {
+    return null
+  }
 }
 
 /**
  * Resolves the base application URL for password reset links and external redirects.
  * - Local Development: http://localhost:3000 (or configured local env URL)
  * - Preview / UAT: https://uat.claspo.store (or incoming non-localhost request host)
- * - Production: https://www.claspo.store (never allows localhost or preview URLs)
+ * - Production: https://www.claspo.store (never allows localhost, preview, or malformed URLs)
  */
 export function getAppBaseUrl(request?: Request): string {
   const vercelEnv = process.env.VERCEL_ENV // "production" | "preview" | "development" | undefined
@@ -35,8 +45,8 @@ export function getAppBaseUrl(request?: Request): string {
     process.env.NEXTAUTH_URL,
     process.env.NEXT_PUBLIC_STORE_URL,
   ]
-    .map((u) => (u ? normalizeUrl(u) : ""))
-    .filter(Boolean)
+    .map((u) => parseValidBaseUrl(u))
+    .filter((u): u is string => Boolean(u))
 
   for (const envUrl of candidateEnvUrls) {
     if (isProdRuntime && isLocalUrl(envUrl)) continue
@@ -46,11 +56,10 @@ export function getAppBaseUrl(request?: Request): string {
   }
 
   if (request) {
-    const origin = request.headers.get("origin")
+    const origin = parseValidBaseUrl(request.headers.get("origin"))
     if (origin) {
-      const cleanOrigin = normalizeUrl(origin)
-      if (!isProdRuntime || (!isLocalUrl(cleanOrigin) && cleanOrigin.startsWith("https://"))) {
-        return cleanOrigin
+      if (!isProdRuntime || (!isLocalUrl(origin) && origin.startsWith("https://"))) {
+        return origin
       }
     }
 
@@ -61,7 +70,8 @@ export function getAppBaseUrl(request?: Request): string {
         const proto = isLocalUrl(cleanHost)
           ? "http"
           : request.headers.get("x-forwarded-proto")?.split(",")[0].trim() || "https"
-        return normalizeUrl(`${proto}://${cleanHost}`)
+        const parsedHostUrl = parseValidBaseUrl(`${proto}://${cleanHost}`)
+        if (parsedHostUrl) return parsedHostUrl
       }
     }
   }
@@ -70,9 +80,7 @@ export function getAppBaseUrl(request?: Request): string {
     return "https://www.claspo.store"
   }
   if (vercelEnv === "preview") {
-    return process.env.VERCEL_URL
-      ? normalizeUrl(`https://${process.env.VERCEL_URL}`)
-      : "https://uat.claspo.store"
+    return parseValidBaseUrl(process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null) || "https://uat.claspo.store"
   }
   if (process.env.NODE_ENV === "production") {
     return "https://www.claspo.store"
