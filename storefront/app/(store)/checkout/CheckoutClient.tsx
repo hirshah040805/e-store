@@ -528,11 +528,13 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
         setSavedDeliveryAddresses(deliveryList)
 
         const preferredBilling = billingList.find((a) => a.isDefault) || billingList[0]
+        const preferredDelivery = deliveryList.find((a) => a.isDefault) || deliveryList[0]
+
         if (preferredBilling) {
+          const matchedType = ADDRESS_TYPES.find((t) => t.toLowerCase() === preferredBilling.label.toLowerCase()) || null
+          if (matchedType) setSelectedBillingType(matchedType)
           setForm((prev) => {
-            if (prev.address1.trim() || prev.postalCode.trim()) return prev
-            const matchedType = ADDRESS_TYPES.find((t) => t.toLowerCase() === preferredBilling.label.toLowerCase()) || null
-            if (matchedType) setSelectedBillingType(matchedType)
+            if (prev.address1.trim()) return prev
             return {
               ...prev,
               address1: preferredBilling.addressLine1,
@@ -542,6 +544,34 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
               postalCode: preferredBilling.pincode,
             }
           })
+        }
+
+        if (preferredDelivery) {
+          const matchedDeliveryType = ADDRESS_TYPES.find((t) => t.toLowerCase() === preferredDelivery.label.toLowerCase()) || null
+          if (matchedDeliveryType) setSelectedDeliveryType(matchedDeliveryType)
+          setShippingForm((prev) => {
+            if (prev.shippingAddress1.trim()) return prev
+            return {
+              shippingAddress1: preferredDelivery.addressLine1,
+              shippingAddress2: preferredDelivery.addressLine2 || "",
+              shippingCity: preferredDelivery.city,
+              shippingProvince: preferredDelivery.state,
+              shippingPostalCode: preferredDelivery.pincode,
+            }
+          })
+          if (typeof preferredDelivery.latitude === "number" && typeof preferredDelivery.longitude === "number") {
+            setDeliveryCoords({ lat: preferredDelivery.latitude, lng: preferredDelivery.longitude })
+            setLocationConfirmed(true)
+          }
+          if (!preferredBilling) {
+            setSameAsBilling(false)
+          } else if (preferredBilling.id !== preferredDelivery.id) {
+            const billingSig = `${preferredBilling.addressLine1}|${preferredBilling.pincode}`.toLowerCase()
+            const deliverySig = `${preferredDelivery.addressLine1}|${preferredDelivery.pincode}`.toLowerCase()
+            if (billingSig !== deliverySig) {
+              setSameAsBilling(false)
+            }
+          }
         }
       })
       .catch(() => {})
@@ -1780,6 +1810,11 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                           key={`billing-slot-${type}`}
                           type="button"
                           onClick={() => {
+                            if (isSelected) {
+                              setSelectedBillingType(null)
+                              setAddressFeedback((prev) => (prev?.scope === "billing" ? null : prev))
+                              return
+                            }
                             if (saved) {
                               applySavedAddress(saved, true)
                             } else {
@@ -1934,7 +1969,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                 )}
               </div>
 
-              {status === "authenticated" && !sameAsBilling && (
+              {status === "authenticated" && (
                 <div style={{ marginBottom: 16 }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 8 }}>
                     {ADDRESS_TYPES.map((type) => {
@@ -1945,6 +1980,14 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                           key={`delivery-slot-${type}`}
                           type="button"
                           onClick={() => {
+                            if (isSelected) {
+                              setSelectedDeliveryType(null)
+                              setAddressFeedback((prev) => (prev?.scope === "delivery" ? null : prev))
+                              return
+                            }
+                            if (sameAsBilling) {
+                              setSameAsBilling(false)
+                            }
                             if (saved) {
                               applySavedAddress(saved, false)
                             } else {
