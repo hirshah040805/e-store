@@ -21,7 +21,7 @@ export default function WishlistClient({ products }: { products: Product[] }) {
   const router = useRouter()
   const { status } = useSession()
   const { wishlist, loading: wishlistLoading, removeFromWishlist } = useWishlist()
-  const { addItem } = useCart()
+  const { items, addItem, updateQuantity } = useCart()
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
 
   useEffect(() => {
@@ -201,6 +201,39 @@ export default function WishlistClient({ products }: { products: Product[] }) {
               const hasDiscount = cardPricing.hasDiscount
               const displayPrice = cardPricing.sellingPrice
               const outOfStock = isProductOutOfStock(product)
+              const singlePack = cardPricing.availablePacks.length === 1 ? cardPricing.availablePacks[0] : null
+              const availableColors = Array.isArray(product.colors)
+                ? product.colors.filter((c) => c.available !== false && (c.stock == null || c.stock > 0))
+                : []
+              const isMultiVariant = availableColors.length > 1 || cardPricing.availablePacks.length > 1
+              const autoColor = availableColors.length === 1 ? availableColors[0] : null
+              const singlePackKey = singlePack ? `${singlePack.id}_${singlePack.quantity}`.toLowerCase() : ""
+              const autoColorKey = (autoColor?.name || "").trim().toLowerCase()
+              const cartItem = !isMultiVariant
+                ? items.find((i) => {
+                    const pidMatch =
+                      i.productId && (product.productId || product.id)
+                        ? i.productId === (product.productId || product.id)
+                        : i.id === handle
+                    if (!pidMatch) return false
+                    if ((i.selectedColor?.name || "").trim().toLowerCase() !== autoColorKey) return false
+                    const itemPackKey = i.selectedPack ? `${i.selectedPack.id}_${i.selectedPack.quantity}`.toLowerCase() : ""
+                    return itemPackKey === singlePackKey
+                  })
+                : undefined
+
+              const handleWishlistQtyChange = (nextQty: number) => {
+                if (!cartItem) return
+                const res = updateQuantity(
+                  cartItem.id,
+                  nextQty,
+                  autoColor?.name ?? null,
+                  singlePack ? singlePackKey : ""
+                )
+                if (!res.ok) {
+                  setFeedbackMsg({ type: "error", text: res.error || "Unable to update quantity." })
+                }
+              }
 
               return (
                 <div
@@ -266,24 +299,84 @@ export default function WishlistClient({ products }: { products: Product[] }) {
                       )}
                     </div>
 
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, marginTop: 6 }}>
-                      <button
-                        type="button"
-                        onClick={() => handleMoveToCart(product)}
-                        disabled={outOfStock}
-                        style={{
-                          padding: "10px 14px",
-                          borderRadius: 6,
-                          border: "none",
-                          background: outOfStock ? "#F5F5F5" : "#d40027",
-                          color: outOfStock ? "#747474" : "#FFFFFF",
-                          fontSize: 13,
-                          fontWeight: 700,
-                          cursor: outOfStock ? "not-allowed" : "pointer",
-                        }}
-                      >
-                        {outOfStock ? "Out of Stock" : "Add to Cart"}
-                      </button>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, marginTop: 6, alignItems: "center" }}>
+                      {cartItem && cartItem.quantity > 0 ? (
+                        <div
+                          style={{
+                            height: 38,
+                            borderRadius: 9999,
+                            background: "#e11024",
+                            color: "#FFFFFF",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            padding: "0 6px",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleWishlistQtyChange(cartItem.quantity - 1)}
+                            aria-label="Decrease quantity"
+                            style={{
+                              width: 32,
+                              height: "100%",
+                              border: "none",
+                              background: "transparent",
+                              color: "#FFFFFF",
+                              fontSize: 16,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            −
+                          </button>
+                          <span style={{ minWidth: 24, textAlign: "center", fontSize: 13.5, fontWeight: 800 }}>
+                            {cartItem.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleWishlistQtyChange(cartItem.quantity + 1)}
+                            aria-label="Increase quantity"
+                            style={{
+                              width: 32,
+                              height: "100%",
+                              border: "none",
+                              background: "transparent",
+                              color: "#FFFFFF",
+                              fontSize: 16,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            +
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleMoveToCart(product)}
+                          disabled={outOfStock}
+                          style={{
+                            height: 38,
+                            padding: "0 14px",
+                            borderRadius: 9999,
+                            border: "none",
+                            background: outOfStock ? "#F5F5F5" : "#d40027",
+                            color: outOfStock ? "#747474" : "#FFFFFF",
+                            fontSize: 13,
+                            fontWeight: 700,
+                            cursor: outOfStock ? "not-allowed" : "pointer",
+                          }}
+                        >
+                          {outOfStock ? "Out of Stock" : isMultiVariant ? "Select Option" : "Add to Cart"}
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -294,7 +387,8 @@ export default function WishlistClient({ products }: { products: Product[] }) {
                         aria-label={`Remove ${product.name} from wishlist`}
                         title="Remove from Wishlist"
                         style={{
-                          padding: "10px 12px",
+                          height: 38,
+                          padding: "0 12px",
                           borderRadius: 6,
                           border: "1px solid #E5E5E5",
                           background: "#FFFFFF",
