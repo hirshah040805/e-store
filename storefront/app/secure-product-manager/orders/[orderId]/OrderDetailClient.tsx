@@ -20,12 +20,14 @@ interface OrderDetailClientProps {
   initialOrder: Order
   products: Product[]
   initialHistory?: OrderStatusHistoryItem[]
+  isMainAdmin?: boolean
 }
 
 export default function OrderDetailClient({
   initialOrder,
   products,
   initialHistory = [],
+  isMainAdmin = false,
 }: OrderDetailClientProps) {
   const [order, setOrder] = useState<Order>(initialOrder)
   const [history, setHistory] = useState<OrderStatusHistoryItem[]>(initialHistory)
@@ -386,6 +388,38 @@ export default function OrderDetailClient({
               </button>
             )}
 
+            {isMainAdmin &&
+              !["Collected by Customer", "Collected", "Delivered", "Rejected", "Cancelled"].includes(
+                order.orderStatus || "Pending"
+              ) &&
+              order.paymentStatus !== "Failed" && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setActionRemarks("")
+                    setActionModal({
+                      targetStatus: "Collected by Customer",
+                      title: "Mark as Collected by Customer",
+                      defaultRemarks: "Marked as Collected by Customer directly by Main Admin",
+                    })
+                  }}
+                  style={{
+                    padding: "10px 16px",
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                    borderRadius: 8,
+                    border: "1px solid #047857",
+                    background: "#ECFDF5",
+                    color: "#065F46",
+                    cursor: busy ? "not-allowed" : "pointer",
+                    opacity: busy ? 0.6 : 1,
+                  }}
+                >
+                  Mark as Collected by Customer
+                </button>
+              )}
+
             {/* Direct Status Selector Dropdown */}
             <div>
               <select
@@ -417,7 +451,11 @@ export default function OrderDetailClient({
                 <option value="Packing">Move to: Packing</option>
                 <option value="Ready to Ship">Move to: Ready to Ship</option>
                 <option value="Shipping">Move to: Shipping</option>
-                <option value="Collected by Customer">Move to: Collected by Customer</option>
+                {(isMainAdmin ||
+                  order.orderStatus === "Shipping" ||
+                  order.orderStatus === "Shipped") && (
+                  <option value="Collected by Customer">Move to: Collected by Customer</option>
+                )}
                 <option value="Rejected">Move to: Rejected</option>
               </select>
             </div>

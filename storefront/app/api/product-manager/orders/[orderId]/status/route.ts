@@ -9,6 +9,7 @@ import { NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { requirePMSession } from "@/lib/pm-auth"
+import { hasPMRole } from "@/lib/pm-roles"
 import {
   getAllOrders,
   getWalletTransactions,
@@ -33,7 +34,16 @@ const transitionSchema = z.object({
   remarks: z.string().trim().max(500).optional(),
   rejectionReason: z.string().trim().max(500).optional(),
   refundPayment: z.boolean().default(false),
+  directCollect: z.boolean().optional().default(false),
 })
+
+const TERMINAL_ORDER_STATUSES = new Set([
+  "Collected by Customer",
+  "Collected",
+  "Delivered",
+  "Rejected",
+  "Cancelled",
+])
 
 export async function POST(
   request: Request,
@@ -62,7 +72,7 @@ export async function POST(
     )
   }
 
-  const { status: targetStatus, remarks, rejectionReason, refundPayment } = parsed.data
+  const { status: targetStatus, remarks, rejectionReason, refundPayment, directCollect } = parsed.data
 
   // Fetch current order from database to validate state
   const orders = await getAllOrders()
@@ -81,9 +91,29 @@ export async function POST(
     )
   }
 
-  // Validate allowed status transition sequence
   const allowedNext = ALLOWED_STATUS_TRANSITIONS[currentStatus] || []
-  if (!allowedNext.includes(targetStatus)) {
+  const isNormalShippingToCollected =
+    (currentStatus === "Shipping" || currentStatus === "Shipped") &&
+    targetStatus === "Collected by Customer" &&
+    !directCollect
+  const isDirectCollectedTransfer =
+    targetStatus === "Collected by Customer" && !isNormalShippingToCollected
+  const isMainAdmin = hasPMRole(session.roles, ["super_admin"])
+
+  if (isDirectCollectedTransfer) {
+    if (!isMainAdmin) {
+      return NextResponse.json(
+        { error: "Forbidden: Only Main Admin can directly transfer orders to Collected by Customer." },
+        { status: 403 }
+      )
+    }
+    if (TERMINAL_ORDER_STATUSES.has(currentStatus)) {
+      return NextResponse.json(
+        { error: `Cannot transfer an order that is already "${currentStatus}".` },
+        { status: 409 }
+      )
+    }
+  } else if (!isNormalShippingToCollected && !allowedNext.includes(targetStatus)) {
     return NextResponse.json(
       {
         error: `Invalid transition: cannot move order from "${currentStatus}" to "${targetStatus}".`,
@@ -147,6 +177,7 @@ export async function POST(
     changedBy: session.email,
     remarks: remarks || defaultRemark,
     rejectionReason,
+    bypassValidation: isDirectCollectedTransfer || isNormalShippingToCollected,
   })
 
   if (!result.success) {
@@ -154,6 +185,28 @@ export async function POST(
       { error: result.error || `Failed to transition order to ${targetStatus}` },
       { status: 500 }
     )
+  }
+
+  if (targetStatus === "Collected by Customer" && order.email) {
+    try {
+      const { sendOrderStatusEmail } = await import("@/lib/email")
+      await sendOrderStatusEmail({
+        to: order.email,
+        customerName: order.customerName || "Customer",
+        orderId: order.orderId,
+        product: order.items || order.product || "CLASPO Order",
+        status: "Collected by Customer",
+        comments: remarks || defaultRemark,
+        orderDate: order.createdAt,
+        collectedAt: result.order?.collectedAt || new Date().toISOString(),
+        paymentStatus: order.paymentStatus,
+        paymentMethod: order.paymentMethod,
+        totalAmount: order.totalAmount ?? order.amount,
+        itemsRaw: order.items,
+      })
+    } catch (emailErr) {
+      console.error("Failed to send Collected by Customer email:", emailErr)
+    }
   }
 
   // If rejected/cancelled, restore reserved stock and record refund status

@@ -365,7 +365,9 @@ export async function transitionOrderStatus(params: {
   if (params.newStatus === "Packing") timestampPatch.packingAt = now
   if (params.newStatus === "Ready to Ship") timestampPatch.readyToShipAt = now
   if (params.newStatus === "Shipping") timestampPatch.shippingAt = now
-  if (params.newStatus === "Collected") timestampPatch.collectedAt = now
+  if (params.newStatus === "Collected" || params.newStatus === "Collected by Customer") {
+    timestampPatch.collectedAt = now
+  }
   if (params.newStatus === "Cancelled") {
     timestampPatch.cancellationStatus = "Cancelled"
     timestampPatch.cancellationDate = now

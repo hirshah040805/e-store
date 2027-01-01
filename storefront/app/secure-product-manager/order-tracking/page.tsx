@@ -39,6 +39,7 @@ export default async function OrderTrackingPage() {
       initialPagination={initialPagination}
       initialStatusCounts={initialStatusCounts}
       products={products}
+      isMainAdmin={session.roles.includes("super_admin")}
     />
   )
 }

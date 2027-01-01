@@ -49,6 +49,7 @@ interface OrderTrackingClientProps {
   initialPagination: PaginationMeta
   initialStatusCounts: Record<string, number>
   products: Product[]
+  isMainAdmin?: boolean
 }
 
 const ALL_TRACKED_STATUSES =
@@ -59,6 +60,7 @@ export default function OrderTrackingClient({
   initialPagination,
   initialStatusCounts,
   products,
+  isMainAdmin = false,
 }: OrderTrackingClientProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders)
   const [pagination, setPagination] = useState<PaginationMeta>(initialPagination)
@@ -1072,6 +1074,37 @@ export default function OrderTrackingClient({
                     </button>
                   )}
 
+                  {isMainAdmin &&
+                    !["Collected by Customer", "Collected", "Delivered", "Rejected", "Cancelled"].includes(
+                      selectedOrder.orderStatus || "Pending"
+                    ) &&
+                    selectedOrder.paymentStatus !== "Failed" && (
+                      <button
+                        type="button"
+                        disabled={processingId === selectedOrder.orderId}
+                        onClick={() => {
+                          setTransitionRemarks("")
+                          setTransitionTarget({
+                            order: selectedOrder,
+                            nextStatus: "Collected by Customer",
+                            label: "Mark as Collected by Customer",
+                          })
+                        }}
+                        style={{
+                          padding: "8px 14px",
+                          borderRadius: 6,
+                          border: "1px solid #047857",
+                          background: "#ECFDF5",
+                          color: "#065F46",
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          cursor: processingId === selectedOrder.orderId ? "wait" : "pointer",
+                        }}
+                      >
+                        Mark as Collected by Customer
+                      </button>
+                    )}
+
                   {/* Change Status Dropdown */}
                   <select
                     aria-label="Change status manually"
@@ -1102,7 +1135,11 @@ export default function OrderTrackingClient({
                     <option value="Packing">Packing</option>
                     <option value="Ready to Ship">Ready to Ship</option>
                     <option value="Shipping">Shipping</option>
-                    <option value="Collected by Customer">Collected by Customer</option>
+                    {(isMainAdmin ||
+                      selectedOrder.orderStatus === "Shipping" ||
+                      selectedOrder.orderStatus === "Shipped") && (
+                      <option value="Collected by Customer">Collected by Customer</option>
+                    )}
                     <option value="Rejected">Rejected</option>
                   </select>
                 </div>

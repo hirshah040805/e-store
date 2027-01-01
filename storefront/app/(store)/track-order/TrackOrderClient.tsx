@@ -417,8 +417,8 @@ function OrderTrackingTimeline({ order }: { order: EnrichedCustomerOrder }) {
 
   return (
     <div style={{ marginTop: 22 }}>
-      {/* Expected Delivery Banner (only shown if actually available) */}
-      {expectedDelivery && (
+      {/* Expected Delivery Banner (only shown if actually available and not yet collected/delivered) */}
+      {expectedDelivery && status !== "Collected by Customer" && status !== "Delivered" && (
         <div
           style={{
             padding: "10px 16px",
@@ -442,7 +442,14 @@ function OrderTrackingTimeline({ order }: { order: EnrichedCustomerOrder }) {
 
       {/* Visual Tracking Sequence */}
       <div style={{ position: "relative", paddingLeft: 8 }}>
-        {TRACKING_STEPS.map((stage, idx) => {
+        {(status === "Collected by Customer" || status === "Delivered"
+          ? TRACKING_STEPS.filter(
+              (stage) =>
+                stage.key === "Collected by Customer" ||
+                Boolean(order[stage.field] || historyList.some((h) => h.newStatus === stage.key))
+            )
+          : TRACKING_STEPS
+        ).map((stage, idx, visibleSteps) => {
           const stageIdx = LIFECYCLE_ORDER.indexOf(stage.key)
           const isDone = currentIdx > stageIdx
           const isActive = currentIdx === stageIdx
@@ -452,7 +459,7 @@ function OrderTrackingTimeline({ order }: { order: EnrichedCustomerOrder }) {
           const stageHistory = historyList.find((h) => h.newStatus === stage.key)
           const timestamp = order[stage.field] || stageHistory?.changedAt
 
-          const isLast = idx === TRACKING_STEPS.length - 1
+          const isLast = idx === visibleSteps.length - 1
 
           return (
             <div

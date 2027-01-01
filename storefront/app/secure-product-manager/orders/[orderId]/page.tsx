@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation"
+import { getProductManagerSession } from "@/lib/pm-auth"
 import { getAllOrders, getProducts, getOrderStatusHistory } from "@/lib/sheets"
 import OrderDetailClient from "./OrderDetailClient"
 
@@ -14,7 +15,8 @@ export default async function OrderDetailPage({
   const { orderId } = await params
   const decodedId = decodeURIComponent(orderId)
 
-  const [orders, products, history] = await Promise.all([
+  const [session, orders, products, history] = await Promise.all([
+    getProductManagerSession(),
     getAllOrders(),
     getProducts(true),
     getOrderStatusHistory(decodedId),
@@ -30,6 +32,7 @@ export default async function OrderDetailPage({
       initialOrder={order}
       products={products}
       initialHistory={history}
+      isMainAdmin={Boolean(session?.roles.includes("super_admin"))}
     />
   )
 }
