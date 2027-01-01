@@ -123,8 +123,10 @@ const CANCELLATION_REASONS = [
 function getRequestDisplayStatus(req: ReturnRequestRecord): string {
   if (req.requestType === "Cancellation") {
     switch (req.returnStatus) {
+      case "Pending":
       case "Requested":
         return "Cancellation Requested"
+      case "Accepted":
       case "Approved":
         return "Cancellation Approved"
       case "Return Received":
@@ -137,7 +139,16 @@ function getRequestDisplayStatus(req: ReturnRequestRecord): string {
         return req.returnStatus
     }
   }
-  return req.returnStatus
+  switch (req.returnStatus) {
+    case "Pending":
+    case "Requested":
+      return "Return Requested"
+    case "Accepted":
+    case "Approved":
+      return "Return Accepted"
+    default:
+      return req.returnStatus
+  }
 }
 
 function isOrderReturnWindowActive(order: Order): boolean {
@@ -783,8 +794,15 @@ function OrderCard({
                         </div>
                       )}
                       {ret.managerRemarks && (
-                        <div style={{ marginTop: 4, color: "#4B5563" }}>
-                          Remarks: {ret.managerRemarks}
+                        <div
+                          style={{
+                            marginTop: 6,
+                            color: ret.returnStatus === "Rejected" ? "#991B1B" : "#4B5563",
+                            fontWeight: ret.returnStatus === "Rejected" ? 600 : 400,
+                          }}
+                        >
+                          {ret.returnStatus === "Rejected" ? "Rejection Reason: " : "Remarks: "}
+                          {ret.managerRemarks}
                         </div>
                       )}
                     </div>

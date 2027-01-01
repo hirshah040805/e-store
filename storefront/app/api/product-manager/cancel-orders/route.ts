@@ -11,7 +11,7 @@ import {
 export const dynamic = "force-dynamic"
 
 export async function GET(request: Request) {
-  const { errorResponse } = await requirePMSession(["return_cancel_manager", "refund_manager"])
+  const { errorResponse } = await requirePMSession(["return_cancel_manager"])
   if (errorResponse) return errorResponse
 
   try {

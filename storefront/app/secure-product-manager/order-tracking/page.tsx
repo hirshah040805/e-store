@@ -13,7 +13,7 @@ export default async function OrderTrackingPage() {
   const session = await getProductManagerSession()
   if (
     !session ||
-    !hasPMRole(session.roles, ["order_status_manager", "return_cancel_manager", "refund_manager"])
+    !hasPMRole(session.roles, ["order_status_manager", "return_cancel_manager"])
   ) {
     redirect("/secure-product-manager")
   }

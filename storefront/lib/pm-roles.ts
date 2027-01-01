@@ -2,7 +2,6 @@ export type PMRole =
   | "super_admin"
   | "order_status_manager"
   | "return_cancel_manager"
-  | "refund_manager"
   | "product_inventory_manager"
   | "marketing_content_manager"
 
@@ -30,13 +29,7 @@ export const PM_ROLE_DEFINITIONS: PMRoleDefinition[] = [
     id: "return_cancel_manager",
     label: "Return & Cancellation Manager",
     shortLabel: "Returns & Cancellations",
-    description: "Review, approve, or reject customer return and cancellation requests & shipments.",
-  },
-  {
-    id: "refund_manager",
-    label: "Refund & Credit Manager",
-    shortLabel: "Refunds",
-    description: "Manage cancelled/returned product refund status and approve wallet/payment refunds.",
+    description: "Review, approve, or reject customer return and cancellation requests, shipments, and process refunds/credits.",
   },
   {
     id: "product_inventory_manager",
@@ -72,6 +65,8 @@ export function parsePMRoles(raw: string | undefined | null): PMRole[] {
   for (const part of parts) {
     if (part === "product_manager") {
       if (!roles.includes("super_admin")) roles.push("super_admin")
+    } else if (part === "refund_manager") {
+      if (!roles.includes("return_cancel_manager")) roles.push("return_cancel_manager")
     } else if (part === "catalog_manager") {
       if (!roles.includes("product_inventory_manager")) roles.push("product_inventory_manager")
       if (!roles.includes("marketing_content_manager")) roles.push("marketing_content_manager")
@@ -126,13 +121,13 @@ export function canAccessPMPath(userRoles: readonly PMRole[] | undefined, pathna
     pathname.startsWith("/secure-product-manager/order-tracking") ||
     pathname.startsWith("/secure-product-manager/orders")
   ) {
-    return hasPMRole(userRoles, ["order_status_manager", "return_cancel_manager", "refund_manager"])
+    return hasPMRole(userRoles, ["order_status_manager", "return_cancel_manager"])
   }
   if (
     pathname.startsWith("/secure-product-manager/returns") ||
     pathname.startsWith("/secure-product-manager/cancel-orders")
   ) {
-    return hasPMRole(userRoles, ["return_cancel_manager", "refund_manager"])
+    return hasPMRole(userRoles, ["return_cancel_manager"])
   }
   if (
     pathname.startsWith("/secure-product-manager/products") ||
@@ -171,13 +166,13 @@ export function canAccessPMApiPath(userRoles: readonly PMRole[] | undefined, pat
     return false
   }
   if (pathname.startsWith("/api/product-manager/orders")) {
-    return hasPMRole(userRoles, ["order_status_manager", "return_cancel_manager", "refund_manager"])
+    return hasPMRole(userRoles, ["order_status_manager", "return_cancel_manager"])
   }
   if (
     pathname.startsWith("/api/product-manager/returns") ||
     pathname.startsWith("/api/product-manager/cancel-orders")
   ) {
-    return hasPMRole(userRoles, ["return_cancel_manager", "refund_manager"])
+    return hasPMRole(userRoles, ["return_cancel_manager"])
   }
   if (
     pathname.startsWith("/api/product-manager/products") ||

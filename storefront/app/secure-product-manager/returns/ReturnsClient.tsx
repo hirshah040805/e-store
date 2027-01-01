@@ -18,16 +18,21 @@ interface EnrichedManagerReturn extends ReturnRequestRecord {
 }
 
 const STATUS_BADGE: Record<ReturnStatus, { bg: string; color: string; border: string }> = {
+  Pending: { bg: "#fff8f8", color: "#ac081b", border: "#f5c2c7" },
   Requested: { bg: "#fff8f8", color: "#ac081b", border: "#f5c2c7" },
+  Accepted: { bg: "#EFF6FF", color: "#1D4ED8", border: "#BFDBFE" },
   Approved: { bg: "#EFF6FF", color: "#1D4ED8", border: "#BFDBFE" },
   "Return Received": { bg: "#F5F3FF", color: "#6D28D9", border: "#DDD6FE" },
   "Wallet Credited": { bg: "#ECFDF5", color: "#059669", border: "#A7F3D0" },
   Rejected: { bg: "#FEF2F2", color: "#DC2626", border: "#FECACA" },
 }
 
+const isPendingReturnStatus = (status: string) => status === "Pending" || status === "Requested"
+const isAcceptedReturnStatus = (status: string) => status === "Accepted" || status === "Approved"
+
 export default function ReturnsClient({ userRoles = ["super_admin"] }: { userRoles?: PMRole[] }) {
   const canManageReturnCancel = hasPMRole(userRoles, ["return_cancel_manager"])
-  const canManageRefund = hasPMRole(userRoles, ["refund_manager"])
+  const canManageRefund = hasPMRole(userRoles, ["return_cancel_manager"])
   const [returns, setReturns] = useState<EnrichedManagerReturn[]>([])
   const [pagination, setPagination] = useState<PaginationMeta>(() => buildPaginationMeta(0, 1, 5))
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({})
@@ -37,8 +42,9 @@ export default function ReturnsClient({ userRoles = ["super_admin"] }: { userRol
   const [selected, setSelected] = useState<EnrichedManagerReturn | null>(null)
   const [remarks, setRemarks] = useState("")
   const [approvedAmt, setApprovedAmt] = useState("")
-  const [updating, setUpdating] = useState(false)
+  const [updating, setUpdating] = useState<ReturnStatus | null>(null)
   const [actionMessage, setActionMessage] = useState("")
+  const [actionError, setActionError] = useState("")
 
   const loadReturns = useCallback(async (targetPage = 1, status = statusFilter) => {
     setLoading(true)
@@ -71,18 +77,22 @@ export default function ReturnsClient({ userRoles = ["super_admin"] }: { userRol
     setRemarks(r.managerRemarks || "")
     setApprovedAmt(String(r.approvedAmount > 0 ? r.approvedAmount : r.requestedAmount))
     setActionMessage("")
+    setActionError("")
   }
 
   const handleTransition = async (
     returnId: string,
-    nextStatus: "Approved" | "Return Received" | "Wallet Credited" | "Rejected"
+    nextStatus: "Accepted" | "Approved" | "Return Received" | "Wallet Credited" | "Rejected"
   ) => {
+    if (updating) return
     if (nextStatus === "Rejected" && !remarks.trim()) {
-      setActionMessage("Please enter a rejection reason in Manager Remarks.")
+      setActionMessage("")
+      setActionError("Please enter a rejection reason in Manager Remarks before rejecting.")
       return
     }
-    setUpdating(true)
+    setUpdating(nextStatus)
     setActionMessage("")
+    setActionError("")
     try {
       const parsedAmt = Number(approvedAmt)
       const res = await fetch(`/api/product-manager/returns/${encodeURIComponent(returnId)}`, {
@@ -106,9 +116,9 @@ export default function ReturnsClient({ userRoles = ["super_admin"] }: { userRol
       await loadReturns(pagination.page, statusFilter)
       setSelected((prev) => (prev ? { ...prev, ...data.returnRequest } : null))
     } catch (err: any) {
-      setActionMessage(err?.message || "Update failed.")
+      setActionError(err?.message || "Update failed.")
     } finally {
-      setUpdating(false)
+      setUpdating(null)
     }
   }
 
@@ -129,7 +139,9 @@ export default function ReturnsClient({ userRoles = ["super_admin"] }: { userRol
           style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13.5, background: "#FFFFFF" }}
         >
           <option value="All">All Statuses ({statusCounts.All ?? pagination.total})</option>
+          <option value="Pending">Pending</option>
           <option value="Requested">Requested</option>
+          <option value="Accepted">Accepted</option>
           <option value="Approved">Approved</option>
           <option value="Return Received">Return Received</option>
           <option value="Wallet Credited">Wallet Credited</option>
@@ -152,7 +164,7 @@ export default function ReturnsClient({ userRoles = ["super_admin"] }: { userRol
       ) : (
         <div style={{ display: "grid", gap: 12 }}>
           {filtered.map((r) => {
-            const badge = STATUS_BADGE[r.returnStatus] || STATUS_BADGE.Requested
+            const badge = STATUS_BADGE[r.returnStatus] || STATUS_BADGE.Pending
             return (
               <div
                 key={r.returnId}
@@ -312,6 +324,12 @@ export default function ReturnsClient({ userRoles = ["super_admin"] }: { userRol
               )}
             </div>
 
+            {actionError && (
+              <div style={{ padding: "10px 14px", borderRadius: 8, background: "#FEF2F2", border: "1px solid #FCA5A5", color: "#DC2626", fontSize: 13, marginBottom: 14 }}>
+                {actionError}
+              </div>
+            )}
+
             {actionMessage && (
               <div style={{ padding: "10px 14px", borderRadius: 8, background: "#F0FDF4", border: "1px solid #86EFAC", color: "#166534", fontSize: 13, marginBottom: 14 }}>
                 {actionMessage}
@@ -352,53 +370,104 @@ export default function ReturnsClient({ userRoles = ["super_admin"] }: { userRol
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
               {(() => {
                 const isCancel = selected.requestType === "Cancellation"
+                const isUpdating = updating !== null
                 return (
                   <>
-                    {canManageReturnCancel && selected.returnStatus === "Requested" && (
+                    {canManageReturnCancel && isPendingReturnStatus(selected.returnStatus) && (
                       <button
                         type="button"
-                        disabled={updating}
-                        onClick={() => handleTransition(selected.returnId, "Approved")}
-                        style={{ padding: "9px 16px", borderRadius: 8, border: "none", background: "#2563EB", color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}
+                        disabled={isUpdating}
+                        onClick={() => handleTransition(selected.returnId, isCancel ? "Approved" : "Accepted")}
+                        style={{
+                          padding: "9px 16px",
+                          borderRadius: 8,
+                          border: "none",
+                          background: "#2563EB",
+                          color: "#FFFFFF",
+                          fontWeight: 700,
+                          cursor: isUpdating ? "not-allowed" : "pointer",
+                          opacity: isUpdating ? 0.65 : 1,
+                        }}
                       >
-                        {isCancel ? "Approve Cancellation" : "Approve Return"}
+                        {updating === "Accepted" || updating === "Approved"
+                          ? "Processing…"
+                          : isCancel
+                            ? "Approve Cancellation"
+                            : "Accept Return"}
                       </button>
                     )}
-                    {canManageReturnCancel && selected.returnStatus === "Approved" && (
+                    {canManageReturnCancel && isAcceptedReturnStatus(selected.returnStatus) && (
                       <button
                         type="button"
-                        disabled={updating}
+                        disabled={isUpdating}
                         onClick={() => handleTransition(selected.returnId, "Return Received")}
-                        style={{ padding: "9px 16px", borderRadius: 8, border: "none", background: "#7C3AED", color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}
+                        style={{
+                          padding: "9px 16px",
+                          borderRadius: 8,
+                          border: "none",
+                          background: "#7C3AED",
+                          color: "#FFFFFF",
+                          fontWeight: 700,
+                          cursor: isUpdating ? "not-allowed" : "pointer",
+                          opacity: isUpdating ? 0.65 : 1,
+                        }}
                       >
-                        {isCancel ? "Mark Cancellation Processing" : "Mark Return Received"}
+                        {updating === "Return Received"
+                          ? "Processing…"
+                          : isCancel
+                            ? "Mark Cancellation Processing"
+                            : "Mark Return Received"}
                       </button>
                     )}
                     {canManageRefund &&
-                      ((isCancel && selected.returnStatus === "Approved") ||
+                      ((isCancel && isAcceptedReturnStatus(selected.returnStatus)) ||
                         selected.returnStatus === "Return Received") && (
                       <button
                         type="button"
-                        disabled={updating}
+                        disabled={isUpdating}
                         onClick={() => handleTransition(selected.returnId, "Wallet Credited")}
-                        style={{ padding: "9px 16px", borderRadius: 8, border: "none", background: "#059669", color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}
+                        style={{
+                          padding: "9px 16px",
+                          borderRadius: 8,
+                          border: "none",
+                          background: "#059669",
+                          color: "#FFFFFF",
+                          fontWeight: 700,
+                          cursor: isUpdating ? "not-allowed" : "pointer",
+                          opacity: isUpdating ? 0.65 : 1,
+                        }}
                       >
-                        {isCancel
-                          ? "Complete Cancellation & Credit Wallet"
-                          : "Complete & Credit Wallet"}
+                        {updating === "Wallet Credited"
+                          ? "Processing…"
+                          : isCancel
+                            ? "Complete Cancellation & Credit Wallet"
+                            : "Complete & Credit Wallet"}
                       </button>
                     )}
                     {canManageReturnCancel &&
-                      (selected.returnStatus === "Requested" ||
-                        selected.returnStatus === "Approved" ||
+                      (isPendingReturnStatus(selected.returnStatus) ||
+                        isAcceptedReturnStatus(selected.returnStatus) ||
                         selected.returnStatus === "Return Received") && (
                       <button
                         type="button"
-                        disabled={updating}
+                        disabled={isUpdating}
                         onClick={() => handleTransition(selected.returnId, "Rejected")}
-                        style={{ padding: "9px 16px", borderRadius: 8, border: "none", background: "#DC2626", color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}
+                        style={{
+                          padding: "9px 16px",
+                          borderRadius: 8,
+                          border: "none",
+                          background: "#DC2626",
+                          color: "#FFFFFF",
+                          fontWeight: 700,
+                          cursor: isUpdating ? "not-allowed" : "pointer",
+                          opacity: isUpdating ? 0.65 : 1,
+                        }}
                       >
-                        {isCancel ? "Reject Cancellation" : "Reject Return"}
+                        {updating === "Rejected"
+                          ? "Rejecting…"
+                          : isCancel
+                            ? "Reject Cancellation"
+                            : "Reject Return"}
                       </button>
                     )}
                   </>

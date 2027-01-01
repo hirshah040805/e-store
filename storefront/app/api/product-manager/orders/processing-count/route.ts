@@ -14,7 +14,6 @@ export async function GET() {
   const { errorResponse } = await requirePMSession([
     "order_status_manager",
     "return_cancel_manager",
-    "refund_manager",
   ])
   if (errorResponse) return errorResponse
 

@@ -13,16 +13,24 @@ import {
 } from "@/lib/sheets"
 
 const updateReturnSchema = z.object({
-  nextStatus: z.enum(["Approved", "Return Received", "Wallet Credited", "Rejected"]),
+  nextStatus: z.enum(["Accepted", "Approved", "Return Received", "Wallet Credited", "Rejected"]),
   managerRemarks: z.string().trim().max(1000).optional(),
   approvedAmount: z.number().min(0).optional(),
 })
+
+const ALLOWED_RETURN_TRANSITIONS: Record<string, string[]> = {
+  Pending: ["Accepted", "Approved", "Rejected"],
+  Requested: ["Accepted", "Approved", "Rejected"],
+  Accepted: ["Return Received", "Wallet Credited", "Rejected"],
+  Approved: ["Return Received", "Wallet Credited", "Rejected"],
+  "Return Received": ["Wallet Credited", "Rejected"],
+}
 
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ returnId: string }> }
 ) {
-  const { session, errorResponse } = await requirePMSession(["return_cancel_manager", "refund_manager"])
+  const { session, errorResponse } = await requirePMSession(["return_cancel_manager"])
   if (errorResponse) return errorResponse
 
   try {
@@ -36,14 +44,14 @@ export async function PATCH(
       )
     }
 
-    if (parsed.data.nextStatus === "Wallet Credited") {
-      if (!hasPMRole(session.roles, ["refund_manager"])) {
-        return NextResponse.json(
-          { error: "Forbidden: Refund Manager role is required to approve/issue refunds." },
-          { status: 403 }
-        )
-      }
-    } else if (!hasPMRole(session.roles, ["return_cancel_manager"])) {
+    if (parsed.data.nextStatus === "Rejected" && !parsed.data.managerRemarks?.trim()) {
+      return NextResponse.json(
+        { error: "Please provide a rejection reason before rejecting this request." },
+        { status: 400 }
+      )
+    }
+
+    if (!hasPMRole(session.roles, ["return_cancel_manager"])) {
       return NextResponse.json(
         { error: "Forbidden: Return & Cancellation Manager role is required for this action." },
         { status: 403 }
@@ -55,11 +63,29 @@ export async function PATCH(
       return NextResponse.json({ error: "Return/cancellation request not found." }, { status: 404 })
     }
 
+    if (existingRecord.returnStatus === parsed.data.nextStatus) {
+      return NextResponse.json(
+        { error: `Request is already marked as ${parsed.data.nextStatus}.` },
+        { status: 409 }
+      )
+    }
+
+    const allowedNext = ALLOWED_RETURN_TRANSITIONS[existingRecord.returnStatus] ?? []
+    if (!allowedNext.includes(parsed.data.nextStatus)) {
+      return NextResponse.json(
+        {
+          error: `Cannot change status from ${existingRecord.returnStatus} to ${parsed.data.nextStatus}.`,
+        },
+        { status: 409 }
+      )
+    }
+
     let delhiveryCancellationResult: { cancelled?: boolean; isRto?: boolean; apiMessage?: string } | undefined
 
     if (
       existingRecord.requestType === "Cancellation" &&
-      (parsed.data.nextStatus === "Approved" ||
+      (parsed.data.nextStatus === "Accepted" ||
+        parsed.data.nextStatus === "Approved" ||
         parsed.data.nextStatus === "Return Received" ||
         parsed.data.nextStatus === "Wallet Credited")
     ) {
