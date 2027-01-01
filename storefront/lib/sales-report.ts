@@ -271,7 +271,12 @@ export async function generateSalesReport(params: {
       orderBy: { createdAt: "desc" },
     }),
     prisma.product.findMany({
-      select: { productId: true, category: { select: { categoryName: true } } },
+      select: {
+        productId: true,
+        slug: true,
+        categoryName: true,
+        category: { select: { categoryName: true } },
+      },
     }),
   ])
 
@@ -294,7 +299,9 @@ export async function generateSalesReport(params: {
 
   const categoryByProductId = new Map<string, string>()
   for (const p of products) {
-    categoryByProductId.set(p.productId, p.category?.categoryName || "Uncategorized")
+    const resolvedCategory = p.category?.categoryName?.trim() || p.categoryName?.trim() || "Uncategorized"
+    categoryByProductId.set(p.productId, resolvedCategory)
+    if (p.slug) categoryByProductId.set(p.slug, resolvedCategory)
   }
 
   let grossSales = 0

@@ -5,6 +5,25 @@ import Link from "next/link"
 import { formatPrice } from "@/lib/format"
 import type { SalesPeriod, SalesReportResult } from "@/lib/sales-report"
 
+function getStatusBadgeStyle(status: string, kind: "payment" | "order"): { bg: string; color: string; border: string } {
+  const s = (status || "").trim().toLowerCase()
+  if (kind === "payment") {
+    if (s === "paid" || s === "success") return { bg: "#ECFDF5", color: "#047857", border: "#A7F3D0" }
+    if (s === "failed" || s === "refunded") return { bg: "#FEF2F2", color: "#B91C1C", border: "#FECACA" }
+    return { bg: "#FFFBEB", color: "#B45309", border: "#FDE68A" }
+  }
+  if (s === "collected by customer" || s === "collected" || s === "delivered") {
+    return { bg: "#ECFDF5", color: "#047857", border: "#A7F3D0" }
+  }
+  if (s === "cancelled" || s === "rejected") {
+    return { bg: "#FEF2F2", color: "#B91C1C", border: "#FECACA" }
+  }
+  if (s === "shipping" || s === "ready to ship") {
+    return { bg: "#EFF6FF", color: "#1D4ED8", border: "#BFDBFE" }
+  }
+  return { bg: "#F3F4F6", color: "#374151", border: "#E5E7EB" }
+}
+
 const PERIOD_OPTIONS: Array<{ id: SalesPeriod; label: string }> = [
   { id: "daily", label: "Daily" },
   { id: "weekly", label: "Weekly" },
@@ -323,7 +342,7 @@ export default function SalesReportClient() {
       )}
 
       {/* 6 Top KPI Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: 14, marginBottom: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: 14, marginBottom: 20 }}>
         {[
           { label: "Total Sales Revenue", value: formatPrice(summary?.totalRevenue || 0), accent: "#d40027" },
           { label: "Total Orders", value: String(summary?.totalOrders || 0), accent: "#111827" },
@@ -332,11 +351,22 @@ export default function SalesReportClient() {
           { label: "Total Products Sold", value: String(summary?.totalProductsSold || 0), accent: "#1D4ED8" },
           { label: "Average Order Value", value: formatPrice(summary?.averageOrderValue || 0), accent: "#7C3AED" },
         ].map((card) => (
-          <div key={card.label} style={{ background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 12, padding: "16px 18px" }}>
+          <div
+            key={card.label}
+            style={{
+              minWidth: 0,
+              background: "#FFFFFF",
+              border: "1px solid #E5E7EB",
+              borderTop: `3px solid ${card.accent}`,
+              borderRadius: 12,
+              padding: "16px 18px",
+              boxShadow: "0 1px 2px rgba(17, 24, 39, 0.03)",
+            }}
+          >
             <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", color: "#6B7280", letterSpacing: "0.04em" }}>
               {card.label}
             </div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: card.accent, marginTop: 6 }}>
+            <div style={{ fontSize: 22, fontWeight: 900, color: card.accent, marginTop: 6, wordBreak: "break-word" }}>
               {loading && !report ? "…" : card.value}
             </div>
           </div>
@@ -348,7 +378,7 @@ export default function SalesReportClient() {
         <h2 style={{ fontSize: 15, fontWeight: 800, color: "#111827", margin: "0 0 12px" }}>
           Sales Summary (Successful Paid Orders)
         </h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 175px), 1fr))", gap: 12 }}>
           {[
             { k: "Gross Sales (Incl. GST)", v: formatPrice(summary?.grossSales || 0) },
             { k: "Net Sales", v: formatPrice(summary?.netSales || 0) },
@@ -360,7 +390,7 @@ export default function SalesReportClient() {
             { k: "Pending Payments", v: String(summary?.pendingPaymentsCount || 0) },
             { k: "Refunded Amount", v: formatPrice(summary?.refundedAmount || 0) },
           ].map((item) => (
-            <div key={item.k} style={{ padding: "10px 12px", borderRadius: 8, background: "#F9FAFB", border: "1px solid #F3F4F6" }}>
+            <div key={item.k} style={{ minWidth: 0, padding: "10px 12px", borderRadius: 8, background: "#F9FAFB", border: "1px solid #F3F4F6" }}>
               <div style={{ fontSize: 11.5, fontWeight: 600, color: "#6B7280" }}>{item.k}</div>
               <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", marginTop: 3 }}>{item.v}</div>
             </div>
@@ -368,37 +398,44 @@ export default function SalesReportClient() {
         </div>
       </div>
 
-      {/* 4 Charts Grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16, marginBottom: 22 }}>
+      {/* 4 Charts Grid (2x2 on desktop, 1-col on mobile) */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 440px), 1fr))", gap: 16, marginBottom: 22 }}>
         {/* A. Revenue Trend Line Chart */}
-        <div style={{ background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 14, padding: 18 }}>
-          <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "#111827", margin: "0 0 12px" }}>Revenue Trend</h3>
+        <div style={{ minWidth: 0, overflow: "hidden", background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 14, padding: 18 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 12 }}>
+            <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "#111827", margin: 0 }}>Revenue Trend</h3>
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: "#6B7280" }}>Peak: {formatPrice(maxTrendRev)}</span>
+          </div>
           {trend.length === 0 ? (
-            <p style={{ fontSize: 13, color: "#6B7280" }}>No paid revenue recorded in this period.</p>
+            <p style={{ fontSize: 13, color: "#6B7280", margin: "12px 0" }}>No paid revenue recorded in this period.</p>
           ) : (
             <div>
-              <svg viewBox="0 0 420 140" style={{ width: "100%", height: 150, overflow: "visible" }}>
-                <line x1="20" y1="120" x2="405" y2="120" stroke="#E5E7EB" strokeWidth="1" />
+              <svg viewBox="0 0 420 140" style={{ width: "100%", height: 155, display: "block" }}>
+                <line x1="16" y1="30" x2="404" y2="30" stroke="#F3F4F6" strokeWidth="1" />
+                <line x1="16" y1="75" x2="404" y2="75" stroke="#F3F4F6" strokeWidth="1" />
+                <line x1="16" y1="120" x2="404" y2="120" stroke="#E5E7EB" strokeWidth="1" />
                 {trend.length > 1 && (
                   <polyline
                     fill="none"
                     stroke="#d40027"
                     strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                     points={trend
                       .map((pt, i) => {
-                        const x = 25 + (i / Math.max(1, trend.length - 1)) * 370
-                        const y = 115 - (pt.revenue / maxTrendRev) * 95
+                        const x = 20 + (i / Math.max(1, trend.length - 1)) * 380
+                        const y = 115 - (pt.revenue / maxTrendRev) * 90
                         return `${x},${y}`
                       })
                       .join(" ")}
                   />
                 )}
                 {trend.map((pt, i) => {
-                  const x = trend.length === 1 ? 210 : 25 + (i / (trend.length - 1)) * 370
-                  const y = 115 - (pt.revenue / maxTrendRev) * 95
+                  const x = trend.length === 1 ? 210 : 20 + (i / (trend.length - 1)) * 380
+                  const y = 115 - (pt.revenue / maxTrendRev) * 90
                   return (
                     <g key={pt.bucket}>
-                      <circle cx={x} cy={y} r="4" fill="#d40027" />
+                      <circle cx={x} cy={y} r="4" fill="#d40027" stroke="#FFFFFF" strokeWidth="1.5" />
                       <title>{`${pt.label}: ${formatPrice(pt.revenue)} (${pt.orders} orders)`}</title>
                     </g>
                   )
@@ -406,7 +443,6 @@ export default function SalesReportClient() {
               </svg>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#6B7280", marginTop: 4 }}>
                 <span>{trend[0]?.label}</span>
-                <span>Peak: {formatPrice(maxTrendRev)}</span>
                 <span>{trend[trend.length - 1]?.label}</span>
               </div>
             </div>
@@ -414,20 +450,20 @@ export default function SalesReportClient() {
         </div>
 
         {/* B. Orders Overview Bar Chart */}
-        <div style={{ background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 14, padding: 18 }}>
-          <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "#111827", margin: "0 0 12px" }}>Orders Overview</h3>
-          <div style={{ display: "grid", gap: 12 }}>
+        <div style={{ minWidth: 0, overflow: "hidden", background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 14, padding: 18 }}>
+          <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "#111827", margin: "0 0 14px" }}>Orders Overview</h3>
+          <div style={{ display: "grid", gap: 14 }}>
             {[
               { label: "Successful", count: overview.successful, color: "#16A34A" },
               { label: "Pending", count: overview.pending, color: "#D97706" },
               { label: "Cancelled", count: overview.cancelled, color: "#DC2626" },
             ].map((bar) => (
-              <div key={bar.label}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>
-                  <span>{bar.label}</span>
-                  <span>{bar.count}</span>
+              <div key={bar.label} style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>
+                  <span style={{ color: "#374151" }}>{bar.label}</span>
+                  <span style={{ color: "#111827" }}>{bar.count}</span>
                 </div>
-                <div style={{ height: 10, borderRadius: 999, background: "#F3F4F6", overflow: "hidden" }}>
+                <div style={{ height: 9, borderRadius: 999, background: "#F3F4F6", overflow: "hidden" }}>
                   <div
                     style={{
                       width: `${Math.round((bar.count / maxOverview) * 100)}%`,
@@ -443,20 +479,41 @@ export default function SalesReportClient() {
         </div>
 
         {/* C. Top Selling Products */}
-        <div style={{ background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 14, padding: 18 }}>
-          <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "#111827", margin: "0 0 12px" }}>Top Selling Products</h3>
+        <div style={{ minWidth: 0, overflow: "hidden", background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 14, padding: 18 }}>
+          <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "#111827", margin: "0 0 14px" }}>Top Selling Products</h3>
           {topProducts.length === 0 ? (
-            <p style={{ fontSize: 13, color: "#6B7280" }}>No product sales in this period.</p>
+            <p style={{ fontSize: 13, color: "#6B7280", margin: "12px 0" }}>No product sales in this period.</p>
           ) : (
-            <div style={{ display: "grid", gap: 10 }}>
+            <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
               {topProducts.slice(0, 5).map((p) => (
-                <div key={p.productId}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700, gap: 8 }}>
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
-                    <span style={{ flexShrink: 0 }}>{p.quantity} sold · {formatPrice(p.revenue)}</span>
+                <div key={p.productId} style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5, fontWeight: 700, gap: 10, minWidth: 0 }}>
+                    <span
+                      title={p.name}
+                      style={{
+                        flex: "1 1 0%",
+                        minWidth: 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        color: "#111827",
+                      }}
+                    >
+                      {p.name}
+                    </span>
+                    <span style={{ flexShrink: 0, color: "#374151", whiteSpace: "nowrap" }}>
+                      {p.quantity} sold · {formatPrice(p.revenue)}
+                    </span>
                   </div>
-                  <div style={{ height: 7, borderRadius: 999, background: "#F3F4F6", marginTop: 4, overflow: "hidden" }}>
-                    <div style={{ width: `${Math.round((p.quantity / maxProdQty) * 100)}%`, height: "100%", background: "#2563EB", borderRadius: 999 }} />
+                  <div style={{ width: "100%", height: 7, borderRadius: 999, background: "#F3F4F6", marginTop: 6, overflow: "hidden" }}>
+                    <div
+                      style={{
+                        width: `${Math.min(100, Math.round((p.quantity / maxProdQty) * 100))}%`,
+                        height: "100%",
+                        background: "#2563EB",
+                        borderRadius: 999,
+                      }}
+                    />
                   </div>
                 </div>
               ))}
@@ -465,20 +522,41 @@ export default function SalesReportClient() {
         </div>
 
         {/* D. Category Performance */}
-        <div style={{ background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 14, padding: 18 }}>
-          <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "#111827", margin: "0 0 12px" }}>Category Performance</h3>
+        <div style={{ minWidth: 0, overflow: "hidden", background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 14, padding: 18 }}>
+          <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "#111827", margin: "0 0 14px" }}>Category Performance</h3>
           {categories.length === 0 ? (
-            <p style={{ fontSize: 13, color: "#6B7280" }}>No category sales in this period.</p>
+            <p style={{ fontSize: 13, color: "#6B7280", margin: "12px 0" }}>No category sales in this period.</p>
           ) : (
-            <div style={{ display: "grid", gap: 10 }}>
+            <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
               {categories.map((c) => (
-                <div key={c.category}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700, gap: 8 }}>
-                    <span>{c.category}</span>
-                    <span>{c.quantity} qty · {formatPrice(c.revenue)}</span>
+                <div key={c.category} style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5, fontWeight: 700, gap: 10, minWidth: 0 }}>
+                    <span
+                      title={c.category}
+                      style={{
+                        flex: "1 1 0%",
+                        minWidth: 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        color: "#111827",
+                      }}
+                    >
+                      {c.category}
+                    </span>
+                    <span style={{ flexShrink: 0, color: "#374151", whiteSpace: "nowrap" }}>
+                      {c.quantity} qty · {formatPrice(c.revenue)}
+                    </span>
                   </div>
-                  <div style={{ height: 7, borderRadius: 999, background: "#F3F4F6", marginTop: 4, overflow: "hidden" }}>
-                    <div style={{ width: `${Math.round((c.revenue / maxCatRev) * 100)}%`, height: "100%", background: "#7C3AED", borderRadius: 999 }} />
+                  <div style={{ width: "100%", height: 7, borderRadius: 999, background: "#F3F4F6", marginTop: 6, overflow: "hidden" }}>
+                    <div
+                      style={{
+                        width: `${Math.min(100, Math.round((c.revenue / maxCatRev) * 100))}%`,
+                        height: "100%",
+                        background: "#7C3AED",
+                        borderRadius: 999,
+                      }}
+                    />
                   </div>
                 </div>
               ))}
@@ -488,19 +566,19 @@ export default function SalesReportClient() {
       </div>
 
       {/* Detailed Sales Table */}
-      <div style={{ background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 14, padding: 18 }}>
+      <div style={{ minWidth: 0, background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 14, padding: 18 }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 14 }}>
           <h2 style={{ fontSize: 16, fontWeight: 800, color: "#111827", margin: 0 }}>
             Detailed Sales Report ({report?.pagination.total || 0})
           </h2>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, flex: "1 1 auto", justifyContent: "flex-end" }}>
             <input
               type="text"
               placeholder="Search Order ID, name, email…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13, minWidth: 210 }}
+              style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13, flex: "1 1 200px", maxWidth: 280, minWidth: 0 }}
             />
             <select
               value={paymentStatus}
@@ -508,7 +586,7 @@ export default function SalesReportClient() {
                 setPaymentStatus(e.target.value)
                 setPage(1)
               }}
-              style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
+              style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13, background: "#FFFFFF" }}
             >
               <option value="all">All Payment Statuses</option>
               <option value="Paid">Paid</option>
@@ -521,7 +599,7 @@ export default function SalesReportClient() {
                 setOrderStatus(e.target.value)
                 setPage(1)
               }}
-              style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13 }}
+              style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #D1D5DB", fontSize: 13, background: "#FFFFFF" }}
             >
               <option value="all">All Order Statuses</option>
               <option value="Pending">Pending</option>
@@ -529,74 +607,109 @@ export default function SalesReportClient() {
               <option value="Packing">Packing</option>
               <option value="Ready to Ship">Ready to Ship</option>
               <option value="Shipping">Shipping</option>
+              <option value="Collected by Customer">Collected by Customer</option>
               <option value="Collected">Collected</option>
               <option value="Cancelled">Cancelled</option>
             </select>
           </div>
         </div>
 
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+        <div style={{ overflowX: "auto", border: "1px solid #F3F4F6", borderRadius: 10 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5, fontVariantNumeric: "tabular-nums" }}>
             <thead>
-              <tr style={{ borderBottom: "2px solid #E5E7EB", textAlign: "left", color: "#4B5563" }}>
-                <th style={{ padding: "10px 8px" }}>Order ID</th>
-                <th style={{ padding: "10px 8px", cursor: "pointer" }} onClick={() => toggleSort("date")}>
+              <tr style={{ background: "#F9FAFB", borderBottom: "1px solid #E5E7EB", textAlign: "left", color: "#4B5563", whiteSpace: "nowrap" }}>
+                <th style={{ padding: "11px 10px" }}>Order ID</th>
+                <th style={{ padding: "11px 10px", cursor: "pointer" }} onClick={() => toggleSort("date")}>
                   Date (IST) {sortBy === "date" ? (sortDir === "desc" ? "↓" : "↑") : ""}
                 </th>
-                <th style={{ padding: "10px 8px" }}>Customer</th>
-                <th style={{ padding: "10px 8px" }}>Products</th>
-                <th style={{ padding: "10px 8px" }}>Qty</th>
-                <th style={{ padding: "10px 8px" }}>Subtotal</th>
-                <th style={{ padding: "10px 8px" }}>GST</th>
-                <th style={{ padding: "10px 8px" }}>Discount</th>
-                <th style={{ padding: "10px 8px" }}>Delivery</th>
-                <th style={{ padding: "10px 8px", cursor: "pointer" }} onClick={() => toggleSort("amount")}>
+                <th style={{ padding: "11px 10px" }}>Customer</th>
+                <th style={{ padding: "11px 10px" }}>Products</th>
+                <th style={{ padding: "11px 10px", textAlign: "right" }}>Qty</th>
+                <th style={{ padding: "11px 10px", textAlign: "right" }}>Subtotal</th>
+                <th style={{ padding: "11px 10px", textAlign: "right" }}>GST</th>
+                <th style={{ padding: "11px 10px", textAlign: "right" }}>Discount</th>
+                <th style={{ padding: "11px 10px", textAlign: "right" }}>Delivery</th>
+                <th style={{ padding: "11px 10px", textAlign: "right", cursor: "pointer" }} onClick={() => toggleSort("amount")}>
                   Final {sortBy === "amount" ? (sortDir === "desc" ? "↓" : "↑") : ""}
                 </th>
-                <th style={{ padding: "10px 8px" }}>Payment</th>
-                <th style={{ padding: "10px 8px" }}>Order Status</th>
+                <th style={{ padding: "11px 10px" }}>Payment</th>
+                <th style={{ padding: "11px 10px" }}>Order Status</th>
               </tr>
             </thead>
             <tbody>
               {loading && !report ? (
                 <tr>
-                  <td colSpan={12} style={{ padding: 24, textAlign: "center", color: "#6B7280" }}>
+                  <td colSpan={12} style={{ padding: 28, textAlign: "center", color: "#6B7280" }}>
                     Loading sales report…
                   </td>
                 </tr>
               ) : (report?.orders.length || 0) === 0 ? (
                 <tr>
-                  <td colSpan={12} style={{ padding: 24, textAlign: "center", color: "#6B7280" }}>
+                  <td colSpan={12} style={{ padding: 28, textAlign: "center", color: "#6B7280" }}>
                     No orders match the selected filters in this period.
                   </td>
                 </tr>
               ) : (
-                report!.orders.map((row) => (
-                  <tr key={row.orderId} style={{ borderBottom: "1px solid #F3F4F6" }}>
-                    <td style={{ padding: "10px 8px", fontWeight: 700 }}>
-                      <Link
-                        href={`/secure-product-manager/orders/${encodeURIComponent(row.orderId)}`}
-                        style={{ color: "#d40027", textDecoration: "none" }}
-                      >
-                        {row.orderNumber || row.orderId}
-                      </Link>
-                    </td>
-                    <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>{formatIstDateTime(row.createdAt)}</td>
-                    <td style={{ padding: "10px 8px" }}>
-                      <div style={{ fontWeight: 700 }}>{row.customerName}</div>
-                      <div style={{ fontSize: 11.5, color: "#6B7280" }}>{row.email}</div>
-                    </td>
-                    <td style={{ padding: "10px 8px", maxWidth: 240 }}>{row.productDetails}</td>
-                    <td style={{ padding: "10px 8px" }}>{row.quantity}</td>
-                    <td style={{ padding: "10px 8px" }}>{formatPrice(row.subtotal)}</td>
-                    <td style={{ padding: "10px 8px" }}>{formatPrice(row.gst)}</td>
-                    <td style={{ padding: "10px 8px" }}>{formatPrice(row.discount)}</td>
-                    <td style={{ padding: "10px 8px" }}>{formatPrice(row.deliveryCharge)}</td>
-                    <td style={{ padding: "10px 8px", fontWeight: 800 }}>{formatPrice(row.finalAmount)}</td>
-                    <td style={{ padding: "10px 8px" }}>{row.paymentStatus}</td>
-                    <td style={{ padding: "10px 8px" }}>{row.orderStatus}</td>
-                  </tr>
-                ))
+                report!.orders.map((row) => {
+                  const payBadge = getStatusBadgeStyle(row.paymentStatus, "payment")
+                  const ordBadge = getStatusBadgeStyle(row.orderStatus, "order")
+                  return (
+                    <tr key={row.orderId} style={{ borderBottom: "1px solid #F3F4F6" }}>
+                      <td style={{ padding: "10px", fontWeight: 700, whiteSpace: "nowrap" }}>
+                        <Link
+                          href={`/secure-product-manager/orders/${encodeURIComponent(row.orderId)}`}
+                          style={{ color: "#d40027", textDecoration: "none" }}
+                        >
+                          {row.orderNumber || row.orderId}
+                        </Link>
+                      </td>
+                      <td style={{ padding: "10px", whiteSpace: "nowrap", color: "#4B5563" }}>{formatIstDateTime(row.createdAt)}</td>
+                      <td style={{ padding: "10px", minWidth: 150 }}>
+                        <div style={{ fontWeight: 700, color: "#111827" }}>{row.customerName}</div>
+                        <div style={{ fontSize: 11.5, color: "#6B7280", wordBreak: "break-word" }}>{row.email}</div>
+                      </td>
+                      <td style={{ padding: "10px", minWidth: 180, maxWidth: 260, color: "#374151", lineHeight: 1.4 }}>{row.productDetails}</td>
+                      <td style={{ padding: "10px", textAlign: "right", fontWeight: 600 }}>{row.quantity}</td>
+                      <td style={{ padding: "10px", textAlign: "right", whiteSpace: "nowrap" }}>{formatPrice(row.subtotal)}</td>
+                      <td style={{ padding: "10px", textAlign: "right", whiteSpace: "nowrap" }}>{formatPrice(row.gst)}</td>
+                      <td style={{ padding: "10px", textAlign: "right", whiteSpace: "nowrap" }}>{formatPrice(row.discount)}</td>
+                      <td style={{ padding: "10px", textAlign: "right", whiteSpace: "nowrap" }}>{formatPrice(row.deliveryCharge)}</td>
+                      <td style={{ padding: "10px", textAlign: "right", fontWeight: 800, whiteSpace: "nowrap", color: "#111827" }}>{formatPrice(row.finalAmount)}</td>
+                      <td style={{ padding: "10px", whiteSpace: "nowrap" }}>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            padding: "3px 8px",
+                            borderRadius: 999,
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            background: payBadge.bg,
+                            color: payBadge.color,
+                            border: `1px solid ${payBadge.border}`,
+                          }}
+                        >
+                          {row.paymentStatus}
+                        </span>
+                      </td>
+                      <td style={{ padding: "10px", whiteSpace: "nowrap" }}>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            padding: "3px 8px",
+                            borderRadius: 999,
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            background: ordBadge.bg,
+                            color: ordBadge.color,
+                            border: `1px solid ${ordBadge.border}`,
+                          }}
+                        >
+                          {row.orderStatus}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>
@@ -604,7 +717,7 @@ export default function SalesReportClient() {
 
         {/* Pagination */}
         {report && report.pagination.totalPages > 1 && (
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "center", marginTop: 14 }}>
             <span style={{ fontSize: 12.5, color: "#6B7280" }}>
               Page {report.pagination.page} of {report.pagination.totalPages}
             </span>
@@ -613,7 +726,7 @@ export default function SalesReportClient() {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #D1D5DB", background: "#FFFFFF", fontSize: 12.5, fontWeight: 700, cursor: page <= 1 ? "not-allowed" : "pointer" }}
+                style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #D1D5DB", background: "#FFFFFF", fontSize: 12.5, fontWeight: 700, cursor: page <= 1 ? "not-allowed" : "pointer", opacity: page <= 1 ? 0.5 : 1 }}
               >
                 Previous
               </button>
@@ -621,7 +734,7 @@ export default function SalesReportClient() {
                 type="button"
                 disabled={page >= report.pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #D1D5DB", background: "#FFFFFF", fontSize: 12.5, fontWeight: 700, cursor: page >= report.pagination.totalPages ? "not-allowed" : "pointer" }}
+                style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #D1D5DB", background: "#FFFFFF", fontSize: 12.5, fontWeight: 700, cursor: page >= report.pagination.totalPages ? "not-allowed" : "pointer", opacity: page >= report.pagination.totalPages ? 0.5 : 1 }}
               >
                 Next
               </button>
