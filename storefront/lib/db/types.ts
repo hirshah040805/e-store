@@ -581,7 +581,9 @@ export interface StockOrderLineInput {
 }
 
 export type ReturnStatus =
+  | "Pending"
   | "Requested"
+  | "Accepted"
   | "Approved"
   | "Return Received"
   | "Wallet Credited"

@@ -59,7 +59,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
-  const { session, errorResponse } = await requirePMSession(["refund_manager"])
+  const { session, errorResponse } = await requirePMSession(["return_cancel_manager"])
   if (errorResponse) return errorResponse
 
   const { orderId } = await params

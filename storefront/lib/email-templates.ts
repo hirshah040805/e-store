@@ -99,6 +99,324 @@ function renderClaspoShell({
 </html>`
 }
 
+export interface ParsedOrderEmailItem {
+  name: string
+  imageUrl?: string
+  quantity: number
+  packLabel?: string
+  colorName?: string
+  price?: number
+}
+
+function parseOrderItemsForEmail(
+  rawSource?: string,
+  fallbackName?: string,
+  fallbackImageUrl?: string
+): ParsedOrderEmailItem[] {
+  const candidates = [rawSource, fallbackName].filter(
+    (v): v is string => typeof v === "string" && v.trim().length > 0
+  )
+
+  for (const candidate of candidates) {
+    const trimmed = candidate.trim()
+    if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        const arr = Array.isArray(parsed) ? parsed : [parsed]
+        const items: ParsedOrderEmailItem[] = arr
+          .filter((item) => item && typeof item === "object")
+          .map((item: Record<string, unknown>) => {
+            const qtyRaw = Number(item.quantity ?? item.qty ?? 1)
+            const quantity = Number.isFinite(qtyRaw) && qtyRaw > 0 ? qtyRaw : 1
+            const priceRaw = Number(
+              item.effectivePrice ?? item.discountPrice ?? item.regularPrice ?? item.price ?? item.grossAmount
+            )
+            return {
+              name: String(item.name || item.productName || item.title || fallbackName || "CLASPO Product"),
+              imageUrl: typeof item.imageUrl === "string" && item.imageUrl.trim() ? item.imageUrl.trim() : fallbackImageUrl,
+              quantity,
+              packLabel: typeof item.packLabel === "string" && item.packLabel.trim() ? item.packLabel.trim() : undefined,
+              colorName: typeof item.colorName === "string" && item.colorName.trim() ? item.colorName.trim() : undefined,
+              price: Number.isFinite(priceRaw) && priceRaw > 0 ? priceRaw : undefined,
+            }
+          })
+        if (items.length > 0) return items
+      } catch {
+        // Fall through to plain-text fallback
+      }
+    }
+  }
+
+  return [
+    {
+      name: (fallbackName || "CLASPO Order").trim(),
+      imageUrl: fallbackImageUrl,
+      quantity: 1,
+    },
+  ]
+}
+
+function formatEmailDateTime(value?: string | Date | null, includeTime = true): string {
+  if (!value) return ""
+  const d = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(d.getTime())) return typeof value === "string" ? value : ""
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    ...(includeTime ? { hour: "2-digit", minute: "2-digit", hour12: true } : {}),
+    timeZone: "Asia/Kolkata",
+  }).format(d)
+}
+
+function formatEmailInr(amount?: number | string | null): string {
+  if (amount === undefined || amount === null || amount === "") return ""
+  const num = Number(amount)
+  if (!Number.isFinite(num)) return ""
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(num)
+}
+
+const CLASPO_WHITE_LOGO_URL =
+  "https://res.cloudinary.com/kqy4zinu/image/upload/v1798436423/claspo/brand/claspo-latest-logo-white_288f4bc9.png"
+
+function buildCollectedByCustomerEmailHtml(params: {
+  customerName: string
+  orderId: string
+  productName: string
+  imageUrl?: string
+  itemsRaw?: string
+  orderDate?: string
+  collectedAt?: string
+  paymentStatus?: string
+  paymentMethod?: string
+  totalAmount?: number | string
+  courierName?: string
+  comments?: string
+  trackUrl: string
+  storeUrl: string
+}): string {
+  const items = parseOrderItemsForEmail(params.itemsRaw, params.productName, params.imageUrl)
+  const formattedOrderDate = formatEmailDateTime(params.orderDate, false)
+  const formattedCollectedAt =
+    formatEmailDateTime(params.collectedAt, true) || formatEmailDateTime(new Date(), true)
+  const formattedAmount = formatEmailInr(params.totalAmount)
+  const paymentStatusText = params.paymentStatus?.trim() || "Confirmed"
+
+  const itemsRowsHtml = items
+    .map((item, idx) => {
+      const metaParts = [item.packLabel, item.colorName].filter(Boolean)
+      const borderTop = idx > 0 ? `border-top:1px solid #e5e7eb;padding-top:12px;margin-top:12px;` : ""
+      const itemImageHtml = item.imageUrl
+        ? `<td width="72" valign="top" style="padding-right:14px;">
+            <img src="${escapeEmailHtml(item.imageUrl)}" alt="${escapeEmailHtml(item.name)}" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;background:#ffffff;" />
+          </td>`
+        : `<td width="72" valign="top" style="padding-right:14px;">
+            <table width="64" height="64" cellpadding="0" cellspacing="0" style="width:64px;height:64px;border-radius:8px;border:1px solid #e5e7eb;background:#f1f5f9;">
+              <tr>
+                <td align="center" valign="middle" style="font-size:18px;font-weight:800;color:#64748b;">C</td>
+              </tr>
+            </table>
+          </td>`
+
+      return `<table width="100%" cellpadding="0" cellspacing="0" style="${borderTop}">
+        <tr>
+          ${itemImageHtml}
+          <td valign="middle">
+            <div style="font-size:14.5px;font-weight:700;color:${DARK_SLATE};line-height:1.35;">${escapeEmailHtml(item.name)}</div>
+            ${
+              metaParts.length > 0
+                ? `<div style="font-size:12.5px;color:#64748b;margin-top:3px;">${escapeEmailHtml(metaParts.join(" · "))}</div>`
+                : ""
+            }
+            <div style="font-size:12.5px;color:#334155;margin-top:4px;font-weight:600;">Quantity: ${item.quantity}${
+              item.price ? ` &nbsp;|&nbsp; ${escapeEmailHtml(formatEmailInr(item.price))}` : ""
+            }</div>
+          </td>
+        </tr>
+      </table>`
+    })
+    .join("")
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Order Has Been Collected! — CLASPO</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f3f4f6;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:${DARK_SLATE};-webkit-font-smoothing:antialiased;">
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f3f4f6;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid ${BORDER_LIGHT};">
+          <!-- Brand Header -->
+          <tr>
+            <td align="center" style="background-color:${BRAND_RED};padding:22px 24px;">
+              <a href="${escapeEmailHtml(params.storeUrl)}" style="text-decoration:none;display:inline-block;">
+                <img src="${CLASPO_WHITE_LOGO_URL}" alt="CLASPO" height="30" style="display:block;height:30px;width:auto;border:0;color:#ffffff;font-size:20px;font-weight:900;letter-spacing:0.12em;" />
+              </a>
+            </td>
+          </tr>
+
+          <!-- Hero Greeting & Collection Badge -->
+          <tr>
+            <td style="padding:28px 28px 20px;text-align:center;border-bottom:1px solid #f1f5f9;">
+              <table cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto 14px;">
+                <tr>
+                  <td style="background-color:#ecfdf5;border:1px solid #a7f3d0;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#047857;">
+                    &#10003;&nbsp; Collected by Customer
+                  </td>
+                </tr>
+              </table>
+              <h1 style="margin:0 0 10px;font-size:24px;line-height:1.25;font-weight:900;color:${DARK_SLATE};">
+                Your Order Has Been Collected!
+              </h1>
+              <p style="margin:0;font-size:14.5px;line-height:1.6;color:#475569;">
+                Hi ${escapeEmailHtml(params.customerName)}, thank you for shopping with CLASPO. Your order <strong style="color:${DARK_SLATE};">${escapeEmailHtml(params.orderId)}</strong> has been collected and marked complete.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Body Content -->
+          <tr>
+            <td style="padding:24px 28px 28px;">
+              <!-- Collection Confirmation Box -->
+              <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;margin-bottom:20px;">
+                <tr>
+                  <td style="padding:14px 16px;">
+                    <div style="font-size:11px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:#047857;margin-bottom:4px;">
+                      Collection Confirmation
+                    </div>
+                    <div style="font-size:13.5px;color:#14532d;line-height:1.5;">
+                      Collected on <strong>${escapeEmailHtml(formattedCollectedAt)}</strong>${
+                        params.courierName ? ` via <strong>${escapeEmailHtml(params.courierName)}</strong>` : ""
+                      }.
+                    </div>
+                    ${
+                      params.comments
+                        ? `<div style="font-size:12.5px;color:#166534;margin-top:6px;">Note: ${escapeEmailHtml(params.comments)}</div>`
+                        : ""
+                    }
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Order Summary Details -->
+              <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#ffffff;border:1px solid ${BORDER_LIGHT};border-radius:10px;margin-bottom:20px;">
+                <tr>
+                  <td style="padding:14px 16px;border-bottom:1px solid #f1f5f9;background-color:${SURFACE_GRAY};">
+                    <span style="font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;">
+                      Order Information
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 16px;">
+                    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="font-size:13.5px;">
+                      <tr>
+                        <td style="padding:5px 0;color:#64748b;">Order ID</td>
+                        <td align="right" style="padding:5px 0;font-weight:700;font-family:monospace;color:${DARK_SLATE};">${escapeEmailHtml(params.orderId)}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:5px 0;color:#64748b;">Customer Name</td>
+                        <td align="right" style="padding:5px 0;font-weight:600;color:${DARK_SLATE};">${escapeEmailHtml(params.customerName)}</td>
+                      </tr>
+                      ${
+                        formattedOrderDate
+                          ? `<tr>
+                              <td style="padding:5px 0;color:#64748b;">Order Date</td>
+                              <td align="right" style="padding:5px 0;font-weight:600;color:${DARK_SLATE};">${escapeEmailHtml(formattedOrderDate)}</td>
+                            </tr>`
+                          : ""
+                      }
+                      <tr>
+                        <td style="padding:5px 0;color:#64748b;">Payment Status</td>
+                        <td align="right" style="padding:5px 0;font-weight:700;color:#047857;">${escapeEmailHtml(paymentStatusText)}${
+                          params.paymentMethod ? ` (${escapeEmailHtml(params.paymentMethod)})` : ""
+                        }</td>
+                      </tr>
+                      ${
+                        formattedAmount
+                          ? `<tr>
+                              <td style="padding:5px 0;color:#64748b;">Order Amount</td>
+                              <td align="right" style="padding:5px 0;font-weight:800;color:${DARK_SLATE};">${escapeEmailHtml(formattedAmount)}</td>
+                            </tr>`
+                          : ""
+                      }
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Items Collected -->
+              <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:${SURFACE_GRAY};border:1px solid ${BORDER_LIGHT};border-radius:10px;margin-bottom:22px;">
+                <tr>
+                  <td style="padding:12px 16px;border-bottom:1px solid ${BORDER_LIGHT};">
+                    <span style="font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;">
+                      Items Collected
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 16px;">
+                    ${itemsRowsHtml}
+                  </td>
+                </tr>
+              </table>
+
+              <!-- CTA -->
+              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+                <tr>
+                  <td align="center" style="padding:4px 0 8px;">
+                    <a href="${escapeEmailHtml(params.trackUrl)}" style="display:inline-block;padding:12px 28px;background-color:${BRAND_RED};color:#ffffff;text-decoration:none;border-radius:8px;font-weight:800;font-size:14px;">
+                      View Order Details &rarr;
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:${DARK_SLATE};padding:22px 28px;text-align:center;color:#cbd5e1;font-size:12.5px;line-height:1.6;">
+              <div style="color:#ffffff;font-weight:700;font-size:13px;margin-bottom:6px;">
+                Thank you for choosing CLASPO! We hope you enjoy your purchase.
+              </div>
+              <div style="margin-bottom:10px;color:#94a3b8;">
+                Need help? Contact us at
+                <a href="mailto:support@claspo.store" style="color:#ffffff;text-decoration:underline;">support@claspo.store</a>
+                &nbsp;|&nbsp;
+                <a href="tel:+916351854283" style="color:#ffffff;text-decoration:none;">+91 6351854283</a>
+              </div>
+              <div style="margin-bottom:10px;">
+                <a href="https://www.instagram.com/claspo.store/" style="color:#e2e8f0;text-decoration:none;margin:0 8px;font-weight:600;">Instagram</a>
+                &middot;
+                <a href="https://wa.me/916351854283" style="color:#e2e8f0;text-decoration:none;margin:0 8px;font-weight:600;">WhatsApp</a>
+                &middot;
+                <a href="https://www.facebook.com/p/Claspostore-61586667457643/" style="color:#e2e8f0;text-decoration:none;margin:0 8px;font-weight:600;">Facebook</a>
+                &middot;
+                <a href="https://www.linkedin.com/company/claspostore/" style="color:#e2e8f0;text-decoration:none;margin:0 8px;font-weight:600;">LinkedIn</a>
+              </div>
+              <div style="font-size:11px;color:#64748b;">
+                &copy; ${new Date().getFullYear()} CLASPO. All rights reserved. &nbsp;|&nbsp;
+                <a href="${escapeEmailHtml(params.storeUrl)}" style="color:#94a3b8;text-decoration:none;">claspo.store</a>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+}
+
 export function buildCustomerShipmentEmailHtml(params: {
   customerName: string
   orderId: string
@@ -106,6 +424,12 @@ export function buildCustomerShipmentEmailHtml(params: {
   productName: string
   productSubtitle?: string
   imageUrl?: string
+  itemsRaw?: string
+  orderDate?: string
+  collectedAt?: string
+  paymentStatus?: string
+  paymentMethod?: string
+  totalAmount?: number | string
   courierName?: string
   awbNumber?: string
   expectedDelivery?: string
@@ -113,6 +437,10 @@ export function buildCustomerShipmentEmailHtml(params: {
   trackUrl: string
   storeUrl: string
 }): string {
+  if ((params.status || "").trim().toLowerCase() === "collected by customer") {
+    return buildCollectedByCustomerEmailHtml(params)
+  }
+
   const activeIdx = mapOrderStatusToStepIndex(params.status)
   const isCancelled = /cancel|reject/i.test(params.status)
 

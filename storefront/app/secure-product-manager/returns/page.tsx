@@ -9,7 +9,7 @@ export const metadata = {
 
 export default async function ManagerReturnsPage() {
   const session = await getProductManagerSession()
-  if (!session || !hasPMRole(session.roles, ["return_cancel_manager", "refund_manager"])) {
+  if (!session || !hasPMRole(session.roles, ["return_cancel_manager"])) {
     redirect("/secure-product-manager")
   }
   return <ReturnsClient userRoles={session.roles} />

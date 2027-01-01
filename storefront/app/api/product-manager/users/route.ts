@@ -10,7 +10,6 @@ const roleEnum = z.enum([
   "super_admin",
   "order_status_manager",
   "return_cancel_manager",
-  "refund_manager",
   "product_inventory_manager",
   "marketing_content_manager",
 ])

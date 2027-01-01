@@ -28,7 +28,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
-  const { session, errorResponse } = await requirePMSession(["return_cancel_manager", "refund_manager"])
+  const { session, errorResponse } = await requirePMSession(["return_cancel_manager"])
   if (errorResponse) return errorResponse
 
   const { orderId } = await params
@@ -52,9 +52,9 @@ export async function POST(
     )
   }
 
-  if (parsed.data.refundPayment && !hasPMRole(session.roles, ["refund_manager"])) {
+  if (parsed.data.refundPayment && !hasPMRole(session.roles, ["return_cancel_manager"])) {
     return NextResponse.json(
-      { error: "Forbidden: Refund Manager role is required to trigger payment refunds." },
+      { error: "Forbidden: Return & Cancellation Manager role is required to trigger payment refunds." },
       { status: 403 }
     )
   }

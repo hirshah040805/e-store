@@ -150,6 +150,12 @@ export async function sendOrderStatusEmail({
   awbNumber,
   expectedDelivery,
   imageUrl,
+  orderDate,
+  collectedAt,
+  paymentStatus,
+  paymentMethod,
+  totalAmount,
+  itemsRaw,
 }: {
   to: string
   customerName: string
@@ -161,16 +167,72 @@ export async function sendOrderStatusEmail({
   awbNumber?: string
   expectedDelivery?: string
   imageUrl?: string
+  orderDate?: string
+  collectedAt?: string
+  paymentStatus?: string
+  paymentMethod?: string
+  totalAmount?: number | string
+  itemsRaw?: string
 }) {
   const storeUrl = process.env.NEXT_PUBLIC_STORE_URL ?? "https://claspo.store"
   const trackUrl = `${storeUrl}/track-order?orderId=${encodeURIComponent(orderId)}&email=${encodeURIComponent(to)}`
 
+  let resolvedOrderDate = orderDate
+  let resolvedCollectedAt = collectedAt
+  let resolvedPaymentStatus = paymentStatus
+  let resolvedPaymentMethod = paymentMethod
+  let resolvedTotalAmount = totalAmount
+  let resolvedItemsRaw = itemsRaw
+  let resolvedCustomerName = customerName
+
+  if (
+    (status || "").trim().toLowerCase() === "collected by customer" &&
+    (!resolvedOrderDate || !resolvedCollectedAt || !resolvedPaymentStatus || resolvedTotalAmount === undefined || !resolvedItemsRaw)
+  ) {
+    try {
+      const { prisma } = await import("./prisma")
+      const dbOrder = await prisma.order.findFirst({
+        where: { OR: [{ orderId }, { orderNumber: orderId }] },
+        select: {
+          customerName: true,
+          itemsRaw: true,
+          createdAt: true,
+          collectedAt: true,
+          lastStatusUpdatedAt: true,
+          paymentStatus: true,
+          paymentMethod: true,
+          totalAmount: true,
+        },
+      })
+      if (dbOrder) {
+        resolvedCustomerName = resolvedCustomerName || dbOrder.customerName
+        resolvedItemsRaw = resolvedItemsRaw || dbOrder.itemsRaw
+        resolvedOrderDate = resolvedOrderDate || dbOrder.createdAt?.toISOString()
+        resolvedCollectedAt =
+          resolvedCollectedAt || dbOrder.collectedAt?.toISOString() || dbOrder.lastStatusUpdatedAt?.toISOString()
+        resolvedPaymentStatus = resolvedPaymentStatus || dbOrder.paymentStatus
+        resolvedPaymentMethod = resolvedPaymentMethod || dbOrder.paymentMethod
+        if (resolvedTotalAmount === undefined && dbOrder.totalAmount !== undefined) {
+          resolvedTotalAmount = Number(dbOrder.totalAmount)
+        }
+      }
+    } catch {
+      // Fall back gracefully to caller-provided fields
+    }
+  }
+
   const html = buildCustomerShipmentEmailHtml({
-    customerName,
+    customerName: resolvedCustomerName,
     orderId,
     status,
     productName: product,
     imageUrl,
+    itemsRaw: resolvedItemsRaw,
+    orderDate: resolvedOrderDate,
+    collectedAt: resolvedCollectedAt,
+    paymentStatus: resolvedPaymentStatus,
+    paymentMethod: resolvedPaymentMethod,
+    totalAmount: resolvedTotalAmount,
     courierName,
     awbNumber,
     expectedDelivery,
@@ -607,7 +669,7 @@ export async function sendReturnStatusEmail({
   customerName: string
   returnId: string
   orderId: string
-  status: "Requested" | "Approved" | "Return Received" | "Wallet Credited" | "Rejected"
+  status: "Pending" | "Requested" | "Accepted" | "Approved" | "Return Received" | "Wallet Credited" | "Rejected"
   amount: number
   remarks?: string
   walletBalance?: number
@@ -623,14 +685,16 @@ export async function sendReturnStatusEmail({
   const eAmount = `₹${Number(amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
   const statusHeadlines: Record<typeof status, string> = {
+    Pending: "Return Request Submitted",
     Requested: "Return Request Submitted",
+    Accepted: "Return Request Accepted",
     Approved: "Return Request Approved",
     "Return Received": "Returned Product Received",
     "Wallet Credited": "Amount Credited to CLASPO Wallet",
     Rejected: "Return Request Rejected",
   }
 
-  const headline = statusHeadlines[status]
+  const headline = statusHeadlines[status] || `Return Request ${status}`
   const html = `
 <!DOCTYPE html>
 <html lang="en">
