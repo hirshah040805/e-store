@@ -22,7 +22,7 @@ async function resolveProductByAnyId(identifier: string) {
     where: {
       OR: [{ productId: identifier }, { slug: identifier }],
     },
-    select: { productId: true, slug: true },
+    select: { productId: true, slug: true, status: true },
   })
 }
 
@@ -31,7 +31,7 @@ async function fetchUserWishlistPayload(userId: string) {
     where: { userId },
     include: {
       product: {
-        select: { productId: true, slug: true },
+        select: { productId: true, slug: true, status: true },
       },
     },
     orderBy: { createdAt: "desc" },
@@ -87,6 +87,15 @@ export async function POST(req: NextRequest) {
         },
       },
     })
+
+    const isAdding =
+      parsed.data.action === "add" || (parsed.data.action === "toggle" && !existing)
+    if (isAdding && product.status === "Inactive") {
+      return NextResponse.json(
+        { error: "This product is currently unavailable." },
+        { status: 400 }
+      )
+    }
 
     let inWishlist = Boolean(existing)
 

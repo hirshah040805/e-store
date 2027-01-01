@@ -672,13 +672,48 @@ export async function updateProductById(
 
 export async function deleteProductById(
   productId: string,
-  _hardDelete?: boolean
-): Promise<boolean> {
+  hardDelete = false
+): Promise<{ success: boolean; blockedReason?: string }> {
   try {
+    if (!hardDelete) {
+      await prisma.product.update({
+        where: { productId },
+        data: { status: "Inactive", inStock: false, updatedAt: new Date() },
+      })
+      return { success: true }
+    }
+
+    const [orderRef, returnRef, stockTxRef, procurementRef] = await Promise.all([
+      prisma.order.findFirst({
+        where: { itemsRaw: { contains: productId } },
+        select: { orderId: true },
+      }),
+      prisma.returnRequest.findFirst({
+        where: { productId },
+        select: { returnId: true },
+      }),
+      prisma.stockTransaction.findFirst({
+        where: { productId },
+        select: { transactionId: true },
+      }),
+      prisma.purchaseOrder.findFirst({
+        where: { productId },
+        select: { poId: true },
+      }),
+    ])
+
+    if (orderRef || returnRef || stockTxRef || procurementRef) {
+      return {
+        success: false,
+        blockedReason:
+          "Cannot permanently delete this product because it is linked to historical orders, return requests, stock transactions, or procurement records. Keep it Inactive to preserve order and invoice history.",
+      }
+    }
+
     await prisma.product.delete({ where: { productId } })
-    return true
+    return { success: true }
   } catch {
-    return false
+    return { success: false }
   }
 }
 
