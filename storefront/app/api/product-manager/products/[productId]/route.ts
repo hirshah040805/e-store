@@ -532,9 +532,11 @@ export async function DELETE(
   const { searchParams } = new URL(request.url)
   const isHardDelete = searchParams.get("hard") === "true"
 
-  // Prefer soft-delete (deactivate) to protect historical customer orders and reviews
-  const success = await deleteProductById(productId, !isHardDelete)
-  if (!success) {
+  const result = await deleteProductById(productId, isHardDelete)
+  if (!result.success) {
+    if (result.blockedReason) {
+      return NextResponse.json({ error: result.blockedReason }, { status: 409 })
+    }
     return NextResponse.json(
       { error: "Failed to remove product" },
       { status: 500 }

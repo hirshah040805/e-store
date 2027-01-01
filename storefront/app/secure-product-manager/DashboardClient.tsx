@@ -67,13 +67,27 @@ export default function DashboardClient({
   const notify = usePmNotification()
   const [products, setProducts] = useState<Product[]>(initialProducts)
   const [metrics, setMetrics] = useState(initialMetrics)
+  const [statusTab, setStatusTab] = useState<"Active" | "Inactive">("Active")
   const [searchTerm, setSearchTerm] = useState("")
   const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [showConfirmModal, setShowConfirmModal] = useState<string | null>(null)
-  const [actionSuccess, setActionSuccess] = useState("")
+  const [confirmPermanentDeleteId, setConfirmPermanentDeleteId] = useState<string | null>(null)
 
-  // Deduplicate by product ID and apply search filter
+  const { activeCount, inactiveCount } = useMemo(() => {
+    let active = 0
+    let inactive = 0
+    const seen = new Set<string>()
+    for (const p of products) {
+      const pid = (p.productId || p.id || "").trim()
+      if (!pid || seen.has(pid)) continue
+      seen.add(pid)
+      if (p.status === "Inactive") inactive++
+      else active++
+    }
+    return { activeCount: active, inactiveCount: inactive }
+  }, [products])
+
+  // Deduplicate by product ID and apply status tab + search filter
   const filteredProducts = useMemo(() => {
     const seenIds = new Set<string>()
     const q = searchTerm.toLowerCase()
@@ -82,50 +96,75 @@ export default function DashboardClient({
       if (!pid || seenIds.has(pid)) return false
       seenIds.add(pid)
 
+      const isInactive = p.status === "Inactive"
+      if (statusTab === "Active" && isInactive) return false
+      if (statusTab === "Inactive" && !isInactive) return false
+
       return (
         !q ||
         p.name.toLowerCase().includes(q) ||
         pid.toLowerCase().includes(q) ||
-        (p.sku && p.sku.toLowerCase().includes(q))
+        (p.sku && p.sku.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q))
       )
     })
-  }, [products, searchTerm])
+  }, [products, searchTerm, statusTab])
 
   const { items: paginatedProducts, pagination } = useMemo(
     () => paginateItems(filteredProducts, page, 5),
     [filteredProducts, page]
   )
 
-  const handleDelete = async (productId: string, hard = false) => {
+  const refreshMetrics = async () => {
+    const updated = await fetch("/api/product-manager/products?limit=1").then((r) => r.json())
+    if (updated.metrics) setMetrics(updated.metrics)
+  }
+
+  const handleStatusChange = async (productId: string, nextStatus: "Active" | "Inactive") => {
     setDeletingId(productId)
     try {
-      const res = await fetch(`/api/product-manager/products/${productId}?hard=${hard}`, {
-        method: "DELETE",
+      const res = await fetch(`/api/product-manager/products/${encodeURIComponent(productId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
       })
       const data = await res.json()
-      if (res.ok) {
-        if (hard) {
-          setProducts((prev) => prev.filter((p) => p.id !== productId))
-        } else {
-          setProducts((prev) =>
-            prev.map((p) =>
-              p.id === productId ? { ...p, status: "Inactive", inStock: false } : p
-            )
-          )
-        }
-        notify.success(data.message || "Operation completed successfully", "Product Updated")
-
-        // Refresh metrics
-        const updated = await fetch("/api/product-manager/products?limit=1").then((r) => r.json())
-        if (updated.metrics) setMetrics(updated.metrics)
+      if (res.ok && data.product) {
+        setProducts((prev) => prev.map((p) => (p.id === productId ? data.product : p)))
+        notify.success(
+          nextStatus === "Active" ? "Product activated and moved to Active Products." : "Product deactivated and moved to Inactive Products.",
+          nextStatus === "Active" ? "Product Activated" : "Product Deactivated"
+        )
+        await refreshMetrics()
       } else {
-        notify.error(data.error || "Failed to remove product", { title: "Delete Failed" })
+        notify.error(data.error || `Failed to mark product as ${nextStatus}`, { title: "Update Failed" })
       }
     } catch {
       notify.error("Network error. Please try again.", { title: "Network Error" })
     } finally {
       setDeletingId(null)
-      setShowConfirmModal(null)
+    }
+  }
+
+  const handlePermanentDelete = async (productId: string) => {
+    setDeletingId(productId)
+    try {
+      const res = await fetch(`/api/product-manager/products/${encodeURIComponent(productId)}?hard=true`, {
+        method: "DELETE",
+      })
+      const data = await res.json()
+      if (res.ok) {
+        setProducts((prev) => prev.filter((p) => p.id !== productId))
+        notify.success(data.message || "Product permanently deleted.", "Product Deleted")
+        await refreshMetrics()
+      } else {
+        notify.error(data.error || "Failed to permanently delete product", { title: "Delete Blocked" })
+      }
+    } catch {
+      notify.error("Network error. Please try again.", { title: "Network Error" })
+    } finally {
+      setDeletingId(null)
+      setConfirmPermanentDeleteId(null)
     }
   }
 
@@ -149,30 +188,6 @@ export default function DashboardClient({
           <span>Add New Product</span>
         </Link>
       </div>
-
-      {/* Action Notification */}
-      {actionSuccess && (
-        <div
-          style={{
-            padding: "12px 18px",
-            background: "#ECFDF5",
-            border: "1px solid #A7F3D0",
-            borderRadius: 8,
-            color: "#065F46",
-            fontSize: 14,
-            fontWeight: 600,
-            marginBottom: 24,
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-          <span>{actionSuccess}</span>
-        </div>
-      )}
 
       {/* ── Stat Cards ── */}
       <div className="pm-stats-grid">
@@ -231,16 +246,59 @@ export default function DashboardClient({
         </div>
       </div>
 
-      {/* ── Search Bar ── */}
+      {/* ── Active / Inactive Tabs & Search Bar ── */}
       <div
         className="pm-card"
-        style={{ padding: "16px 20px", marginBottom: 24, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}
+        style={{ padding: "16px 20px", marginBottom: 24, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}
       >
-        <div style={{ flex: "1 1 300px", minWidth: 0, position: "relative" }}>
+        <div style={{ display: "inline-flex", gap: 8, background: "#F3F4F6", padding: 4, borderRadius: 10 }}>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusTab("Active")
+              setPage(1)
+            }}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 8,
+              border: "none",
+              fontSize: 13.5,
+              fontWeight: 700,
+              cursor: "pointer",
+              background: statusTab === "Active" ? "#FFFFFF" : "transparent",
+              color: statusTab === "Active" ? "#111827" : "#6B7280",
+              boxShadow: statusTab === "Active" ? "0 1px 2px rgba(0,0,0,0.08)" : "none",
+            }}
+          >
+            Active Products ({activeCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusTab("Inactive")
+              setPage(1)
+            }}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 8,
+              border: "none",
+              fontSize: 13.5,
+              fontWeight: 700,
+              cursor: "pointer",
+              background: statusTab === "Inactive" ? "#FFFFFF" : "transparent",
+              color: statusTab === "Inactive" ? "#111827" : "#6B7280",
+              boxShadow: statusTab === "Inactive" ? "0 1px 2px rgba(0,0,0,0.08)" : "none",
+            }}
+          >
+            Inactive Products ({inactiveCount})
+          </button>
+        </div>
+
+        <div style={{ flex: "1 1 280px", minWidth: 0, position: "relative" }}>
           <input
             type="text"
             className="pm-input"
-            placeholder="Search by product name, ID, or SKU…"
+            placeholder="Search by product name, ID, SKU, or category…"
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value)
@@ -412,22 +470,35 @@ export default function DashboardClient({
                           </Link>
 
                           {isInactive ? (
-                            <button
-                              onClick={() => handleDelete(p.id, false)}
-                              className="pm-btn pm-btn-secondary"
-                              style={{ padding: "6px 12px", fontSize: 13, color: "#059669" }}
-                              disabled={deletingId === p.id}
-                            >
-                              Activate
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleStatusChange(p.id, "Active")}
+                                className="pm-btn pm-btn-secondary"
+                                style={{ padding: "6px 12px", fontSize: 13, color: "#059669", borderColor: "#A7F3D0", background: "#ECFDF5" }}
+                                disabled={deletingId === p.id}
+                              >
+                                {deletingId === p.id ? "Activating…" : "Activate"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmPermanentDeleteId(p.id)}
+                                className="pm-btn pm-btn-danger"
+                                style={{ padding: "6px 12px", fontSize: 13 }}
+                                disabled={deletingId === p.id}
+                              >
+                                Delete Permanently
+                              </button>
+                            </>
                           ) : (
                             <button
-                              onClick={() => setShowConfirmModal(p.id)}
-                              className="pm-btn pm-btn-danger"
-                              style={{ padding: "6px 12px", fontSize: 13 }}
+                              type="button"
+                              onClick={() => handleStatusChange(p.id, "Inactive")}
+                              className="pm-btn pm-btn-secondary"
+                              style={{ padding: "6px 12px", fontSize: 13, color: "#B91C1C", borderColor: "#FECACA", background: "#FEF2F2" }}
                               disabled={deletingId === p.id}
                             >
-                              Deactivate
+                              {deletingId === p.id ? "Deactivating…" : "Deactivate"}
                             </button>
                           )}
                         </div>
@@ -537,22 +608,35 @@ export default function DashboardClient({
                         Edit
                       </Link>
                       {isInactive ? (
-                        <button
-                          onClick={() => handleDelete(p.id, false)}
-                          className="pm-btn pm-btn-secondary"
-                          style={{ padding: "9px 12px", fontSize: 13, color: "#059669" }}
-                          disabled={deletingId === p.id}
-                        >
-                          Activate
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleStatusChange(p.id, "Active")}
+                            className="pm-btn pm-btn-secondary"
+                            style={{ padding: "9px 12px", fontSize: 13, color: "#059669", borderColor: "#A7F3D0", background: "#ECFDF5" }}
+                            disabled={deletingId === p.id}
+                          >
+                            {deletingId === p.id ? "Activating…" : "Activate"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmPermanentDeleteId(p.id)}
+                            className="pm-btn pm-btn-danger"
+                            style={{ padding: "9px 12px", fontSize: 13, gridColumn: "1 / -1" }}
+                            disabled={deletingId === p.id}
+                          >
+                            Delete Permanently
+                          </button>
+                        </>
                       ) : (
                         <button
-                          onClick={() => setShowConfirmModal(p.id)}
-                          className="pm-btn pm-btn-danger"
-                          style={{ padding: "9px 12px", fontSize: 13 }}
+                          type="button"
+                          onClick={() => handleStatusChange(p.id, "Inactive")}
+                          className="pm-btn pm-btn-secondary"
+                          style={{ padding: "9px 12px", fontSize: 13, color: "#B91C1C", borderColor: "#FECACA", background: "#FEF2F2" }}
                           disabled={deletingId === p.id}
                         >
-                          Deactivate
+                          {deletingId === p.id ? "Deactivating…" : "Deactivate"}
                         </button>
                       )}
                     </div>
@@ -570,8 +654,8 @@ export default function DashboardClient({
         )}
       </div>
 
-      {/* ── Deactivation / Delete Confirmation Modal ── */}
-      {showConfirmModal && (
+      {/* ── Permanent Delete Confirmation Modal ── */}
+      {confirmPermanentDeleteId && (
         <div
           style={{
             position: "fixed",
@@ -588,38 +672,36 @@ export default function DashboardClient({
             style={{
               background: "#FFFFFF",
               borderRadius: 16,
-              maxWidth: 480,
+              maxWidth: 460,
               width: "100%",
               padding: "28px",
               boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
             }}
           >
-            <h3 style={{ fontSize: 18, fontWeight: 800, color: "#17191C", margin: "0 0 10px" }}>
-              Deactivate or Delete Product?
+            <h3 style={{ fontSize: 18, fontWeight: 800, color: "#991B1B", margin: "0 0 10px" }}>
+              Delete Product Permanently?
             </h3>
             <p style={{ fontSize: 14, color: "#4B5563", lineHeight: 1.5, margin: "0 0 24px" }}>
-              Deactivating will safely hide this product from customers while protecting historical orders and references.
-              Permanent deletion will completely remove the row from Google Sheets.
+              This action <strong>cannot be undone</strong>. The product and its media/variant configuration will be permanently removed from the catalog.
+              Products linked to historical orders, returns, or stock transactions cannot be deleted permanently.
             </p>
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
               <button
-                onClick={() => setShowConfirmModal(null)}
+                type="button"
+                onClick={() => setConfirmPermanentDeleteId(null)}
                 className="pm-btn pm-btn-secondary"
+                disabled={deletingId === confirmPermanentDeleteId}
               >
                 Cancel
               </button>
               <button
-                onClick={() => handleDelete(showConfirmModal, false)}
-                className="pm-btn pm-btn-primary"
-              >
-                Deactivate (Recommended)
-              </button>
-              <button
-                onClick={() => handleDelete(showConfirmModal, true)}
+                type="button"
+                onClick={() => handlePermanentDelete(confirmPermanentDeleteId)}
                 className="pm-btn pm-btn-danger"
+                disabled={deletingId === confirmPermanentDeleteId}
               >
-                Permanently Delete
+                {deletingId === confirmPermanentDeleteId ? "Deleting…" : "Delete Permanently"}
               </button>
             </div>
           </div>
