@@ -28,7 +28,7 @@ function OrderConfirmedContent() {
   }, [clearCart, isDirectMode])
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg)", padding: "40px 24px" }}>
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg)", padding: "104px 20px 48px" }}>
       <div style={{ maxWidth: 520, width: "100%", textAlign: "center" }}>
 
         {/* Checkmark */}
@@ -74,7 +74,7 @@ function OrderConfirmedContent() {
           ))}
         </div>
 
-        <div style={{ display: "flex", gap: 16, justifyContent: "center" }}>
+        <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
           <Link href="/products" className="btn bp">
             Continue Shopping
           </Link>
