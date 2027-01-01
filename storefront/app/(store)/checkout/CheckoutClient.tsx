@@ -1121,19 +1121,31 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
           try {
             setLoading(true)
             setConfirmingOrder(true)
-            const [verifyRes] = await Promise.all([
+            const verifyPayload = JSON.stringify({
+              razorpay_order_id: rzpOrderId,
+              razorpay_payment_id: rzpPaymentId,
+              ...(rzpSignature ? { razorpay_signature: rzpSignature } : {}),
+              orderDetails: data.orderDetails,
+            })
+
+            const [firstRes] = await Promise.all([
               fetch("/api/razorpay/verify-payment", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  razorpay_order_id: rzpOrderId,
-                  razorpay_payment_id: rzpPaymentId,
-                  ...(rzpSignature ? { razorpay_signature: rzpSignature } : {}),
-                  orderDetails: data.orderDetails,
-                }),
+                body: verifyPayload,
               }),
               new Promise((resolve) => setTimeout(resolve, 1800)),
             ])
+
+            let verifyRes = firstRes
+            if (verifyRes.status === 409 || verifyRes.status === 502) {
+              await new Promise((resolve) => setTimeout(resolve, 2000))
+              verifyRes = await fetch("/api/razorpay/verify-payment", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: verifyPayload,
+              })
+            }
 
             const verifyData = await verifyRes.json()
             if (!verifyRes.ok || !verifyData.success) {
@@ -1155,7 +1167,14 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
           } catch (vErr: any) {
             finalized = false
             setConfirmingOrder(false)
-            setError(vErr.message || "Payment verification failed.")
+            const errMsg = vErr.message || "Payment verification failed."
+            setError(errMsg)
+            setPaymentNotice({
+              type: "failed",
+              title: "Order Confirmation Issue",
+              message: errMsg,
+            })
+            window.scrollTo({ top: 0, behavior: "smooth" })
             setLoading(false)
             isSubmitting.current = false
           }

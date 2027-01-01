@@ -113,12 +113,17 @@ export async function POST(request: Request) {
     let serverCouponCode = ""
     let serverCouponDiscountPercent = 0
     let serverCouponDiscountAmount = 0
+    let detectedPaymentMethodLabel = "Razorpay"
     try {
       const { client: rzp } = createRazorpayClient()
-      const [rzpOrder, rzpPayment] = await Promise.all([
-        rzp.orders.fetch(razorpay_order_id),
-        rzp.payments.fetch(razorpay_payment_id),
-      ])
+      const rzpOrder = await rzp.orders.fetch(razorpay_order_id)
+      let rzpPayment = await rzp.payments.fetch(razorpay_payment_id)
+
+      // Card (3DS), Netbanking, and Wallet payments can briefly be in "created" before settling
+      for (let attempt = 0; attempt < 3 && rzpPayment.status === "created"; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+        rzpPayment = await rzp.payments.fetch(razorpay_payment_id)
+      }
 
       if (rzpPayment.order_id && rzpPayment.order_id !== razorpay_order_id) {
         console.error("[Razorpay][verify-payment] Payment order_id mismatch.")
@@ -129,11 +134,20 @@ export async function POST(request: Request) {
       }
 
       if (rzpPayment.status === "authorized") {
-        await rzp.payments.capture(
-          razorpay_payment_id,
-          rzpPayment.amount,
-          rzpPayment.currency || "INR"
-        )
+        try {
+          await rzp.payments.capture(
+            razorpay_payment_id,
+            rzpPayment.amount,
+            rzpPayment.currency || "INR"
+          )
+        } catch (captureErr: any) {
+          // If auto-capture already completed between fetch and capture, re-fetch to confirm
+          const refreshedPayment = await rzp.payments.fetch(razorpay_payment_id).catch(() => null)
+          if (!refreshedPayment || refreshedPayment.status !== "captured") {
+            throw captureErr
+          }
+          rzpPayment = refreshedPayment
+        }
       } else if (rzpPayment.status === "failed") {
         return NextResponse.json(
           { error: rzpPayment.error_description || "Payment failed. No amount was charged." },
@@ -146,8 +160,21 @@ export async function POST(request: Request) {
         )
       }
 
-      if (Number(rzpPayment.amount) !== Number(rzpOrder.amount)) {
-        console.error("[Razorpay][verify-payment] Captured amount does not match order amount.")
+      const rawMethod = String((rzpPayment as any)?.method || "").trim().toLowerCase()
+      if (rawMethod === "card") detectedPaymentMethodLabel = "Razorpay Card"
+      else if (rawMethod === "netbanking") detectedPaymentMethodLabel = "Razorpay Netbanking"
+      else if (rawMethod === "wallet") detectedPaymentMethodLabel = "Razorpay Wallet"
+      else if (rawMethod === "upi") detectedPaymentMethodLabel = "Razorpay UPI"
+
+      const orderAmount = Number(rzpOrder.amount)
+      const orderPaid = Number((rzpOrder as any).amount_paid ?? 0)
+      const paymentAmount = Number(rzpPayment.amount)
+      const orderMarkedPaid = rzpOrder.status === "paid" || orderPaid >= orderAmount
+
+      if (!orderMarkedPaid && paymentAmount < orderAmount) {
+        console.error(
+          `[Razorpay][verify-payment] Amount mismatch: paymentAmount=${paymentAmount}, orderAmount=${orderAmount}, orderPaid=${orderPaid}, orderStatus=${rzpOrder.status}`
+        )
         return NextResponse.json(
           { error: "Payment amount verification failed." },
           { status: 400 }
@@ -182,7 +209,7 @@ export async function POST(request: Request) {
       serverCouponCode,
       serverCouponDiscountPercent,
       serverCouponDiscountAmount,
-      paymentMethodLabel: "Razorpay UPI",
+      paymentMethodLabel: detectedPaymentMethodLabel,
     })
 
     return NextResponse.json({
