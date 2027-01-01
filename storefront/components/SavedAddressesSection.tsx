@@ -438,7 +438,10 @@ export default function SavedAddressesSection({
 
           <GoogleMapsAddressPicker
             apiKey={mapsApiKey}
-            addressQuery={[form.addressLine1, form.addressLine2, form.city, form.state, form.pincode]
+            addressQuery={[
+              form.addressLine2.trim(),
+              /^[1-9][0-9]{5}$/.test(form.pincode.trim()) ? form.pincode.trim() : "",
+            ]
               .filter(Boolean)
               .join(", ")}
             initialLat={form.latitude}
@@ -451,7 +454,7 @@ export default function SavedAddressesSection({
                 addressLine2: resolved.addressLine || prev.addressLine2,
                 city: resolved.city || prev.city,
                 state: resolved.state || prev.state,
-                pincode: resolved.postalCode || prev.pincode,
+                pincode: resolved.postalCode,
                 latitude: resolved.lat,
                 longitude: resolved.lng,
               }))

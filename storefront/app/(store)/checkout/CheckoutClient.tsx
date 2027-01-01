@@ -1938,11 +1938,10 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
               <GoogleMapsAddressPicker
                 apiKey={mapsApiKey}
                 addressQuery={[
-                  shippingForm.shippingAddress1,
-                  shippingForm.shippingAddress2,
-                  shippingForm.shippingCity,
-                  shippingForm.shippingProvince,
-                  shippingForm.shippingPostalCode,
+                  shippingForm.shippingAddress2.trim(),
+                  /^[1-9][0-9]{5}$/.test(shippingForm.shippingPostalCode.trim())
+                    ? shippingForm.shippingPostalCode.trim()
+                    : "",
                 ]
                   .filter(Boolean)
                   .join(", ")}
@@ -1957,7 +1956,7 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
                     shippingAddress2: resolved.addressLine || prev.shippingAddress2,
                     shippingCity: resolved.city || prev.shippingCity,
                     shippingProvince: resolved.state || prev.shippingProvince,
-                    shippingPostalCode: resolved.postalCode || prev.shippingPostalCode,
+                    shippingPostalCode: resolved.postalCode,
                   }))
                 }}
                 onConfirmLocation={(coords) => {

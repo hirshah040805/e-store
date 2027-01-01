@@ -413,11 +413,12 @@ export default function GoogleMapsAddressPicker({
     })
   }, [sdkReady])
 
-  // Forward geocode when customer edits address manually (debounced)
+  // Forward geocode when customer edits Street/Area/Landmark or Postal Code (debounced)
   const forwardGeocode = useCallback(
     (query: string, explicit = false) => {
       const clean = query.trim()
-      if (!geocoderRef.current || clean.length < 8) return
+      const isPinOnly = /^[1-9][0-9]{5}$/.test(clean)
+      if (!geocoderRef.current || (!isPinOnly && clean.length < 6)) return
       if (!explicit && clean === lastGeocodedQueryRef.current) return
 
       const seq = ++geocodeSeqRef.current
@@ -493,7 +494,8 @@ export default function GoogleMapsAddressPicker({
       return
     }
     const clean = addressQuery.trim()
-    if (clean.length < 10 || clean === lastGeocodedQueryRef.current) return
+    const isPinOnly = /^[1-9][0-9]{5}$/.test(clean)
+    if ((!isPinOnly && clean.length < 8) || clean === lastGeocodedQueryRef.current) return
     const timer = setTimeout(() => {
       forwardGeocode(clean, false)
     }, 950)

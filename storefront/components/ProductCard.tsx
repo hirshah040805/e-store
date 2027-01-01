@@ -31,6 +31,32 @@ function HeartIcon({ filled }: { filled: boolean }) {
   )
 }
 
+function ShareIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#51463f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+    </svg>
+  )
+}
+
+function getPublicProductUrl(relativeHref: string): string {
+  if (typeof window === "undefined") {
+    return `https://www.claspo.store${relativeHref}`
+  }
+  const host = window.location.hostname.toLowerCase()
+  if (host === "www.claspo.store" || host === "claspo.store") {
+    return `https://www.claspo.store${relativeHref}`
+  }
+  if (host === "uat.claspo.store") {
+    return `https://uat.claspo.store${relativeHref}`
+  }
+  return `${window.location.origin}${relativeHref}`
+}
+
 export default function ProductCard({ product }: ProductCardProps) {
   const router = useRouter()
   const { data: session } = useSession()
@@ -40,6 +66,8 @@ export default function ProductCard({ product }: ProductCardProps) {
   const [added, setAdded] = useState(false)
   const [limitError, setLimitError] = useState("")
   const [isHovered, setIsHovered] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [copiedNotice, setCopiedNotice] = useState(false)
 
   const isLiked = isInWishlist([product.productId, product.id, product.handle, product.slug])
   const href = product.handle ? `/products/${product.handle}` : "/products"
@@ -224,6 +252,56 @@ export default function ProductCard({ product }: ProductCardProps) {
     ])
   }
 
+  const shareUrl = getPublicProductUrl(href)
+  const shareText = `Check out ${product.name} from CLASPO!`
+
+  const handleShareClick = async (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: product.name,
+          text: shareText,
+          url: shareUrl,
+        })
+        return
+      } catch (err: any) {
+        if (err?.name === "AbortError") return
+      }
+    }
+
+    setCopiedNotice(false)
+    setShareOpen((prev) => !prev)
+  }
+
+  const handleCopyShareLink = async (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl)
+      } else {
+        const ta = document.createElement("textarea")
+        ta.value = shareUrl
+        ta.style.position = "fixed"
+        ta.style.opacity = "0"
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand("copy")
+        document.body.removeChild(ta)
+      }
+      setCopiedNotice(true)
+      setTimeout(() => {
+        setCopiedNotice(false)
+        setShareOpen(false)
+      }, 1500)
+    } catch {
+      setShareOpen(false)
+    }
+  }
+
   const STAGE_COLORS = ["#f3effa", "#fff3ed", "#edfaff", "#f2f2f2", "#f1f5fa", "#f6f4ef"]
   const stageBg = STAGE_COLORS[(product.name.length + (product.category?.length || 0)) % STAGE_COLORS.length]
 
@@ -266,6 +344,121 @@ export default function ProductCard({ product }: ProductCardProps) {
           >
             <HeartIcon filled={isLiked} />
           </button>
+
+          {/* Share Product */}
+          <button
+            type="button"
+            onClick={handleShareClick}
+            aria-label={`Share ${product.name}`}
+            title="Share product"
+            className="ref-card-share"
+          >
+            <ShareIcon />
+          </button>
+
+          {shareOpen && (
+            <div
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+              }}
+              role="dialog"
+              aria-label={`Share ${product.name}`}
+              style={{
+                position: "absolute",
+                top: 96,
+                right: 12,
+                zIndex: 10,
+                background: "#ffffff",
+                border: "1px solid #e5e7eb",
+                borderRadius: 10,
+                boxShadow: "0 10px 24px rgba(0,0,0,0.14)",
+                padding: 8,
+                minWidth: 168,
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+              }}
+            >
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShareOpen(false)
+                }}
+                style={{
+                  padding: "7px 10px",
+                  borderRadius: 6,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: "#15803d",
+                  textDecoration: "none",
+                  background: "#f0fdf4",
+                }}
+              >
+                Share on WhatsApp
+              </a>
+              <a
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShareOpen(false)
+                }}
+                style={{
+                  padding: "7px 10px",
+                  borderRadius: 6,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: "#1d4ed8",
+                  textDecoration: "none",
+                  background: "#eff6ff",
+                }}
+              >
+                Share on Facebook
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                style={{
+                  padding: "7px 10px",
+                  borderRadius: 6,
+                  border: "none",
+                  textAlign: "left",
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: copiedNotice ? "#15803d" : "#111827",
+                  background: "#f3f4f6",
+                  cursor: "pointer",
+                }}
+              >
+                {copiedNotice ? "✓ Link Copied!" : "Copy Link"}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setShareOpen(false)
+                }}
+                style={{
+                  padding: "5px 10px",
+                  borderRadius: 6,
+                  border: "none",
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  color: "#6b7280",
+                  background: "transparent",
+                  cursor: "pointer",
+                }}
+              >
+                Close
+              </button>
+            </div>
+          )}
         </div>
       </Link>
 
