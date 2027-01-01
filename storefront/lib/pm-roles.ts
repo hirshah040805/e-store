@@ -119,6 +119,9 @@ export function canAccessPMPath(userRoles: readonly PMRole[] | undefined, pathna
   if (pathname.startsWith("/secure-product-manager/users")) {
     return false
   }
+  if (pathname.startsWith("/secure-product-manager/sales-report")) {
+    return false
+  }
   if (
     pathname.startsWith("/secure-product-manager/order-tracking") ||
     pathname.startsWith("/secure-product-manager/orders")
@@ -162,6 +165,9 @@ export function canAccessPMApiPath(userRoles: readonly PMRole[] | undefined, pat
     return true
   }
   if (pathname.startsWith("/api/product-manager/users")) {
+    return false
+  }
+  if (pathname.startsWith("/api/product-manager/sales-report")) {
     return false
   }
   if (pathname.startsWith("/api/product-manager/orders")) {
