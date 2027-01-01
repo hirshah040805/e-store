@@ -9,55 +9,81 @@ const forgotSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address"),
 })
 
+function isLocalUrl(url: string): boolean {
+  const lower = url.toLowerCase()
+  return lower.includes("localhost") || lower.includes("127.0.0.1")
+}
+
+function parseValidBaseUrl(raw?: string | null): string | null {
+  if (!raw) return null
+  const clean = raw.trim().replace(/\/+$/, "")
+  if (!/^https?:\/\//i.test(clean)) return null
+  try {
+    const u = new URL(clean)
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null
+    if (!u.hostname || u.hostname.includes("http")) return null
+    return u.origin
+  } catch {
+    return null
+  }
+}
+
 /**
  * Resolves the base application URL for password reset links and external redirects.
- * Priorities:
- * 1. APP_URL (preferred server-only configuration)
- * 2. NEXT_PUBLIC_APP_URL
- * 3. Incoming Request origin / x-forwarded-host (dynamically tracks deployed domain)
- * 4. VERCEL_PROJECT_PRODUCTION_URL / VERCEL_URL
- * 5. NEXTAUTH_URL / NEXT_PUBLIC_STORE_URL (if not localhost in production)
- * 6. Production fallback: https://claspo-store-phi-mauve.vercel.app
- * 7. Development fallback: http://localhost:3000
+ * - Local Development: http://localhost:3000 (or configured local env URL)
+ * - Preview / UAT: https://uat.claspo.store (or incoming non-localhost request host)
+ * - Production: https://www.claspo.store (never allows localhost, preview, or malformed URLs)
  */
 export function getAppBaseUrl(request?: Request): string {
-  if (process.env.APP_URL) {
-    return process.env.APP_URL.trim().replace(/\/+$/, "")
-  }
-  if (process.env.NEXT_PUBLIC_APP_URL) {
-    return process.env.NEXT_PUBLIC_APP_URL.trim().replace(/\/+$/, "")
+  const vercelEnv = process.env.VERCEL_ENV // "production" | "preview" | "development" | undefined
+  const isProdRuntime = process.env.NODE_ENV === "production" || vercelEnv === "production" || vercelEnv === "preview"
+
+  const candidateEnvUrls = [
+    process.env.APP_BASE_URL,
+    process.env.APP_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.NEXTAUTH_URL,
+    process.env.NEXT_PUBLIC_STORE_URL,
+  ]
+    .map((u) => parseValidBaseUrl(u))
+    .filter((u): u is string => Boolean(u))
+
+  for (const envUrl of candidateEnvUrls) {
+    if (isProdRuntime && isLocalUrl(envUrl)) continue
+    if (vercelEnv === "production" && envUrl.includes("uat.")) continue
+    if (isProdRuntime && envUrl.startsWith("http://")) continue
+    return envUrl
   }
 
   if (request) {
-    const origin = request.headers.get("origin")
-    if (origin && !origin.includes("localhost") && !origin.includes("127.0.0.1")) {
-      return origin.trim().replace(/\/+$/, "")
+    const origin = parseValidBaseUrl(request.headers.get("origin"))
+    if (origin) {
+      if (!isProdRuntime || (!isLocalUrl(origin) && origin.startsWith("https://"))) {
+        return origin
+      }
     }
 
     const host = request.headers.get("x-forwarded-host") || request.headers.get("host")
-    const proto = request.headers.get("x-forwarded-proto") || (host?.includes("localhost") ? "http" : "https")
-    if (host && !host.includes("localhost") && !host.includes("127.0.0.1")) {
-      return `${proto}://${host}`.trim().replace(/\/+$/, "")
+    if (host) {
+      const cleanHost = host.split(",")[0].trim()
+      if (!isProdRuntime || !isLocalUrl(cleanHost)) {
+        const proto = isLocalUrl(cleanHost)
+          ? "http"
+          : request.headers.get("x-forwarded-proto")?.split(",")[0].trim() || "https"
+        const parsedHostUrl = parseValidBaseUrl(`${proto}://${cleanHost}`)
+        if (parsedHostUrl) return parsedHostUrl
+      }
     }
   }
 
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`.trim().replace(/\/+$/, "")
+  if (vercelEnv === "production") {
+    return "https://www.claspo.store"
   }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`.trim().replace(/\/+$/, "")
+  if (vercelEnv === "preview") {
+    return parseValidBaseUrl(process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null) || "https://uat.claspo.store"
   }
-
-  const envUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_STORE_URL
-  if (envUrl) {
-    const trimmed = envUrl.trim().replace(/\/+$/, "")
-    if (process.env.NODE_ENV !== "production" || (!trimmed.includes("localhost") && !trimmed.includes("127.0.0.1"))) {
-      return trimmed
-    }
-  }
-
   if (process.env.NODE_ENV === "production") {
-    return "https://claspo-store-phi-mauve.vercel.app"
+    return "https://www.claspo.store"
   }
 
   return "http://localhost:3000"
@@ -85,10 +111,10 @@ export async function POST(request: Request) {
     const user = await getUserByEmail(email)
 
     if (!user) {
-      return NextResponse.json(
-        { error: "Email address not found. Please enter a registered email address." },
-        { status: 404 }
-      )
+      return NextResponse.json({
+        success: true,
+        message: "If an account exists for this email, a password reset link has been sent.",
+      })
     }
 
     // Generate single-use secure random token

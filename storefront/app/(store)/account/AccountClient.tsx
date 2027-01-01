@@ -373,7 +373,7 @@ export default function AccountClient({ mapsApiKey = "" }: { mapsApiKey?: string
           </Link>
 
           <Link
-            href="/products"
+            href="/wishlist"
             style={{
               background: "#FFFFFF",
               border: "1px solid #E5E5E5",
@@ -385,7 +385,7 @@ export default function AccountClient({ mapsApiKey = "" }: { mapsApiKey?: string
           >
             <div style={{ fontSize: 12, fontWeight: 700, color: "#747474", textTransform: "uppercase" }}>Wishlist Saved</div>
             <div style={{ fontSize: 26, fontWeight: 900, color: "#17191C", marginTop: 6 }}>{wishlistCount} items</div>
-            <div style={{ fontSize: 12, color: "#d40027", fontWeight: 700, marginTop: 4 }}>Browse products &rarr;</div>
+            <div style={{ fontSize: 12, color: "#d40027", fontWeight: 700, marginTop: 4 }}>View My Wishlist &rarr;</div>
           </Link>
 
           <Link
@@ -460,6 +460,28 @@ export default function AccountClient({ mapsApiKey = "" }: { mapsApiKey?: string
             >
               📦 My Orders ({ordersPagination.total})
             </button>
+
+            <Link
+              href="/wishlist"
+              style={{
+                width: "100%",
+                textAlign: "left",
+                padding: "12px 16px",
+                borderRadius: 10,
+                border: "none",
+                background: "transparent",
+                color: "#17191C",
+                fontWeight: 600,
+                fontSize: 14,
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                boxSizing: "border-box",
+              }}
+            >
+              ❤️ My Wishlist ({wishlistCount})
+            </Link>
 
             {profile.provider === "credentials" && (
               <button

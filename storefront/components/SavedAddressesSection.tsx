@@ -38,10 +38,8 @@ export default function SavedAddressesSection({
   mapsApiKey?: string
 }) {
   const [delivery, setDelivery] = useState<CustomerAddressRecord[]>([])
-  const [billing, setBilling] = useState<CustomerAddressRecord[]>([])
   const [loading, setLoading] = useState(true)
-  const [activeCategory, setActiveCategory] = useState<"delivery" | "billing">("delivery")
-  const [editingSlot, setEditingSlot] = useState<{ isBilling: boolean; label: AddressType } | null>(null)
+  const [editingLabel, setEditingLabel] = useState<AddressType | null>(null)
   const [form, setForm] = useState<AddressFormState>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [pincodeLoading, setPincodeLoading] = useState(false)
@@ -55,7 +53,6 @@ export default function SavedAddressesSection({
       if (!res.ok) return
       const data = await res.json()
       setDelivery(Array.isArray(data.delivery) ? data.delivery : [])
-      setBilling(Array.isArray(data.billing) ? data.billing : [])
     } catch {
       // ignore
     } finally {
@@ -68,7 +65,7 @@ export default function SavedAddressesSection({
   }, [loadAddresses])
 
   useEffect(() => {
-    if (!editingSlot) return
+    if (!editingLabel) return
     const cleanPin = form.pincode.trim()
     if (!/^[1-9][0-9]{5}$/.test(cleanPin)) return
 
@@ -101,11 +98,11 @@ export default function SavedAddressesSection({
       active = false
       clearTimeout(timer)
     }
-  }, [editingSlot, form.pincode])
+  }, [editingLabel, form.pincode])
 
-  const openEditor = (isBilling: boolean, label: AddressType, existing?: CustomerAddressRecord) => {
+  const openEditor = (label: AddressType, existing?: CustomerAddressRecord) => {
     setFeedback(null)
-    setEditingSlot({ isBilling, label })
+    setEditingLabel(label)
     if (existing) {
       setForm({
         fullName: existing.fullName || defaultName,
@@ -131,12 +128,11 @@ export default function SavedAddressesSection({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!editingSlot) return
+    if (!editingLabel) return
     setSaving(true)
     setFeedback(null)
 
-    const existingList = editingSlot.isBilling ? billing : delivery
-    const existing = existingList.find((a) => a.label.toLowerCase() === editingSlot.label.toLowerCase())
+    const existing = delivery.find((a) => a.label.toLowerCase() === editingLabel.toLowerCase())
 
     try {
       const res = await fetch("/api/customer/addresses", {
@@ -144,8 +140,8 @@ export default function SavedAddressesSection({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: existing?.id,
-          label: editingSlot.label,
-          isBilling: editingSlot.isBilling,
+          label: editingLabel,
+          isBilling: false,
           ...form,
         }),
       })
@@ -155,11 +151,10 @@ export default function SavedAddressesSection({
         return
       }
       setDelivery(Array.isArray(data.delivery) ? data.delivery : [])
-      setBilling(Array.isArray(data.billing) ? data.billing : [])
-      setEditingSlot(null)
+      setEditingLabel(null)
       setFeedback({
         type: "success",
-        text: `${editingSlot.isBilling ? "Billing" : "Delivery"} ${editingSlot.label} address saved.`,
+        text: `Delivery ${editingLabel} address saved.`,
       })
     } catch {
       setFeedback({ type: "error", text: "Network error while saving address." })
@@ -180,74 +175,25 @@ export default function SavedAddressesSection({
         return
       }
       setDelivery(Array.isArray(data.delivery) ? data.delivery : [])
-      setBilling(Array.isArray(data.billing) ? data.billing : [])
-      if (editingSlot && editingSlot.isBilling === addr.isBilling && editingSlot.label === addr.label) {
-        setEditingSlot(null)
+      if (editingLabel === addr.label) {
+        setEditingLabel(null)
       }
-      setFeedback({ type: "success", text: `${addr.label} address removed.` })
+      setFeedback({ type: "success", text: `${addr.label} delivery address removed.` })
     } catch {
       setFeedback({ type: "error", text: "Failed to remove address." })
     }
   }
-
-  const currentList = activeCategory === "billing" ? billing : delivery
-  const isBillingCategory = activeCategory === "billing"
 
   return (
     <div style={{ marginTop: 36, paddingTop: 28, borderTop: "1px solid #EAEAEA" }}>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 16 }}>
         <div>
           <h3 style={{ fontSize: 18, fontWeight: 900, color: "#17191C", margin: 0 }}>
-            Saved Addresses
+            Saved Delivery Addresses ({delivery.length}/3)
           </h3>
           <p style={{ fontSize: 13.5, color: "#747474", margin: "4px 0 0" }}>
-            Save separate Home, Office, and Other addresses for delivery and billing.
+            Save and manage your Home, Office, and Other delivery addresses.
           </p>
-        </div>
-
-        <div style={{ display: "inline-flex", background: "#F3F4F6", borderRadius: 10, padding: 4, gap: 4 }}>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveCategory("delivery")
-              setEditingSlot(null)
-              setFeedback(null)
-            }}
-            style={{
-              padding: "8px 16px",
-              borderRadius: 8,
-              border: "none",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-              background: activeCategory === "delivery" ? "#FFFFFF" : "transparent",
-              color: activeCategory === "delivery" ? "#17191C" : "#6B7280",
-              boxShadow: activeCategory === "delivery" ? "0 1px 4px rgba(0,0,0,0.08)" : "none",
-            }}
-          >
-            Delivery Addresses ({delivery.length}/3)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveCategory("billing")
-              setEditingSlot(null)
-              setFeedback(null)
-            }}
-            style={{
-              padding: "8px 16px",
-              borderRadius: 8,
-              border: "none",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-              background: activeCategory === "billing" ? "#FFFFFF" : "transparent",
-              color: activeCategory === "billing" ? "#17191C" : "#6B7280",
-              boxShadow: activeCategory === "billing" ? "0 1px 4px rgba(0,0,0,0.08)" : "none",
-            }}
-          >
-            Billing Addresses ({billing.length}/3)
-          </button>
         </div>
       </div>
 
@@ -273,13 +219,12 @@ export default function SavedAddressesSection({
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
           {ADDRESS_TYPES.map((label) => {
-            const saved = currentList.find((a) => a.label.toLowerCase() === label.toLowerCase())
-            const isEditingThis =
-              editingSlot?.isBilling === isBillingCategory && editingSlot?.label === label
+            const saved = delivery.find((a) => a.label.toLowerCase() === label.toLowerCase())
+            const isEditingThis = editingLabel === label
 
             return (
               <div
-                key={`${activeCategory}-${label}`}
+                key={`delivery-${label}`}
                 style={{
                   border: isEditingThis ? "1.5px solid #d40027" : "1px solid #E5E7EB",
                   borderRadius: 12,
@@ -307,7 +252,7 @@ export default function SavedAddressesSection({
                       {label}
                     </span>
                     <span style={{ fontSize: 11.5, fontWeight: 600, color: "#6B7280" }}>
-                      {isBillingCategory ? "Billing" : "Delivery"}
+                      Delivery
                     </span>
                   </div>
 
@@ -323,7 +268,7 @@ export default function SavedAddressesSection({
                     </div>
                   ) : (
                     <p style={{ fontSize: 13, color: "#6B7280", margin: "4px 0 0" }}>
-                      No {label.toLowerCase()} {isBillingCategory ? "billing" : "delivery"} address saved.
+                      No {label.toLowerCase()} delivery address saved.
                     </p>
                   )}
                 </div>
@@ -331,7 +276,7 @@ export default function SavedAddressesSection({
                 <div style={{ display: "flex", gap: 8 }}>
                   <button
                     type="button"
-                    onClick={() => openEditor(isBillingCategory, label, saved)}
+                    onClick={() => openEditor(label, saved)}
                     style={{
                       flex: 1,
                       padding: "8px 12px",
@@ -371,7 +316,7 @@ export default function SavedAddressesSection({
         </div>
       )}
 
-      {editingSlot && (
+      {editingLabel && (
         <form
           onSubmit={handleSave}
           style={{
@@ -386,7 +331,7 @@ export default function SavedAddressesSection({
           }}
         >
           <div style={{ fontSize: 14.5, fontWeight: 800, color: "#111827" }}>
-            {editingSlot.isBilling ? "Billing" : "Delivery"} Address — {editingSlot.label}
+            Delivery Address — {editingLabel}
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
@@ -540,7 +485,7 @@ export default function SavedAddressesSection({
             </button>
             <button
               type="button"
-              onClick={() => setEditingSlot(null)}
+              onClick={() => setEditingLabel(null)}
               style={{
                 padding: "9px 16px",
                 borderRadius: 8,
