@@ -12,6 +12,7 @@ import { useSession } from "next-auth/react"
 import { useCart, type CartItem } from "@/context/cart-context"
 import { useWishlist } from "@/context/wishlist-context"
 import { formatPrice } from "@/lib/format"
+import type { CustomerAddressRecord } from "@/lib/db/addresses"
 import { buildLoginUrl, getCurrentRequestedPath } from "@/lib/auth-redirect"
 import BackButton from "@/components/BackButton"
 import ClaspoLoader from "@/components/ClaspoLoader"
@@ -143,12 +144,18 @@ export default function CartClient() {
   // Delhivery Shipping Calculation State
   const [qtyError, setQtyError] = useState("")
   const [deliveryPincode, setDeliveryPincode] = useState("")
+  const [savedDeliveryAddresses, setSavedDeliveryAddresses] = useState<CustomerAddressRecord[]>([])
+  const [addressesLoading, setAddressesLoading] = useState(false)
+  const [selectedAddressId, setSelectedAddressId] = useState<string | "manual" | null>(null)
+  const pincodeInputRef = useRef<HTMLInputElement | null>(null)
   const [shippingCharge, setShippingCharge] = useState<number | null>(null)
   const [shippingLoading, setShippingLoading] = useState(false)
   const [shippingError, setShippingError] = useState<string | null>(null)
   const [shippingDetails, setShippingDetails] = useState<{
     chargeableWeightGrams?: number
     dimensions?: { length: number; width: number; height: number }
+    city?: string
+    state?: string
   } | null>(null)
 
   // Load saved delivery pincode on mount
@@ -160,6 +167,44 @@ export default function CartClient() {
       }
     } catch {}
   }, [])
+
+  // Fetch authenticated customer's saved delivery addresses from PostgreSQL
+  useEffect(() => {
+    if (status !== "authenticated") {
+      setSavedDeliveryAddresses([])
+      return
+    }
+    let active = true
+    setAddressesLoading(true)
+    fetch("/api/customer/addresses", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return
+        const list: CustomerAddressRecord[] = Array.isArray(data.delivery) ? data.delivery : []
+        setSavedDeliveryAddresses(list)
+        if (list.length > 0) {
+          let storedAddrId = ""
+          try {
+            storedAddrId = sessionStorage.getItem("claspo_selected_delivery_address_id") || ""
+          } catch {}
+          const preferred =
+            list.find((a) => a.id === storedAddrId) ||
+            list.find((a) => a.isDefault) ||
+            list[0]
+          if (preferred && /^[1-9][0-9]{5}$/.test(preferred.pincode)) {
+            setSelectedAddressId((prev) => prev ?? preferred.id)
+            setDeliveryPincode((prev) => prev || preferred.pincode)
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setAddressesLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [status])
 
   // Live Delhivery rate calculation when valid 6-digit PIN code or cart items/quantities change
   useEffect(() => {
@@ -212,12 +257,16 @@ export default function CartClient() {
           setShippingDetails({
             chargeableWeightGrams: data.chargeableWeightGrams,
             dimensions: data.dimensions,
+            city: data.city,
+            state: data.state,
           })
           setShippingError(null)
-          try {
-            sessionStorage.setItem("claspo_delivery_pincode", cleanPin)
-            localStorage.setItem("claspo_delivery_pincode", cleanPin)
-          } catch {}
+          if (selectedAddressId !== "manual") {
+            try {
+              sessionStorage.setItem("claspo_delivery_pincode", cleanPin)
+              localStorage.setItem("claspo_delivery_pincode", cleanPin)
+            } catch {}
+          }
         }
       } catch {
         if (!active) return
@@ -632,6 +681,86 @@ export default function CartClient() {
                 <span style={{ fontWeight: 800 }}>{formatPrice(totalWithGst)}</span>
               </div>
 
+              {/* Saved Delivery Address Selection */}
+              {status === "authenticated" && (addressesLoading || savedDeliveryAddresses.length > 0) && (
+                <div style={{ marginBottom: 14, padding: "12px 14px", background: "var(--bg)", borderRadius: 10, border: "1px solid var(--bd)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text2)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                      Select Delivery Address
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAddressId("manual")
+                        setTimeout(() => pincodeInputRef.current?.focus(), 20)
+                      }}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        padding: 0,
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        color: selectedAddressId === "manual" ? "#d40027" : "var(--text2)",
+                        cursor: "pointer",
+                        textDecoration: "underline",
+                      }}
+                    >
+                      Enter Another PIN Code
+                    </button>
+                  </div>
+
+                  {addressesLoading ? (
+                    <div style={{ fontSize: 12, color: "var(--text2)" }}>Loading saved addresses…</div>
+                  ) : (
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {savedDeliveryAddresses.map((addr) => {
+                        const isSelected = selectedAddressId === addr.id
+                        return (
+                          <button
+                            key={addr.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedAddressId(addr.id)
+                              setDeliveryPincode(addr.pincode)
+                              try {
+                                sessionStorage.setItem("claspo_selected_delivery_address_id", addr.id)
+                                sessionStorage.setItem("claspo_delivery_pincode", addr.pincode)
+                                localStorage.setItem("claspo_delivery_pincode", addr.pincode)
+                              } catch {}
+                            }}
+                            style={{
+                              width: "100%",
+                              textAlign: "left",
+                              padding: "10px 12px",
+                              borderRadius: 8,
+                              border: isSelected ? "1.5px solid #d40027" : "1px solid var(--bd)",
+                              background: isSelected ? "#FFF5F6" : "var(--cBg)",
+                              cursor: "pointer",
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: 3,
+                            }}
+                          >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                              <span style={{ fontSize: 11.5, fontWeight: 800, color: isSelected ? "#d40027" : "#111827" }}>
+                                {addr.label} • {addr.fullName}
+                              </span>
+                              <span style={{ fontSize: 11, fontWeight: 700, color: isSelected ? "#d40027" : "#6B7280" }}>
+                                {isSelected ? "Selected" : `PIN ${addr.pincode}`}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 12, color: "#4B5563", lineHeight: 1.4 }}>
+                              {addr.addressLine1}
+                              {addr.addressLine2 ? `, ${addr.addressLine2}` : ""}, {addr.city}, {addr.state} — <strong>{addr.pincode}</strong>
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Delivery PIN Code Input */}
               <div style={{ marginBottom: 16, padding: "12px 14px", background: "var(--bg)", borderRadius: 10, border: "1px solid var(--bd)" }}>
                 <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "var(--text2)", marginBottom: 6 }}>
@@ -639,11 +768,17 @@ export default function CartClient() {
                 </label>
                 <div style={{ display: "flex", gap: 8 }}>
                   <input
+                    ref={pincodeInputRef}
                     type="text"
                     maxLength={6}
                     placeholder="Enter 6-digit PIN"
                     value={deliveryPincode}
-                    onChange={(e) => setDeliveryPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    onChange={(e) => {
+                      const nextPin = e.target.value.replace(/\D/g, "").slice(0, 6)
+                      setDeliveryPincode(nextPin)
+                      const matched = savedDeliveryAddresses.find((a) => a.pincode === nextPin)
+                      setSelectedAddressId(matched ? matched.id : "manual")
+                    }}
                     style={{
                       flex: 1,
                       padding: "8px 12px",
@@ -657,6 +792,11 @@ export default function CartClient() {
                     }}
                   />
                 </div>
+                {shippingDetails?.city && shippingDetails?.state && /^[1-9][0-9]{5}$/.test(deliveryPincode) && !shippingError && (
+                  <span style={{ fontSize: 11.5, color: "#15803D", fontWeight: 600, marginTop: 4, display: "block" }}>
+                    Delivering to {shippingDetails.city}, {shippingDetails.state} ({deliveryPincode})
+                  </span>
+                )}
                 {deliveryPincode.length > 0 && deliveryPincode.length < 6 && (
                   <span style={{ fontSize: 11, color: "var(--text2)", marginTop: 4, display: "block" }}>
                     Enter complete 6-digit PIN code
