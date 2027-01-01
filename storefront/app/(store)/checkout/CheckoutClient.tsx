@@ -476,12 +476,19 @@ export default function CheckoutClient({ mapsApiKey = "" }: { mapsApiKey?: strin
         setSaveInfo(true)
       } else {
         const fullName = session?.user?.name || ""
-        const parts = fullName.trim().split(" ")
-        if (!savedPincode) return
-        setShippingForm((prev) => ({
+        const parts = fullName.trim().split(/\s+/).filter(Boolean)
+        setForm((prev) => ({
           ...prev,
-          shippingPostalCode: prev.shippingPostalCode || savedPincode,
+          firstName: prev.firstName || parts[0] || "",
+          lastName: prev.lastName || parts.slice(1).join(" ") || "",
+          email: prev.email || session?.user?.email || "",
         }))
+        if (savedPincode) {
+          setShippingForm((prev) => ({
+            ...prev,
+            shippingPostalCode: prev.shippingPostalCode || savedPincode,
+          }))
+        }
       }
     } catch {}
   }, [session, savedInfoStorageKey])
